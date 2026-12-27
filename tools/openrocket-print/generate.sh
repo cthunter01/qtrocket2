@@ -15,9 +15,10 @@
 #   monte-carlo-report  the Monte Carlo report, read back from the PDF OpenRocket writes (MonteCarloReportGoldens),
 #                     of analyses flown here (the four cases of tools/openrocket-analysis' family monte-carlo among
 #                     them, which must come out as their committed goldens) and of results made by hand, with
-#                     QtRocket's fixes of three OpenRocket bugs (to be numbered) made by a copy of OpenRocket's
-#                     source that monte-carlo-report/fixes.py edits; it compiles tools/openrocket-analysis' shared/
-#                     and monte-carlo/ sources and print-report's ReportJson
+#                     QtRocket's fixes of six OpenRocket bugs (to be numbered) made by copies of OpenRocket's
+#                     sources that monte-carlo-report/fixes.py edits, and what the report's charts show, read off
+#                     OpenRocket's chart objects (never drawn); it compiles tools/openrocket-analysis' shared/ and
+#                     monte-carlo/ sources and print-report's ReportJson
 #
 # Every file is written into the work directory first and compared with the committed file byte for byte: an equal
 # file leaves the committed one as it is, another one replaces it, and a committed file the family no longer writes
@@ -301,9 +302,9 @@ for family in "${families[@]}"; do
                 "${build_version}" "${dirty}" "${inputs[@]}"
             ;;
         monte-carlo-report)
-            # QtRocket's fixes of three OpenRocket bugs of the Monte Carlo report: a copy of OpenRocket's source,
-            # edited behind switches (the fixes' texts in fixes.txt, what is kept as OpenRocket has it in kept.txt),
-            # with hooks that record what the PDF does not tell. The program flies the analyses itself, with
+            # QtRocket's fixes of six OpenRocket bugs of the Monte Carlo report and its charts: copies of OpenRocket's
+            # sources, edited behind switches (the fixes' texts in fixes.txt, what is kept as OpenRocket has it in
+            # kept.txt), with hooks that record what the PDF does not tell. The program flies the analyses itself, with
             # tools/openrocket-analysis' own sources of the family monte-carlo (read only), and writes its files in
             # print-report's layout (ReportJson).
             python3 -I "${here}/${family}/fixes.py" "${openrocket}" "${work}/${family}-sources"

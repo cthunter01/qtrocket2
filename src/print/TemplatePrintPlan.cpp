@@ -21,6 +21,8 @@
 #include "QtRocket/print/FinMarkingGuide.h"
 #include "QtRocket/print/FinMarkingGuideStrategy.h"
 #include "QtRocket/print/FinSetPrintStrategy.h"
+#include "QtRocket/print/MonteCarloReportCharts.h"
+#include "QtRocket/print/MonteCarloReportModel.h"
 #include "QtRocket/print/PageFitLayout.h"
 #include "QtRocket/print/PageSize.h"
 #include "QtRocket/print/PageTiling.h"
@@ -105,7 +107,7 @@ public:
                 printed = printDesignReport(section.pages);
                 break;
             case PrintableKind::MONTE_CARLO_REPORT:
-                printed = printMonteCarloReport();
+                printed = printMonteCarloReport(section.pages);
                 break;
             case PrintableKind::PARTS_DETAIL:
                 printed = printPartsDetail(entry.stages, section.pages);
@@ -185,15 +187,26 @@ private:
         return {};
     }
 
-    /// The Monte Carlo report (PrintController.java:106-112): nothing in a plan without the
-    /// reports, and an error in one with them, as the report is not made yet.
-    [[nodiscard]] Result<void> printMonteCarloReport() const
+    /// The Monte Carlo report's pages (PrintController.java:106-112) and its charts; none in a
+    /// plan without the reports. An error when the report cannot be laid out on the page.
+    [[nodiscard]] Result<void> printMonteCarloReport(std::vector<Page>& pages)
     {
         if (m_reports == nullptr)
         {
             return {};
         }
-        return fail(ErrorCode::INVALID_ARGUMENT, monteCarloReportRefusal());
+        const Result<MonteCarloReportModel> report =
+            MonteCarloReportModel::create(m_reports->monteCarloReportData, m_plan.m_pageSize,
+                                          m_reports->measurer, m_reports->monteCarloReportTexts);
+        if (!report)
+        {
+            return std::unexpected(report.error());
+        }
+        addReportPages(report->pages(), pages);
+        m_plan.m_monteCarloCharts = MonteCarloReportCharts::create(
+            m_reports->monteCarloReportData, report->charts(),
+            MonteCarloReportCharts::Units::defaults(), m_reports->monteCarloReportChartTexts);
+        return {};
     }
 
     /// The parts detail's pages, of the stages @p stages (PrintController.java:113-124); none in
@@ -418,12 +431,6 @@ Result<TemplatePrintPlan> TemplatePrintPlan::create(const ReportInputs&   inputs
                                                     const PrintSettings&  settings)
 {
     return Builder::plan(inputs.document.getRocket(), selection, settings, &inputs);
-}
-
-std::string TemplatePrintPlan::monteCarloReportRefusal()
-{
-    return std::format("Print design info cannot print the Monte Carlo report yet (the item {}).",
-                       printableKindName(PrintableKind::MONTE_CARLO_REPORT));
 }
 
 std::vector<const TemplatePrintPlan::Page*> TemplatePrintPlan::getPages() const

@@ -38,9 +38,9 @@ import probe.DeterministicUuids;
 
 /**
  * The family monte-carlo-report (README.md): what OpenRocket's Print design info prints as the Monte Carlo report,
- * read back from the PDF, with QtRocket's fixes of three OpenRocket bugs (fixes.py), for the scenario of
- * OpenRocket's MonteCarloReportTest, the four cases of tools/openrocket-analysis' family monte-carlo flown again,
- * and results made by hand (MonteCarloReportHandMade).
+ * read back from the PDF, and what its charts show (MonteCarloReportChartRecords), with QtRocket's fixes of six
+ * OpenRocket bugs (fixes.py), for the scenario of OpenRocket's MonteCarloReportTest on four pages, the four cases of
+ * tools/openrocket-analysis' family monte-carlo flown again, and results made by hand (MonteCarloReportHandMade).
  *
  * <pre>
  * usage: MonteCarloReportGoldens REPO OUT WORK FIXES KEPT COMMIT BUILD_VERSION DIRTY example=NAME=FILE...
@@ -49,8 +49,7 @@ import probe.DeterministicUuids;
  * It writes into OUT: {@code <case>.json} per case and {@code manifest.json}.
  *
  * A case is written into memory as PrintController.print() writes it and read back with PdfReadBack; no window is
- * made. The class sits in OpenRocket's package of the report, whose charts are package-private (the charts' content
- * is recorded from here).
+ * made. The class sits in OpenRocket's package of the report, whose charts are package-private.
  */
 public final class MonteCarloReportGoldens {
 
@@ -62,6 +61,12 @@ public final class MonteCarloReportGoldens {
 	private static final double CHART_MAXIMUM_WIDTH = 520;
 	private static final double CHART_MAXIMUM_HEIGHT = 430;
 	private static final double PAIR_MAXIMUM_HEIGHT = 680;
+	/** The report's margins on each side of a page, and how much lower than what is above it iText sets an image. */
+	private static final double MARGIN = 36;
+	private static final double IMAGE_DROP = 9;
+
+	/** The switch whose fix fits the charts' images into the page. */
+	private static final String CHART_SIZE_SWITCH = "mc-report-chart-size";
 
 	/** The switch that changes no case: the generator's locale has Locale.ROOT's symbols. */
 	private static final String LOCALE_SWITCH = "mc-report-locale";
@@ -81,20 +86,46 @@ public final class MonteCarloReportGoldens {
 	private record Entry(Simulation simulation, MonteCarloResult result, Map<String, Object> embedded) {
 	}
 
-	/** A case: a report of entries and omitted simulations on a paper. */
-	private record Case(String name, String kind, String about, PaperSize paper, List<Entry> entries,
-			List<String> omitted) {
+	/** A paper: its name and its size upright, in points. */
+	private record Paper(String name, Rectangle size) {
+		static final Paper A4 = new Paper(PaperSize.A4);
+		static final Paper A5 = new Paper(PaperSize.A5);
+		/** iText's A6, which OpenRocket's print settings do not offer: the smallest of the family. */
+		static final Paper A6 = new Paper("A6", com.itextpdf.text.PageSize.A6);
+		static final Paper LETTER = new Paper(PaperSize.LETTER);
+
+		private Paper(PaperSize paper) {
+			this(paper.name(), paper.getSize());
+		}
+	}
+
+	/** A case: a report of entries and omitted simulations on a paper in an orientation. */
+	private record Case(String name, String kind, String about, Paper paper, PaperOrientation orientation,
+			List<Entry> entries, List<String> omitted) {
 		String file() {
 			return name + ".json";
 		}
 
 		Rectangle pageSize() {
-			return PaperOrientation.PORTRAIT.orient(paper.getSize());
+			return orientation.orient(paper.size());
+		}
+
+		/** What the charts of {@code charts} show, made by OpenRocket's class or by the copy under the switches on. */
+		List<Object> records(List<Object> charts, boolean original) {
+			return MonteCarloReportChartRecords.of(charts, entries.stream().map(e -> e.simulation().getName()).toList(),
+					entries.stream().map(Entry::result).toList(), original);
 		}
 	}
 
-	/** One writing of a case: the PDF's pages read back and what the copy recorded (null for the original). */
-	private record Written(List<PdfReadBack.Page> pages, MonteCarloReportRecorder recorder) {
+	/** What is kept as OpenRocket has it (kept.txt): the case that shows it, what shows it there and the text. */
+	private record Kept(String caseName, String evidence, String text) {
+	}
+
+	/**
+	 * One writing of a case: the PDF's pages read back, what the copy recorded (null for the original) and whether
+	 * its charts' images were fitted into the page (mc-report-chart-size).
+	 */
+	private record Written(List<PdfReadBack.Page> pages, MonteCarloReportRecorder recorder, boolean fitsThePage) {
 		List<String> transcript() {
 			List<String> out = new ArrayList<>();
 			for (PdfReadBack.Page page : pages) {
@@ -105,8 +136,14 @@ public final class MonteCarloReportGoldens {
 		}
 	}
 
-	/** The pages of a writing as the files hold them, and its charts. */
-	private record Pages(List<Object> pages, List<Object> charts) {
+	/**
+	 * What a set of switches makes of a case, as the files hold it: the pages, which charts they show (kind, entry
+	 * and names) and what those show.
+	 */
+	private record Pages(List<Object> pages, List<Object> charts, List<Object> records) {
+		String text() {
+			return PrintJson.compact(pages) + "\n" + PrintJson.compact(records);
+		}
 	}
 
 	private MonteCarloReportGoldens() {
@@ -129,7 +166,7 @@ public final class MonteCarloReportGoldens {
 		Path out = Path.of(args[1]);
 		Path work = Path.of(args[2]);
 		List<Fix> fixes = readFixes(Path.of(args[3]));
-		List<String[]> kept = readKept(Path.of(args[4]));
+		List<Kept> kept = readKept(Path.of(args[4]));
 		String commit = args[5];
 		String buildVersion = args[6];
 		boolean dirty = Boolean.parseBoolean(args[7]);
@@ -137,6 +174,8 @@ public final class MonteCarloReportGoldens {
 		DeterministicUuids.install();
 		// One set-up for the flights and for the Swing report.
 		MonteCarloReportBridge.bootstrap(repo, work);
+		// PrintController prints under the light theme, whose colours the charts' classes read when they are loaded.
+		MonteCarloReportChartRecords.applyLightTheme();
 
 		Map<String, String> exampleInputs = new HashMap<>();
 		for (int i = 8; i < args.length; i++) {
@@ -158,7 +197,7 @@ public final class MonteCarloReportGoldens {
 			Map<String, Object> file = caseFile(c, fixes, changed);
 			MonteCarloReportRecorder.write(out.resolve(c.file()), file);
 			files.put(c.name(), file);
-			caseList.add(manifestCase(c, ((List<?>) file.get("pages")).size()));
+			caseList.add(manifestCase(c, ((List<?>) file.get("pages")).size(), ((List<?>) file.get("charts")).size()));
 			System.err.println("case " + c.name());
 		}
 		for (Fix fix : fixes) {
@@ -171,13 +210,13 @@ public final class MonteCarloReportGoldens {
 				throw new IllegalStateException("the fix " + fix.id() + " changes no case");
 			}
 		}
-		for (String[] k : kept) {
-			Map<String, Object> file = files.get(k[0]);
+		for (Kept k : kept) {
+			Map<String, Object> file = files.get(k.caseName());
 			if (file == null) {
-				throw new IllegalStateException("kept.txt names the case " + k[0] + ", which is none");
+				throw new IllegalStateException("kept.txt names the case " + k.caseName() + ", which is none");
 			}
-			if (!PrintJson.compact(file.get("pages")).contains("\"text\":\"Maximum Mach number ()\"")) {
-				throw new IllegalStateException("the case " + k[0] + " does not show what is kept");
+			if (!shows(file, k.evidence())) {
+				throw new IllegalStateException("the case " + k.caseName() + " does not show '" + k.evidence() + "'");
 			}
 		}
 
@@ -199,19 +238,33 @@ public final class MonteCarloReportGoldens {
 		return fixes;
 	}
 
-	private static List<String[]> readKept(Path file) throws Exception {
-		List<String[]> kept = new ArrayList<>();
+	private static List<Kept> readKept(Path file) throws Exception {
+		List<Kept> kept = new ArrayList<>();
 		for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
 			String[] f = line.split("\t", -1);
-			if (f.length != 2) {
+			if (f.length != 3) {
 				throw new IllegalArgumentException("not a line of kept.txt: " + line);
 			}
-			kept.add(f);
+			kept.add(new Kept(f[0], f[1], f[2]));
 		}
 		return kept;
 	}
 
-	/** The family's cases: the JUnit test's scenario, the monte-carlo family's four, the hand-made ones. */
+	/** Whether the case's {@code file} shows what {@code evidence} (fixes.py, KEPT) says. */
+	private static boolean shows(Map<String, Object> file, String evidence) {
+		if (evidence.startsWith("text ")) {
+			return PrintJson.compact(file.get("pages"))
+					.contains("\"text\":" + PrintJson.compact(evidence.substring("text ".length())));
+		}
+		if (evidence.equals("narrow box axis")) {
+			return MonteCarloReportChartRecords.hasNarrowBoxAxis((List<Object>) file.get("charts"), 1e-7);
+		}
+		throw new IllegalArgumentException("kept.txt: no evidence is called " + evidence);
+	}
+
+	/**
+	 * The family's cases: the JUnit test's scenario on four pages, the monte-carlo family's four, the hand-made ones.
+	 */
 	private static List<Case> cases(Path repo, Map<String, String> exampleInputs) throws Exception {
 		List<Case> cases = new ArrayList<>();
 
@@ -228,14 +281,22 @@ public final class MonteCarloReportGoldens {
 		simulation.setFlightConfigurationId(TestRockets.TEST_FCID_0);
 		MonteCarloReportBridge.Flown flown = MonteCarloReportBridge.fly(junit, junitAbout, simulation, 2, 1234,
 				MonteCarloParameter.WIND_DIRECTION, MonteCarloDistribution.UNIFORM, Math.toRadians(5));
-		cases.add(new Case(junit, "junit", junitAbout, PaperSize.A4,
+		cases.add(new Case(junit, "junit", junitAbout, Paper.A4, PaperOrientation.PORTRAIT,
 				List.of(new Entry(flown.simulation(), flown.result(), flown.embedded())), List.of()));
 		System.err.println("flown " + junit);
+		// The same result on pages OpenRocket's charts run off.
+		cases.add(junitOn("junit-a4-landscape", "a landscape page of A4, lower than OpenRocket's picture of a metric's "
+				+ "two charts", Paper.A4, PaperOrientation.LANDSCAPE, flown));
+		cases.add(junitOn("junit-a5", "a page of A5, narrower than OpenRocket's charts", Paper.A5,
+				PaperOrientation.PORTRAIT, flown));
+		cases.add(junitOn("junit-a6", "a page of A6, which OpenRocket's print settings do not offer: the "
+				+ "smallest of the family, on which the tables' words are broken as well", Paper.A6,
+				PaperOrientation.PORTRAIT, flown));
 
 		for (String name : MonteCarloReportBridge.goldenCaseNames()) {
 			MonteCarloReportBridge.Flown golden = MonteCarloReportBridge.flyGoldenCase(repo, name, exampleInputs);
-			cases.add(new Case(name, "monte-carlo", (String) golden.embedded().get("description"), PaperSize.LETTER,
-					List.of(new Entry(golden.simulation(), golden.result(), golden.embedded())), List.of()));
+			cases.add(new Case(name, "monte-carlo", (String) golden.embedded().get("description"), Paper.LETTER,
+					PaperOrientation.PORTRAIT, List.of(new Entry(golden.simulation(), golden.result(), golden.embedded())), List.of()));
 			System.err.println("flown " + name);
 		}
 
@@ -254,9 +315,18 @@ public final class MonteCarloReportGoldens {
 				entries.add(new Entry(handMade, entry.result(), MonteCarloReportBridge.embedded(embeddedName,
 						made.about(), "", "", 0, handMade, entry.result())));
 			}
-			cases.add(new Case(made.name(), "hand-made", made.about(), PaperSize.A4, entries, made.omitted()));
+			cases.add(new Case(made.name(), "hand-made", made.about(), Paper.A4, PaperOrientation.PORTRAIT, entries,
+					made.omitted()));
 		}
 		return cases;
+	}
+
+	/** The case {@code name}: junit-a4's analysis, {@code flown}, on another page. */
+	private static Case junitOn(String name, String page, Paper paper, PaperOrientation orientation,
+			MonteCarloReportBridge.Flown flown) throws Exception {
+		String about = "The analysis of junit-a4 on " + page;
+		return new Case(name, "junit", about, paper, orientation, List.of(new Entry(flown.simulation(), flown.result(),
+				MonteCarloReportBridge.embedded(name, about, "", "", 0, flown.simulation(), flown.result()))), List.of());
 	}
 
 	// ---- one writing ----
@@ -309,47 +379,53 @@ public final class MonteCarloReportGoldens {
 			MonteCarloReportRecorder.setDrawsCharts(true);
 			PrintFixes.set(Set.of());
 		}
-		return new Written(PdfReadBack.pages(bytes.toByteArray()), recorder);
+		return new Written(PdfReadBack.pages(bytes.toByteArray()), recorder, switches.contains(CHART_SIZE_SWITCH));
 	}
 
 	// ---- a case's file ----
 
+	/** The pages and the charts of {@code c} under {@code switches}, made by the copy without drawing a chart. */
+	private static Pages copy(Case c, Set<String> switches) throws Exception {
+		return pages(c, write(c, false, switches, true, false), switches);
+	}
+
 	/**
-	 * The file of {@code c}: its inputs, its pages with every fix on (QtRocket's), OpenRocket's own where a fix
-	 * changes them (javaPages) and which fixes do (fixes).
+	 * The file of {@code c}: its inputs, its pages and charts with every fix on (QtRocket's), OpenRocket's own where a
+	 * fix changes them (javaPages, javaCharts) and which fixes do (fixes).
 	 */
 	private static Map<String, Object> caseFile(Case c, List<Fix> fixes, Map<String, List<Object>> changed)
 			throws Exception {
-		// The copy with every switch off writes what OpenRocket's class writes.
+		// The copy with every switch off writes what OpenRocket's class writes, and its charts show the same.
 		Written original = write(c, true, Set.of(), false, true);
 		Written java = write(c, false, Set.of(), true, true);
 		requireSame(c, "the copy with every switch off", original.transcript(), java.transcript());
-		Pages javaPages = pages(c, java);
-		String javaText = PrintJson.compact(javaPages.pages());
+		Pages javaPages = pages(c, java, Set.of());
+		requireSame(c, "the copy's charts with every switch off", lines(c.records(javaPages.charts(), true)),
+				lines(javaPages.records()));
+		String javaText = javaPages.text();
 
 		Set<String> all = new TreeSet<>();
 		for (Fix fix : fixes) {
 			all.add(fix.id());
 		}
-		Pages fixedPages = pages(c, write(c, false, all, true, false));
-		String fixedText = PrintJson.compact(fixedPages.pages());
+		Pages fixedPages = copy(c, all);
+		String fixedText = fixedPages.text();
 		if (!PrintJson.compact(fixedPages.charts()).equals(PrintJson.compact(javaPages.charts()))) {
-			throw new IllegalStateException(c.file() + ": the fixes change the charts");
+			throw new IllegalStateException(c.file() + ": the fixes change which charts the report has");
 		}
 
-		// A fix changes the case when its switch alone changes OpenRocket's pages. One that does so only together
-		// with another (turned off alone, it changes QtRocket's pages) is refused.
+		// A fix changes the case when its switch alone changes OpenRocket's pages or charts. One that does so only
+		// together with another (turned off alone, it changes QtRocket's) is refused.
 		List<Object> caseFixes = PrintJson.array();
 		for (Fix fix : fixes) {
-			String alone = PrintJson.compact(pages(c, write(c, false, Set.of(fix.id()), true, false)).pages());
+			String alone = copy(c, Set.of(fix.id())).text();
 			if (!alone.equals(javaText)) {
 				caseFixes.add(fix.id());
 				changed.get(fix.id()).add(c.name());
 			} else if (!fixedText.equals(javaText)) {
 				Set<String> others = new TreeSet<>(all);
 				others.remove(fix.id());
-				String without = PrintJson.compact(pages(c, write(c, false, others, true, false)).pages());
-				if (!without.equals(fixedText)) {
+				if (!copy(c, others).text().equals(fixedText)) {
 					throw new IllegalStateException(c.file() + ": " + fix.id()
 							+ " changes the case only together with another fix: change the case");
 				}
@@ -364,7 +440,7 @@ public final class MonteCarloReportGoldens {
 		m.put("kind", c.kind());
 		m.put("about", c.about());
 		m.put("paper", c.paper().name());
-		m.put("orientation", PaperOrientation.PORTRAIT.name());
+		m.put("orientation", c.orientation().name());
 		m.put("pageSize", pageSize(c));
 		m.put("fixes", caseFixes);
 		m.put("omitted", new ArrayList<Object>(c.omitted()));
@@ -378,12 +454,47 @@ public final class MonteCarloReportGoldens {
 			entries.add(e);
 		}
 		m.put("entries", entries);
-		m.put("charts", fixedPages.charts());
+		m.put("charts", fixedPages.records());
 		m.put("pages", fixedPages.pages());
-		if (!caseFixes.isEmpty()) {
+		List<Object> javaCharts = javaCharts(c, javaPages.records(), fixedPages.records());
+		if (!javaCharts.isEmpty()) {
+			m.put("javaCharts", javaCharts);
+		}
+		if (!PrintJson.compact(javaPages.pages()).equals(PrintJson.compact(fixedPages.pages()))) {
 			m.put("javaPages", javaPages.pages());
 		}
 		return m;
+	}
+
+	/**
+	 * The charts OpenRocket makes otherwise: the index of each and its two axes as OpenRocket has them, which are all
+	 * that a fix changes in a chart.
+	 */
+	private static List<Object> javaCharts(Case c, List<Object> java, List<Object> fixed) {
+		List<Object> changed = PrintJson.array();
+		for (int i = 0; i < java.size(); i++) {
+			Map<String, Object> ours = new LinkedHashMap<>((Map<String, Object>) fixed.get(i));
+			Map<String, Object> theirs = new LinkedHashMap<>((Map<String, Object>) java.get(i));
+			if (PrintJson.compact(ours).equals(PrintJson.compact(theirs))) {
+				continue;
+			}
+			Map<String, Object> chart = PrintJson.object();
+			chart.put("chart", i);
+			for (String axis : List.of("domainAxis", "rangeAxis")) {
+				chart.put(axis, theirs.remove(axis));
+				ours.remove(axis);
+			}
+			if (!PrintJson.compact(ours).equals(PrintJson.compact(theirs))) {
+				throw new IllegalStateException(c.file() + ": a fix changes more of the chart " + i + " than its axes");
+			}
+			changed.add(chart);
+		}
+		return changed;
+	}
+
+	/** The compact text of each of {@code records}. */
+	private static List<String> lines(List<Object> records) {
+		return records.stream().map(PrintJson::compact).toList();
 	}
 
 	private static Map<String, Object> pageSize(Case c) {
@@ -413,9 +524,9 @@ public final class MonteCarloReportGoldens {
 	/**
 	 * The pages of {@code written} as the files hold them (texts, lines and boxes in PrintItem's frame) and its
 	 * charts, in the order the report adds them: an image is a landing chart's box, or the two boxes of a pair, the
-	 * histogram above the box plot.
+	 * histogram above the box plot. What the charts show is made again by the copy under {@code switches}.
 	 */
-	private static Pages pages(Case c, Written written) {
+	private static Pages pages(Case c, Written written, Set<String> switches) {
 		Iterator<MonteCarloReportRecorder.Image> images = written.recorder().images().iterator();
 		List<Object> charts = PrintJson.array();
 		List<Object> pages = PrintJson.array();
@@ -450,7 +561,7 @@ public final class MonteCarloReportGoldens {
 					if (!images.hasNext()) {
 						throw new IllegalStateException(c.file() + ": an image without a chart: " + line);
 					}
-					chartBoxes(c, images.next(), Double.parseDouble(image.group(1)),
+					chartBoxes(c, written.fitsThePage(), images.next(), Double.parseDouble(image.group(1)),
 							Double.parseDouble(image.group(2)), Double.parseDouble(image.group(3)),
 							Double.parseDouble(image.group(4)), charts, boxes);
 				} else {
@@ -466,19 +577,31 @@ public final class MonteCarloReportGoldens {
 		if (images.hasNext()) {
 			throw new IllegalStateException(c.file() + ": a chart without an image");
 		}
-		return new Pages(pages, charts);
+		PrintFixes.set(switches);
+		try {
+			return new Pages(pages, charts, c.records(charts, false));
+		} finally {
+			PrintFixes.set(Set.of());
+		}
 	}
 
 	/**
 	 * Adds the chart or the two charts of {@code recorded} to {@code charts} and their boxes to {@code boxes}: the
 	 * image read back at (x, y), {@code width} by {@code height}, must be the image the report made, fitted. A box
 	 * has the size the fit gives exactly (520 by 304.571...), where the image was read back (to a hundredth).
+	 *
+	 * @param fitsThePage whether the image is fitted into the page too (mc-report-chart-size)
 	 */
-	private static void chartBoxes(Case c, MonteCarloReportRecorder.Image recorded, double x, double y, double width,
-			double height, List<Object> charts, List<Object> boxes) {
+	private static void chartBoxes(Case c, boolean fitsThePage, MonteCarloReportRecorder.Image recorded, double x,
+			double y, double width, double height, List<Object> charts, List<Object> boxes) {
 		double pixelHeight = recorded.isPair() ? 2 * CHART_HEIGHT + CHART_PAIR_GAP : CHART_HEIGHT;
-		double scale = Math.min(CHART_MAXIMUM_WIDTH / CHART_WIDTH,
-				(recorded.isPair() ? PAIR_MAXIMUM_HEIGHT : CHART_MAXIMUM_HEIGHT) / pixelHeight);
+		double maximumWidth = CHART_MAXIMUM_WIDTH;
+		double maximumHeight = recorded.isPair() ? PAIR_MAXIMUM_HEIGHT : CHART_MAXIMUM_HEIGHT;
+		if (fitsThePage) {
+			maximumWidth = Math.min(maximumWidth, c.pageSize().getWidth() - 2 * MARGIN);
+			maximumHeight = Math.min(maximumHeight, c.pageSize().getHeight() - 2 * MARGIN - IMAGE_DROP);
+		}
+		double scale = Math.min(maximumWidth / CHART_WIDTH, maximumHeight / pixelHeight);
 		if (Math.abs(width - scale * CHART_WIDTH) > 0.01 || Math.abs(height - scale * pixelHeight) > 0.01) {
 			throw new IllegalStateException(c.file() + ": an image of " + width + " x " + height + ", not of "
 					+ scale * CHART_WIDTH + " x " + scale * pixelHeight);
@@ -552,22 +675,23 @@ public final class MonteCarloReportGoldens {
 
 	// ---- the manifest ----
 
-	private static Map<String, Object> manifestCase(Case c, int pages) {
+	private static Map<String, Object> manifestCase(Case c, int pages, int charts) {
 		Map<String, Object> m = PrintJson.object();
 		m.put("name", c.name());
 		m.put("kind", c.kind());
 		m.put("about", c.about());
 		m.put("paper", c.paper().name());
-		m.put("orientation", PaperOrientation.PORTRAIT.name());
+		m.put("orientation", c.orientation().name());
 		m.put("entries", c.entries().size());
 		m.put("omitted", c.omitted().size());
 		m.put("file", c.file());
 		m.put("pages", pages);
+		m.put("charts", charts);
 		return m;
 	}
 
 	private static Map<String, Object> manifest(String commit, String buildVersion, boolean dirty, List<Fix> fixes,
-			Map<String, List<Object>> changed, List<String[]> kept, List<Object> cases) {
+			Map<String, List<Object>> changed, List<Kept> kept, List<Object> cases) {
 		Map<String, Object> m = PrintJson.object();
 		m.put("family", "monte-carlo-report");
 		Map<String, Object> openrocket = PrintJson.object();
@@ -583,8 +707,11 @@ public final class MonteCarloReportGoldens {
 		constants.put("chartMaximumWidth", CHART_MAXIMUM_WIDTH);
 		constants.put("chartMaximumHeight", CHART_MAXIMUM_HEIGHT);
 		constants.put("pairMaximumHeight", PAIR_MAXIMUM_HEIGHT);
+		constants.put("margin", MARGIN);
+		constants.put("imageDrop", IMAGE_DROP);
 		constants.put("nearTie", MonteCarloReportRecorder.NEAR_TIE);
 		m.put("constants", constants);
+		m.put("chartStyle", MonteCarloReportChartRecords.style());
 		List<Object> papers = PrintJson.array();
 		for (PaperSize size : PaperSize.values()) {
 			Map<String, Object> p = PrintJson.object();
@@ -608,10 +735,10 @@ public final class MonteCarloReportGoldens {
 		}
 		m.put("toolFixes", fixList);
 		List<Object> keptList = PrintJson.array();
-		for (String[] k : kept) {
+		for (Kept k : kept) {
 			Map<String, Object> e = PrintJson.object();
-			e.put("case", k[0]);
-			e.put("kept", k[1]);
+			e.put("case", k.caseName());
+			e.put("kept", k.text());
 			keptList.add(e);
 		}
 		m.put("kept", keptList);

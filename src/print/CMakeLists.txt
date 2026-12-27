@@ -9,6 +9,8 @@ target_sources(QtRocket_core PRIVATE
     FinMarkingGuide.cpp
     FinMarkingGuideStrategy.cpp
     FinSetPrintStrategy.cpp
+    MonteCarloReportCharts.cpp
+    MonteCarloReportChartTexts.cpp
     MonteCarloReportData.cpp
     MonteCarloReportModel.cpp
     PageFitLayout.cpp

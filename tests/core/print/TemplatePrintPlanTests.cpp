@@ -23,6 +23,9 @@
 #include "QtRocket/print/DesignReport.h"
 #include "QtRocket/print/DesignReportFigure.h"
 #include "QtRocket/print/FinMarkingGuide.h"
+#include "QtRocket/print/MonteCarloReportCharts.h"
+#include "QtRocket/print/MonteCarloReportData.h"
+#include "QtRocket/print/MonteCarloReportModel.h"
 #include "QtRocket/print/PageSize.h"
 #include "QtRocket/print/PaperOrientation.h"
 #include "QtRocket/print/PaperSize.h"
@@ -42,6 +45,7 @@
 #include "QtRocket/rocket/TransitionShape.h"
 #include "QtRocket/util/Error.h"
 #include "TestPaths.h"
+#include "print/MonteCarloReportTestSupport.h"
 #include "print/PrintTemplateDesigns.h"
 #include "print/ReportLayoutProbeTranscript.h"
 
@@ -562,16 +566,23 @@ TEST(TemplatePrintPlan, APartToTileWithoutAreaGetsNoPage)
 }
 
 // The report pages of the plan (Milestone 8 run 2): create() of ReportInputs puts the design
-// report's and the parts detail's pages into their sections, in PrintController's order, before
-// the templates' pages, which stay what create() of the rocket alone gives.
+// report's, the Monte Carlo report's and the parts detail's pages into their sections, in
+// PrintController's order, before the templates' pages, which stay what create() of the rocket
+// alone gives.
 
 using QtRocket::DesignReport;
 using QtRocket::DesignReportFigure;
 using QtRocket::InMemoryPreferences;
+using QtRocket::MonteCarloReportCharts;
+using QtRocket::MonteCarloReportData;
+using QtRocket::MonteCarloReportModel;
 using QtRocket::PageSize;
 using QtRocket::PartsDetail;
 using QtRocket::ReportInputs;
 using QtRocket::Test::bundledReportMeasurer;
+using QtRocket::Test::handMadeLandingAt;
+using QtRocket::Test::handMadeReportData;
+using QtRocket::Test::handMadeResult;
 
 using PlanPages = std::vector<std::vector<PrintItem>>;
 
@@ -959,29 +970,161 @@ TEST(TemplatePrintPlan, TheReportsTextsReachTheReports)
                                         "[PARTS_DETAIL]", "REPORT Die Teile", "[PAGE_FIT]"}));
 }
 
-// Part M6 of Milestone 8 run 2 makes the Monte Carlo report's pages and replaces this test.
-TEST(TemplatePrintPlan, TheMonteCarloReportIsRefusedWithTheReports)
+/// The data of a Monte Carlo report of one analysis: two landings of the sustainer.
+[[nodiscard]] MonteCarloReportData oneAnalysis()
+{
+    return handMadeReportData(
+        handMadeResult(handMadeLandingAt(-3.0, 0.0, 120.0), {handMadeLandingAt(0.0, 100.0, 110.0),
+                                                             handMadeLandingAt(0.0, 300.0, 130.0)}),
+        "Wind survey");
+}
+
+/// The references of the CHART items of @p pages, in their order.
+[[nodiscard]] std::vector<int> chartReferencesIn(const PlanPages& pages)
+{
+    std::vector<int> references;
+    for (const std::vector<PrintItem>& page : pages)
+    {
+        for (const PrintItem& item : page)
+        {
+            if (item.kind() == PrintItem::Kind::CHART)
+            {
+                references.push_back(item.reference());
+            }
+        }
+    }
+    return references;
+}
+
+TEST(TemplatePrintPlan, TheThreeReportsComeInPrintControllersOrder)
+{
+    // The design report, the Monte Carlo report, the parts detail (PrintController's cases 1, 2
+    // and 3), whatever the order they were chosen in, then the templates.
+    const std::unique_ptr<OpenRocketDocument> design = loadExample("ARC payload rocket.ork");
+    ASSERT_NE(design, nullptr);
+    const InMemoryPreferences preferences;
+    ReportInputs              inputs = reportInputsOf(*design, preferences);
+    inputs.monteCarloReportData      = oneAnalysis();
+    PrintSelection selection         = only(PrintableKind::FIN_MARKING_GUIDE);
+    selection.add(0, PrintableKind::PARTS_DETAIL);
+    selection.add(std::nullopt, PrintableKind::MONTE_CARLO_REPORT);
+    selection.add(std::nullopt, PrintableKind::DESIGN_REPORT);
+    const std::unique_ptr<TemplatePrintPlan> plan = reportPlan(inputs, selection);
+    ASSERT_NE(plan, nullptr);
+    // The analysis' overview, its landing section, the metrics' table and the charts of the one
+    // metric.
+    const std::vector<std::string> expected{
+        "[DESIGN_REPORT]",
+        "REPORT Rocket Design",
+        "[MONTE_CARLO_REPORT]",
+        "REPORT Monte Carlo analysis report",
+        "REPORT Landing dispersion - Sustainer",
+        "REPORT Flight metrics - Sustainer",
+        "REPORT (no text)",
+        "[PARTS_DETAIL]",
+        "REPORT Parts Detail",
+        "[FIN_MARKING_GUIDE]",
+        "ONE_PAGE",
+        "  FIN_MARKING_GUIDE 0,0",
+        "[PAGE_FIT]",
+        "PAGE_FIT",
+        "  RULE 21,21",
+    };
+    EXPECT_EQ(reportPlanLines(*plan), expected);
+    EXPECT_EQ(reportPageCount(*plan), 6U);
+    EXPECT_EQ(misplacedReportPages(*plan), 0U);
+
+    // The plan of the rocket alone keeps the item's slot, without pages or charts.
+    const std::unique_ptr<TemplatePrintPlan> templates = letterPlan(design->getRocket(), selection);
+    ASSERT_NE(templates, nullptr);
+    EXPECT_EQ(pagesOfItem(*templates, PrintableKind::MONTE_CARLO_REPORT).size(), 0U);
+    EXPECT_TRUE(templates->monteCarloCharts().empty());
+}
+
+TEST(TemplatePrintPlan, TheMonteCarloReportsPagesAreTheModels)
+{
+    // On A4 turned, where the charts are smaller: the plan's page is the model's.
+    const std::unique_ptr<OpenRocketDocument> design = loadExample("A simple model rocket.ork");
+    ASSERT_NE(design, nullptr);
+    const InMemoryPreferences preferences;
+    ReportInputs              inputs = reportInputsOf(*design, preferences);
+    inputs.monteCarloReportData      = oneAnalysis();
+    PrintSettings settings(PaperSize::A4);
+    settings.setPaperOrientation(QtRocket::PaperOrientation::LANDSCAPE);
+    const std::unique_ptr<TemplatePrintPlan> plan =
+        reportPlan(inputs, only(PrintableKind::MONTE_CARLO_REPORT), settings);
+    ASSERT_NE(plan, nullptr);
+    const Result<MonteCarloReportModel> model = MonteCarloReportModel::create(
+        inputs.monteCarloReportData, settings.getPageSize(), bundledReportMeasurer());
+    ASSERT_TRUE(model.has_value()) << model.error().message;
+    const PlanPages pages = itemsOfItem(*plan, PrintableKind::MONTE_CARLO_REPORT);
+    EXPECT_EQ(pages, pagesOf(model->pages()));
+    EXPECT_EQ(plan->getPageCount(), pages.size());
+    EXPECT_FALSE(plan->designReportFigure().has_value());
+
+    // A CHART item's reference is an index into monteCarloCharts(): the model's charts, each
+    // once, in the pages' order.
+    const std::vector<MonteCarloReportCharts::Chart>& charts = plan->monteCarloCharts();
+    ASSERT_EQ(charts.size(), model->charts().size());
+    EXPECT_EQ(chartReferencesIn(pages), (std::vector<int>{0, 1, 2}));
+    for (std::size_t i = 0; i < charts.size(); ++i)
+    {
+        EXPECT_EQ(charts[i].chart(), model->charts()[i]) << i;
+    }
+    EXPECT_EQ(charts.front().title(), "Monte Carlo landing dispersion - Wind survey");
+}
+
+TEST(TemplatePrintPlan, WithoutAnAnalysisTheMonteCarloReportSaysSo)
+{
+    const std::unique_ptr<OpenRocketDocument> design = loadExample("A simple model rocket.ork");
+    ASSERT_NE(design, nullptr);
+    const InMemoryPreferences                preferences;
+    const std::unique_ptr<TemplatePrintPlan> plan =
+        reportPlan(reportInputsOf(*design, preferences), only(PrintableKind::MONTE_CARLO_REPORT));
+    ASSERT_NE(plan, nullptr);
+    EXPECT_EQ(reportPlanLines(*plan),
+              (std::vector<std::string>{"[MONTE_CARLO_REPORT]",
+                                        "REPORT Monte Carlo analysis report", "[PAGE_FIT]"}));
+    const PlanPages pages = itemsOfItem(*plan, PrintableKind::MONTE_CARLO_REPORT);
+    ASSERT_EQ(pages.size(), 1U);
+    // The title and the sentence that there are no results, in as many lines as it takes.
+    EXPECT_GE(pages.front().size(), 2U);
+    EXPECT_EQ(chartReferencesIn(pages), std::vector<int>{});
+    EXPECT_TRUE(plan->monteCarloCharts().empty());
+}
+
+TEST(TemplatePrintPlan, TheMonteCarloReportsTextsReachItAndItsCharts)
 {
     const std::unique_ptr<OpenRocketDocument> design = loadExample("A simple model rocket.ork");
     ASSERT_NE(design, nullptr);
     const InMemoryPreferences preferences;
-    PrintSelection            selection = only(PrintableKind::DESIGN_REPORT);
-    selection.add(std::nullopt, PrintableKind::MONTE_CARLO_REPORT);
-    selection.add(std::nullopt, PrintableKind::NOSE_CONE_TEMPLATE);
+    ReportInputs              inputs               = reportInputsOf(*design, preferences);
+    inputs.monteCarloReportData                    = oneAnalysis();
+    inputs.monteCarloReportTexts.title             = "Der Bericht";
+    inputs.monteCarloReportChartTexts.landingTitle = "Landungen: %1";
+    const std::unique_ptr<TemplatePrintPlan> plan =
+        reportPlan(inputs, only(PrintableKind::MONTE_CARLO_REPORT));
+    ASSERT_NE(plan, nullptr);
+    EXPECT_EQ(firstTextOf(itemsOfItem(*plan, PrintableKind::MONTE_CARLO_REPORT).front()),
+              "Der Bericht");
+    ASSERT_FALSE(plan->monteCarloCharts().empty());
+    EXPECT_EQ(plan->monteCarloCharts().front().title(), "Landungen: Wind survey");
+}
 
-    const Result<TemplatePrintPlan> plan = TemplatePrintPlan::create(
-        reportInputsOf(*design, preferences), selection, PrintSettings(PaperSize::LETTER));
-    ASSERT_FALSE(plan.has_value());
-    EXPECT_EQ(plan.error().code, QtRocket::ErrorCode::INVALID_ARGUMENT);
-    EXPECT_EQ(plan.error().message,
-              "Print design info cannot print the Monte Carlo report yet (the item "
-              "MONTE_CARLO_REPORT).");
-    EXPECT_EQ(plan.error().message, TemplatePrintPlan::monteCarloReportRefusal());
-
-    // The plan of the rocket alone keeps the item's slot, without pages.
-    const std::unique_ptr<TemplatePrintPlan> templates = letterPlan(design->getRocket(), selection);
-    ASSERT_NE(templates, nullptr);
-    EXPECT_EQ(pagesOfItem(*templates, PrintableKind::MONTE_CARLO_REPORT).size(), 0U);
+TEST(TemplatePrintPlan, AnEntryWithoutAResultIsRefused)
+{
+    // The Monte Carlo report's error is the plan's, but only when the report is chosen.
+    const std::unique_ptr<OpenRocketDocument> design = loadExample("A simple model rocket.ork");
+    ASSERT_NE(design, nullptr);
+    const InMemoryPreferences preferences;
+    ReportInputs              inputs        = reportInputsOf(*design, preferences);
+    inputs.monteCarloReportData             = handMadeReportData(nullptr, "Never analysed");
+    const Result<TemplatePrintPlan> refused = TemplatePrintPlan::create(
+        inputs, only(PrintableKind::MONTE_CARLO_REPORT), PrintSettings(PaperSize::LETTER));
+    ASSERT_FALSE(refused.has_value());
+    EXPECT_EQ(refused.error().code, QtRocket::ErrorCode::INVALID_ARGUMENT);
+    EXPECT_NE(refused.error().message.find("Never analysed"), std::string::npos);
+    EXPECT_NE(reportPlan(inputs, only(PrintableKind::DESIGN_REPORT)), nullptr);
 }
 
 }  // namespace

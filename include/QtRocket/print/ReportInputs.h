@@ -1,6 +1,7 @@
 #pragma once
 
 #include "QtRocket/print/DesignReportTexts.h"
+#include "QtRocket/print/MonteCarloReportChartTexts.h"
 #include "QtRocket/print/MonteCarloReportData.h"
 #include "QtRocket/print/MonteCarloReportTexts.h"
 #include "QtRocket/print/PartsDetailTexts.h"
@@ -14,8 +15,8 @@ class ReportTextMeasurer;
 
 /// What the reports of Print design info are made from, for TemplatePrintPlan::create(): the
 /// design report (DesignReport), the parts detail (PartsDetail) and the Monte Carlo report
-/// (MonteCarloReportModel). The caller owns what the references name, and keeps it while create()
-/// runs; the plan it gives holds values alone.
+/// (MonteCarloReportModel, MonteCarloReportCharts). The caller owns what the references name, and
+/// keeps it while create() runs; the plan it gives holds values alone.
 ///
 /// The print dialog's choices are not here: the items and their stages are the PrintSelection,
 /// the paper and its orientation the PrintSettings.
@@ -48,8 +49,10 @@ struct ReportInputs
     /// result and the names of those that have none (the print dialog prepares it from the
     /// window's cache); empty when the report is not printed.
     MonteCarloReportData monteCarloReportData{};
-    /// The Monte Carlo report's texts: OpenRocket's English ones unless the caller gives its own.
-    MonteCarloReportTexts monteCarloReportTexts{};
+    /// The Monte Carlo report's texts and its charts': OpenRocket's English ones unless the caller
+    /// gives its own.
+    MonteCarloReportTexts      monteCarloReportTexts{};
+    MonteCarloReportChartTexts monteCarloReportChartTexts{};
 };
 
 }  // namespace QtRocket

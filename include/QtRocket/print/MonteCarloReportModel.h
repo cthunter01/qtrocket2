@@ -85,12 +85,19 @@ struct MonteCarloReportChart
 /// default unit of the motor dimensions, a delay's in the default short time unit.
 ///
 /// The charts: a CHART item is a chart's place, of chartSize() (OpenRocket's image of 1400 by
-/// 820 pixels fitted into 520 by 430 points: 520 by 304.571), and its reference the chart's
-/// index in charts(), which is in the report's order. A metric's two charts stand in one
+/// 820 pixels fitted into 520 by 430 points: 520 by 304.571 on A4), and its reference the
+/// chart's index in charts(), which is in the report's order. A metric's two charts stand in one
 /// rectangle, of chartPairSize(), that the flow places as one picture (OpenRocket draws both
 /// into one image of 1400 by 1664 pixels, fitted into 520 by 680 points): the histogram at its
-/// top, the box plot the image's 24 pixels (kChartPairGapPixel, 8.914 points) below the
-/// histogram's bottom.
+/// top, the box plot the image's 24 pixels (kChartPairGapPixel, 8.914 points on A4) below the
+/// histogram's bottom. What a chart shows is MonteCarloReportCharts'.
+///
+/// OpenRocket bug (to be numbered): The report's charts have a fixed size and run off small or landscape pages
+/// OpenRocket fits every chart into the same rectangle whatever the page is: on A5 and on a
+/// landscape page a chart runs over the page's edges and is cut. QtRocket fits it into what the
+/// page has between the reports' margins too (chartSize(), chartPairSize()). On A4 and Letter
+/// upright, and on every larger page, the sizes are OpenRocket's. A picture that does not fit
+/// what its page has left starts a new page (ReportFlow::addBox()).
 ///
 /// OpenRocket bug (to be numbered): A table without a body row is not printed
 /// The outcomes table of a result without a landing body and a flight branch, and the metrics
@@ -127,6 +134,9 @@ public:
     /// The heights, in points, a landing chart and a pair of a metric's charts are fitted into.
     static constexpr float kChartMaximumHeight = 430.0F;
     static constexpr float kPairMaximumHeight  = 680.0F;
+    /// How much lower than what stands above it a chart is set, in points: half the leading, 18,
+    /// of the report's headings, the last text before every chart (ReportFlow::addBox()).
+    static constexpr float kChartDrop = 9.0F;
 
     /// The Monte Carlo report of @p data on pages of @p pageSize (the plan's page: the paper in
     /// its orientation), its texts measured by @p measurer and taken from @p texts. Nothing of
@@ -167,11 +177,17 @@ public:
     [[nodiscard]] static FittedSize fitted(float pixelWidth, float pixelHeight, float maximumWidth,
                                            float maximumHeight) noexcept;
 
-    /// A chart's place (see the class comment): fitted() of the chart's image.
-    [[nodiscard]] static FittedSize chartSize() noexcept;
+    /// A landing chart's place on a page of @p pageSize (see the class comment): fitted() of the
+    /// chart's image into kChartMaximumWidth by kChartMaximumHeight, but no wider than the page
+    /// between its margins (ReportFlow::kMargin) and no higher than that less kChartDrop, so
+    /// that a chart alone on a page fits it. (A page that has no height left for the drop, less
+    /// than 18 points between its margins, gives a chart half of what it has.)
+    [[nodiscard]] static FittedSize chartSize(const PageSize& pageSize) noexcept;
 
-    /// The rectangle of a metric's two charts: fitted() of the image that holds both.
-    [[nodiscard]] static FittedSize chartPairSize() noexcept;
+    /// The rectangle of a metric's two charts on a page of @p pageSize: fitted() of the image
+    /// that holds both into kChartMaximumWidth by kPairMaximumHeight, bounded by the page as
+    /// chartSize() is.
+    [[nodiscard]] static FittedSize chartPairSize(const PageSize& pageSize) noexcept;
 
 private:
     MonteCarloReportModel() = default;

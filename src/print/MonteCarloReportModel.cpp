@@ -243,9 +243,9 @@ void addOutcomeRow(ReportTable& table, std::string name, int valid, int total)
 class ReportWriter
 {
 public:
-    ReportWriter(ReportFlow& flow, const MonteCarloReportTexts& texts,
+    ReportWriter(ReportFlow& flow, const MonteCarloReportTexts& texts, const PageSize& pageSize,
                  std::vector<MonteCarloReportChart>& charts)
-      : m_flow(&flow), m_texts(&texts), m_charts(&charts)
+      : m_flow(&flow), m_texts(&texts), m_pageSize(&pageSize), m_charts(&charts)
     {
     }
 
@@ -521,8 +521,9 @@ private:
     /// MonteCarloReport.addChart(): the landing chart's picture, centred.
     void addChart(MonteCarloReportChart chart)
     {
-        const MonteCarloReportModel::FittedSize size      = MonteCarloReportModel::chartSize();
-        const int                               reference = static_cast<int>(m_charts->size());
+        const MonteCarloReportModel::FittedSize size =
+            MonteCarloReportModel::chartSize(*m_pageSize);
+        const int reference = static_cast<int>(m_charts->size());
         m_charts->push_back(std::move(chart));
         static_cast<void>(
             m_flow->addBox(PrintItem::Kind::CHART, size.width, size.height, reference));
@@ -534,8 +535,9 @@ private:
     void addMetricChartPair(std::size_t entry, const MonteCarloFlightBranch& branch,
                             MonteCarloMetric metric)
     {
-        const MonteCarloReportModel::FittedSize size      = MonteCarloReportModel::chartPairSize();
-        const int                               reference = static_cast<int>(m_charts->size());
+        const MonteCarloReportModel::FittedSize size =
+            MonteCarloReportModel::chartPairSize(*m_pageSize);
+        const int reference = static_cast<int>(m_charts->size());
         m_charts->push_back({.kind   = MonteCarloReportChart::Kind::HISTOGRAM,
                              .entry  = entry,
                              .id     = branch.branchId(),
@@ -587,16 +589,18 @@ private:
 
     ReportFlow*                         m_flow;
     const MonteCarloReportTexts*        m_texts;
+    const PageSize*                     m_pageSize;
     std::vector<MonteCarloReportChart>* m_charts;
 };
 
-/// The items of @p page with the picture of each pair of a metric's charts (a CHART item whose
-/// reference is a HISTOGRAM) replaced by the two charts' items: the histogram at the picture's
-/// top, the box plot below it.
+/// The items of @p page, of @p pageSize, with the picture of each pair of a metric's charts (a
+/// CHART item whose reference is a HISTOGRAM) replaced by the two charts' items: the histogram
+/// at the picture's top, the box plot below it.
 [[nodiscard]] std::vector<PrintItem> withChartPairs(std::span<const PrintItem>             page,
+                                                    const PageSize&                        pageSize,
                                                     std::span<const MonteCarloReportChart> charts)
 {
-    const MonteCarloReportModel::FittedSize pair = MonteCarloReportModel::chartPairSize();
+    const MonteCarloReportModel::FittedSize pair = MonteCarloReportModel::chartPairSize(pageSize);
     const auto                              chartHeight =
         static_cast<double>(MonteCarloReportModel::kChartPixelHeight * pair.scale);
     const auto secondTop = static_cast<double>(
@@ -629,6 +633,27 @@ private:
     return items;
 }
 
+// The comment is formatted by hand: the marker stays on one line, unbroken.
+// clang-format off
+/// A picture of a chart's width and @p pixelHeight pixels fitted into the charts' width by
+/// @p maximumHeight points, and into the page.
+///
+/// OpenRocket bug (to be numbered): The report's charts have a fixed size and run off small or landscape pages
+/// Java's scaleToFit() has no more than the two maxima. Here the page's width and height between
+/// its margins bound them, the height less the drop of a chart below what is above it.
+// clang-format on
+[[nodiscard]] MonteCarloReportModel::FittedSize fittedIntoThePage(float           pixelHeight,
+                                                                  float           maximumHeight,
+                                                                  const PageSize& pageSize) noexcept
+{
+    const float width  = pageSize.width - (2.0F * ReportFlow::kMargin);
+    const float height = pageSize.height - (2.0F * ReportFlow::kMargin);
+    const float room   = std::max(height - MonteCarloReportModel::kChartDrop, height / 2.0F);
+    return MonteCarloReportModel::fitted(MonteCarloReportModel::kChartPixelWidth, pixelHeight,
+                                         std::min(MonteCarloReportModel::kChartMaximumWidth, width),
+                                         std::min(maximumHeight, room));
+}
+
 }  // namespace
 
 MonteCarloReportModel::FittedSize MonteCarloReportModel::fitted(float pixelWidth, float pixelHeight,
@@ -643,15 +668,17 @@ MonteCarloReportModel::FittedSize MonteCarloReportModel::fitted(float pixelWidth
             .scale  = percent / 100.0F};
 }
 
-MonteCarloReportModel::FittedSize MonteCarloReportModel::chartSize() noexcept
+MonteCarloReportModel::FittedSize MonteCarloReportModel::chartSize(
+    const PageSize& pageSize) noexcept
 {
-    return fitted(kChartPixelWidth, kChartPixelHeight, kChartMaximumWidth, kChartMaximumHeight);
+    return fittedIntoThePage(kChartPixelHeight, kChartMaximumHeight, pageSize);
 }
 
-MonteCarloReportModel::FittedSize MonteCarloReportModel::chartPairSize() noexcept
+MonteCarloReportModel::FittedSize MonteCarloReportModel::chartPairSize(
+    const PageSize& pageSize) noexcept
 {
-    return fitted(kChartPixelWidth, (2.0F * kChartPixelHeight) + kChartPairGapPixel,
-                  kChartMaximumWidth, kPairMaximumHeight);
+    return fittedIntoThePage((2.0F * kChartPixelHeight) + kChartPairGapPixel, kPairMaximumHeight,
+                             pageSize);
 }
 
 Result<MonteCarloReportModel> MonteCarloReportModel::create(const MonteCarloReportData&  data,
@@ -681,12 +708,12 @@ Result<MonteCarloReportModel> MonteCarloReportModel::create(const MonteCarloRepo
     report.m_pageSize = pageSize;
 
     ReportFlow   flow(pageSize, measurer);
-    ReportWriter writer(flow, texts, report.m_charts);
+    ReportWriter writer(flow, texts, report.m_pageSize, report.m_charts);
     writer.write(data);
 
     for (const std::vector<PrintItem>& page : flow.pages())
     {
-        report.m_pages.push_back(withChartPairs(page, report.m_charts));
+        report.m_pages.push_back(withChartPairs(page, pageSize, report.m_charts));
     }
     return report;
 }

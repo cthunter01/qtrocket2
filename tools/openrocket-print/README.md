@@ -17,7 +17,7 @@ OpenRocket's commit in a manifest of its own.
 
 | `print-report` | `tests/data/goldens/print/print-report/`: `manifest.json`, one `<kind>-<case>.json` per case (34 design reports, 19 parts details) and `designs/` (the 10 synthetic designs as `.ork` files); about 2.7 MB | `tests/core/print/print_report_golden_tests.cpp` (`PrintReportGolden`, `PrintReportGoldenCase`, `PrintReportGoldenDesignReport`, `PrintReportGoldenPartsDetail`: the family as it is committed) through `tests/core/print/PrintReportGoldens.h` (in `QtRocket_test_support`), whose `printReportPageDifferences()` the reports' models are compared with |
 
-| `monte-carlo-report` | `tests/data/goldens/print/monte-carlo-report/`: `manifest.json` and one `<case>.json` per case (14 files); about 0.7 MB | `tests/core/print/monte_carlo_report_golden_tests.cpp` (`MonteCarloReportGolden`: the family as it is committed; `MonteCarloReportGoldenPages`: `MonteCarloReportModel` against every case) through `tests/core/print/MonteCarloReportGoldens.h` (in `QtRocket_test_support`) and `PrintReportGoldens.h`' `printReportPageDifferences()` |
+| `monte-carlo-report` | `tests/data/goldens/print/monte-carlo-report/`: `manifest.json` and one `<case>.json` per case (19 files); about 1.4 MB | `tests/core/print/monte_carlo_report_golden_tests.cpp` (`MonteCarloReportGolden`: the family as it is committed; `MonteCarloReportGoldenPages`: `MonteCarloReportModel` against every case) and `monte_carlo_report_charts_golden_tests.cpp` (`MonteCarloReportChartsGolden`, `MonteCarloReportChartsGoldenCase`: `MonteCarloReportCharts` against every chart) through `tests/core/print/MonteCarloReportGoldens.h` (in `QtRocket_test_support`) and `PrintReportGoldens.h`' `printReportPageDifferences()` |
 
 Each family is a directory beside this README with its program; `shared/` holds what every family uses:
 `PrintEnvironment` (OpenRocket set up as below), `PrintJson` (the writer), `RecordingGraphics` (the drawing calls'
@@ -397,25 +397,31 @@ kept.
 `monte-carlo-report/MonteCarloReportGoldens.java` prints the Monte Carlo report of every case with OpenRocket's own
 code (`MonteCarloReport`, its real charts) into a PDF in memory, reads the PDF back (`shared/PdfReadBack`) and writes
 what it holds: every text run, every border line and the place of every chart, page by page, with QtRocket's fixes of
-three OpenRocket bugs (below). `MonteCarloReportModel` in QtRocket's core is compared with it. What a chart shows is
-not in the family: a chart is its box and which chart it is.
+six OpenRocket bugs (below). `MonteCarloReportModel` in QtRocket's core is compared with it. Beside the pages it
+writes what every chart shows, read off the JFreeChart objects that OpenRocket's `MonteCarloReportCharts` makes
+(`MonteCarloReportChartRecords.java`, "The charts' records" below): `MonteCarloReportCharts` in QtRocket's core is
+compared with those. No golden holds a drawn chart: its pixels depend on the machine's fonts.
 
 ### The cases
 
 A case is a report of some analyses (the report's entries, each a simulation's name, its configuration's name and a
-`MonteCarloResult`) and of the simulations left out, on a paper, upright. 14 cases:
+`MonteCarloResult`) and of the simulations left out, on a paper in an orientation. 19 cases:
 
 - **`junit-a4`** (kind `junit`, A4): the scenario of OpenRocket's `MonteCarloReportTest`:
   `TestRockets.makeEstesAlphaIII()`, the simulation 'Report simulation' of `TEST_FCID_0`, 2 runs of the seed 1234
   with the wind direction uniform within 5 degrees. It is flown here at the stable options (0.01 s, no turbulence,
   one thread; the test flies at the default options, whose flights are not reproducible).
+- **`junit-a4-landscape`, `junit-a5` and `junit-a6`** (kind `junit`): the same analysis on pages OpenRocket's charts
+  run off: a landscape page of A4, a page of A5 and one of A6, both upright. OpenRocket's print settings do not offer
+  A6 (`PaperSize` ends at A5); it is here as the smallest page of the family, on which the tables' words are broken
+  as well.
 - **the four cases of `tools/openrocket-analysis`' family `monte-carlo`** (kind `monte-carlo`, Letter), under their
   names there: `simple-default-spreads`, `simple-mixed-distributions`, `two-stage-high-power` and
   `dual-parachute-deployment`. Each is flown again as `MonteCarloGoldens.run()` flies it (the bridge, below), and the
   run fails unless the result, written in that family's schema, is the committed
   `tests/data/goldens/analysis/monte-carlo/<case>.json` byte for byte: the report is of the very result QtRocket's
   Monte Carlo goldens hold.
-- **nine results made by hand** (kind `hand-made`, A4; `MonteCarloReportHandMade.java`: nothing is flown, the
+- **eleven results made by hand** (kind `hand-made`, A4; `MonteCarloReportHandMade.java`: nothing is flown, the
   numbers are made up, a body 'Sustainer' and a body 'Booster'):
 
 | Case | What it holds |
@@ -429,10 +435,12 @@ A case is a report of some analyses (the report's entries, each a simulation's n
 | `edge-no-nominal` | the nominal trajectory failed: the nominal range, the nominal bearing and every metric's nominal value are '-' |
 | `edge-every-spread` | the 13 parameters uncertain, in the three distributions: every way a spread is printed |
 | `edge-no-uncertainties` | no uncertainty: the uncertainties table's one cell that says so; every run is the nominal trajectory |
+| `edge-constant-metric` | the same apogee in every run and in the nominal trajectory: the box plot's value axis is 1e-8 wide (kept); the flight time beside it varies |
+| `edge-nominal-outside` | a nominal apogee above every run's and a nominal flight time below, a nominal landing velocity within the runs'; one flight time is an outlier |
 
 A hand-made case's simulation is of `TestRockets.makeEstesAlphaIII()` (the report reads its name and its
 configuration's name alone). A flown result is handed on with an elapsed time of 0 (the runner's is the wall
-clock's), so the five flown cases print an analysis runtime of '0 s'; the hand-made ones have runtimes of their own.
+clock's), so the eight flown cases print an analysis runtime of '0 s'; the hand-made ones have runtimes of their own.
 
 ### The bridge
 
@@ -455,40 +463,61 @@ A change of `tools/openrocket-analysis`' `shared/` or `monte-carlo/` sources is 
 As `PrintController.print()` writes it, line for line (the family print-report's, above), for the one printable:
 `new MonteCarloReport(document, writer, data).writeToDocument()`.
 
-`monte-carlo-report/fixes.py` copies `MonteCarloReport` as `FixedMonteCarloReport` (in OpenRocket's package) and edits
-the copy: the fixes, each behind its switch (`printgoldens.PrintFixes.on("<switch>")`), and recording hooks
-(`MonteCarloReportRecorder.java`: which entry is written, which chart each image is, and every number the report
-formats), which change nothing of what is written. The generator writes each case
+`monte-carlo-report/fixes.py` copies `MonteCarloReport` as `FixedMonteCarloReport` and `MonteCarloReportCharts` as
+`FixedMonteCarloReportCharts` (in OpenRocket's package) and edits the copies: the fixes, each behind its switch
+(`printgoldens.PrintFixes.on("<switch>")`), and recording hooks (`MonteCarloReportRecorder.java`: which entry is
+written, which chart each image is, and every number the report formats), which change nothing of what is written. The
+generator writes each case
 
-1. with OpenRocket's own class and with the copy under no switch, both with the real charts: the two read-backs must
-   be the same, line for line (**the self-check**, made for every case; a difference fails the run). The copy's
-   recording gives OpenRocket's pages (`javaPages`);
-2. with the copy under every switch: QtRocket's pages (`pages`) and the charts (`charts`). From here on the copy
-   draws a blank image of a chart's size in place of each chart (the charts are slow, and only their boxes are
-   written); the charts must be the same as OpenRocket's;
-3. with the copy under each switch alone, and where needed under every switch but one: which fix changes the case
-   (`fixes`). A fix is named when its switch alone changes OpenRocket's pages; the run fails when a case is changed
-   only by switches together, when `mc-report-locale` changes a case (the generator runs in en_US, whose numbers have
-   Locale.ROOT's symbols: no case can show that fix) and when another fix changes none.
+1. with OpenRocket's own classes and with the copies under no switch, both with the real charts: the two read-backs
+   must be the same, line for line, and so must the charts' records (**the self-check**, made for every case; a
+   difference fails the run). The copies' recording gives OpenRocket's pages (`javaPages`) and charts (`javaCharts`);
+2. with the copies under every switch: QtRocket's pages (`pages`) and charts (`charts`). From here on the copy draws a
+   blank image of a chart's size in place of each chart (the charts are slow, and only their boxes are written); the
+   report must have the same charts as OpenRocket's;
+3. with the copies under each switch alone, and where needed under every switch but one: which fix changes the case
+   (`fixes`). A fix is named when its switch alone changes OpenRocket's pages or charts; the run fails when a case is
+   changed only by switches together, when `mc-report-locale` changes a case (the generator runs in en_US, whose
+   numbers have Locale.ROOT's symbols: no case can show that fix) and when another fix changes none.
 
 An image of the PDF becomes a chart's box, or the two boxes of a metric's pair: OpenRocket draws a histogram and a
 box plot of 1400 x 820 pixels into one image of 1400 x 1664 (24 pixels between them), which iText fits into 520 x 680
 points. The file holds the two charts' boxes at the fitted scale (520 x 304.571 each, the second 313.486 below the
-first), each checked against the image's place as it is read back.
+first; smaller on a small page with the fix `mc-report-chart-size`), each checked against the image's place as it is
+read back.
 
 **Near ties are refused**: the recorder fails the run when a number the report formats is within 1e-9 (relative) of
 the middle between two neighbours of the pattern `0.###`, so that no golden pins a digit another platform's last bits
 could round the other way (QtRocket's `DispersionStatistics` and `MetricStatistics` equal OpenRocket's within 1e-12).
 
+### The charts' records
+
+`MonteCarloReportChartRecords.java` makes each chart of a case with the package-private methods the report makes it
+with (`landingChart()`, `histogramChart()` and `boxPlotChart()`, of OpenRocket's class or of the copy) and reads off
+the JFreeChart object what it shows, at full precision. It never draws one. What a chart is drawn with (fonts,
+colours, strokes, shapes) is the same in every chart of the family and is recorded once, in the manifest's
+`chartStyle`; a chart drawn with anything else fails the run. OpenRocket prints under its light theme
+(`PrintController`), and the charts' classes read their colours when they are loaded, so the generator applies the
+light theme (`UITheme.Themes.LIGHT.applyTheme()`, headless) before it makes the first chart.
+
+An axis' range is the one the chart is painted with. OpenRocket sets none: they are JFreeChart's automatic ranges,
+which depend on the data alone, not on a font or the plot's size. QtRocket's are those of the two fixes below; the
+landing chart's are its home ranges, before the plot's shape widens one of them (`mc-report-landing-scale`).
+
 ### The files
 
 `manifest.json`: the family, OpenRocket's commit, build version and whether its checkout was dirty, iText's release,
 the constants (`chartPixelWidth` 1400, `chartPixelHeight` 820, `chartPairGapPixels` 24, `chartMaximumWidth` 520,
-`chartMaximumHeight` 430, `pairMaximumHeight` 680, `nearTie`), the papers, the fixes (`toolFixes`: each switch with
+`chartMaximumHeight` 430, `pairMaximumHeight` 680, `margin` 36 and `imageDrop` 9, which the fix
+`mc-report-chart-size` takes off the page, `nearTie`), how the charts are drawn (`chartStyle`, sizes in the pixels of
+the 1400 x 820 raster: the five `fonts`, the 12 `colors` as red, green, blue and alpha, the `frame` (padding, axis
+offsets, grid, axis line, tick mark and outline strokes, the legend's place), the `landing` chart's seven series (a
+filled shape and its size, or a line and its dashes), the `histogram`'s and the `boxPlot`'s own values and the
+`markers`), the papers, the fixes (`toolFixes`: each switch with
 its marker (`bug`), where OpenRocket makes the defect, what Java does, what QtRocket does, the rule and the names of
 the cases it changes; none for `mc-report-locale`), what is kept as OpenRocket has it (`kept`) and the cases (name,
 kind, what it is there for, paper, orientation, the counts of its entries and omitted simulations, file, page
-count). No Java version and no date: `--check` is exact.
+count, chart count). No Java version and no date: `--check` is exact.
 
 `<case>.json`:
 
@@ -502,16 +531,31 @@ count). No Java version and no date: `--check` is exact.
   the statistics and the CSV), from which QtRocket's tests make the `MonteCarloResult` the model is given.
 - **`charts`**: the report's charts in the order it adds them, each `kind` (`LANDING`, `HISTOGRAM` or `BOX_PLOT`),
   `entry` (the entry's index) and `body` (a landing chart's body id) or `branch` and `metric` (a metric chart's
-  branch id and the metric's name). A metric's histogram comes right before its box plot.
+  branch id and the metric's name). A metric's histogram comes right before its box plot. Then what the chart shows:
+  `title`, `subtitles`, `orientation`, `renderer` (its class), `domainAxis` and `rangeAxis` (`label`, and `lower` and
+  `upper` of a value axis; the box plot's domain axis is its category axis, and as the chart is `HORIZONTAL` its
+  range axis is the horizontal one), `legend` (the entries in order) and
+  - of a landing chart `series`: each `name` and `points` ([east, north] in the display unit, in the order they are
+    drawn: JFreeChart sorts the first four series by their east coordinate);
+  - of a histogram `series` (the metric's name), `bins` ([start, end, count]) and `markers`;
+  - of a box plot `row` (the metric's name), `column` (the branch's), `box` (`mean`, `median`, `q1`, `q3`,
+    `minimumRegular` and `maximumRegular`, the whiskers' ends, and the `outliers`) and `markers`.
+
+  A marker is an `INTERVAL` (`start`, `end`: the 5 % and 95 % quantiles) or a `VALUE` (`name`, its entry of the
+  legend, and `value`), with its stroke and colour. No marker has a label, and `Nominal` is there only for a finite
+  nominal value.
 - **`pages`**: QtRocket's pages (every switch on), in the family print-report's form: `texts`, `lines` and `boxes`,
   a box of the `kind` `chart` with `x`, `y`, `width`, `height` and `chart`, its index in `charts`.
-- **`javaPages`**: OpenRocket's own pages, only when `fixes` is not empty.
+- **`javaCharts`**: the charts OpenRocket makes otherwise, only when there are any: each its index (`chart`) and
+  OpenRocket's own `domainAxis` and `rangeAxis`. The generator refuses a fix that changes more of a chart than its
+  axes.
+- **`javaPages`**: OpenRocket's own pages, only when they differ from `pages`.
 
 ### QtRocket's fixes
 
-Three defects of OpenRocket's Monte Carlo report are fixed in QtRocket (the user's decision of Milestone 8 run 2; none
+Six defects of OpenRocket's Monte Carlo report are fixed in QtRocket (the user's decision of Milestone 8 run 2; none
 has a bug number yet, each is named by its marker). `monte-carlo-report/fixes.py` holds each fix as exact edits of the
-copy; the manifest's `rule` states it exactly.
+copies; the manifest's `rule` states it exactly.
 
 - `mc-report-empty-table` (`MonteCarloReport.java:123-140`, `:203-236`):
   OpenRocket bug (to be numbered): A table without a body row is not printed
@@ -531,13 +575,33 @@ copy; the manifest's `rule` states it exactly.
   OpenRocket bug (to be numbered): Degrees are printed two ways in one report
   (`format()` puts a blank before every unit's name, so an angle's spread is '5', a blank and the degree sign, while
   the bearings of the same report have the sign right after the number. QtRocket puts the blank only where the unit
-  has one, `Unit.hasSpace()`.) It changes the eight
-  cases with an uncertain angle: `junit-a4`, the four Monte Carlo goldens' cases, `edge-two-entries`,
-  `edge-one-landing` and `edge-every-spread`.
+  has one, `Unit.hasSpace()`.) It changes the twelve cases with an uncertain angle: the four of the JUnit scenario,
+  the four Monte Carlo goldens' cases, `edge-two-entries`, `edge-one-landing`, `edge-every-spread` and
+  `edge-constant-metric`.
+- `mc-report-landing-scale` (`MonteCarloReportCharts.java:118-162`):
+  OpenRocket bug (to be numbered): The report's landing chart is not drawn to scale
+  (The chart sets no range, so each axis is ranged for itself and fills the plot: a metre east and a metre north have
+  different lengths. QtRocket fits the chart as the results dialog fits its own, `fitAxisRanges()`: the records hold
+  its home ranges, and the chart is painted with an aspect ratio of 1, which widens one of them for the plot's
+  shape.) It changes every case with a landing chart.
+- `mc-report-nominal-range` (`MonteCarloReportCharts.java:240-286`):
+  OpenRocket bug (to be numbered): The Nominal line is off the report's histogram and box plot
+  (JFreeChart leaves the markers out of an automatic range, OpenRocket bug 159 on paper: a nominal value outside the
+  runs' values is in the legend and not on the chart. QtRocket's value axes hold it.) It changes
+  `edge-nominal-outside`, `edge-one-landing` and the four cases of the JUnit scenario.
+- `mc-report-chart-size` (`MonteCarloReport.java:238-263`):
+  OpenRocket bug (to be numbered): The report's charts have a fixed size and run off small or landscape pages
+  (An image is fitted into 520 x 430 or 520 x 680 points whatever the page. QtRocket fits it into the page between
+  its margins too.) It changes `junit-a4-landscape`, `junit-a5` and `junit-a6`; on A4 and Letter upright and on every
+  larger page nothing changes.
 
-**Kept as OpenRocket has it** (the manifest's `kept`, shown by `junit-a4`): a metric's label is its name and its
-unit's name in parentheses, also for a metric without a unit: the Mach number's unit has a zero width space as its
-name, which iText does not print, and the label is 'Maximum Mach number ()'.
+**Kept as OpenRocket has it** (the manifest's `kept`, each with the case that shows it, which the generator checks):
+
+- a metric's label is its name and its unit's name in parentheses, also for a metric without a unit: the Mach
+  number's unit has a zero width space as its name, which iText does not print, and the label is 'Maximum Mach number
+  ()' (`junit-a4`);
+- the box plot of a metric that has one value in every run has a value axis 1e-8 wide, JFreeChart's smallest automatic
+  range, where the histogram above it pads the value by 1 % (`edge-constant-metric`).
 
 ### The comparison
 
@@ -545,13 +609,17 @@ name, which iText does not print, and the label is 'Maximum Mach number ()'.
 `monteCarloReportCases()`, `loadMonteCarloReportCase()` (each file parsed once per process: the pages as the family
 print-report's `PrintReportPage`s, the charts, and the `MonteCarloReportData` made from the embedded results) and
 `monteCarloReportChartDifferences()` (each chart box's index against the reference of the CHART item at its place).
-The pages are compared with `printReportPageDifferences()`, at the family print-report's tolerances.
+The pages are compared with `printReportPageDifferences()`, at the family print-report's tolerances. The charts'
+records are `MonteCarloReportChartRecord`s; a value of a dataset or an axis is compared within 1e-12, relative
+(`kMonteCarloReportChartRelative`), with a floor of 1e-12 times the largest magnitude of its series, a count exactly.
 
-`MonteCarloReportGolden` checks the family as it is committed: its cases and files, the three fixes with their
-markers and cases, that a case names a fix exactly when it holds OpenRocket's own pages, that every text is as wide
-as QtRocket's `ReportTextMeasurer` makes it, the charts' sizes and order, and what is kept.
+`MonteCarloReportGolden` checks the family as it is committed: its cases and files, the six fixes with their
+markers and cases, that a case names a fix exactly when it holds something of OpenRocket's own, that every text is as
+wide as QtRocket's `ReportTextMeasurer` makes it, the charts' sizes and order, and what is kept.
 `MonteCarloReportGoldenPages` lays every case out with `MonteCarloReportModel`: the same page count, no difference on
-any page, the same charts.
+any page, the same charts. `MonteCarloReportChartsGoldenCase` makes every case's charts with `MonteCarloReportCharts`
+and compares each with its record; `MonteCarloReportChartsGolden` compares the drawing constants with `chartStyle`
+and checks what the two fixes of the charts' ranges change.
 
 ## Running it
 

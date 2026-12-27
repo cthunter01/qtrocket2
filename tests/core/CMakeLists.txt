@@ -47,6 +47,7 @@ add_library(QtRocket_test_support STATIC
     plot/OptimizationPlotTestSupport.cpp
     plot/SimulationPlotGoldens.cpp
     print/MonteCarloReportGoldens.cpp
+    print/MonteCarloReportTestSupport.cpp
     print/PrintItemTranscript.cpp
     print/PrintReportGoldens.cpp
     print/PrintTemplatesGoldens.cpp
@@ -779,7 +780,10 @@ add_executable(QtRocket_core_tests
     print/FinMarkingGuideStrategyTests.cpp
     print/FinMarkingGuideTests.cpp
     print/FinSetPrintStrategyTests.cpp
+    print/monte_carlo_report_charts_golden_tests.cpp
     print/monte_carlo_report_golden_tests.cpp
+    print/MonteCarloReportChartsTests.cpp
+    print/MonteCarloReportColorsTests.cpp
     print/MonteCarloReportDataTests.cpp
     print/MonteCarloReportModelTests.cpp
     print/MonteCarloReportTextsTests.cpp

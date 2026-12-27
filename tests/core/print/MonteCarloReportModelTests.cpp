@@ -27,23 +27,20 @@
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/simulation/SimulationRunner.h"
 #include "QtRocket/simulation/montecarlo/DispersionStatistics.h"
-#include "QtRocket/simulation/montecarlo/LandingBodyFailure.h"
 #include "QtRocket/simulation/montecarlo/LandingPoint.h"
 #include "QtRocket/simulation/montecarlo/MetricStatistics.h"
 #include "QtRocket/simulation/montecarlo/MonteCarloAnalysis.h"
-#include "QtRocket/simulation/montecarlo/MonteCarloBranchResult.h"
 #include "QtRocket/simulation/montecarlo/MonteCarloDistribution.h"
 #include "QtRocket/simulation/montecarlo/MonteCarloFlightBranch.h"
 #include "QtRocket/simulation/montecarlo/MonteCarloMetric.h"
 #include "QtRocket/simulation/montecarlo/MonteCarloParameter.h"
 #include "QtRocket/simulation/montecarlo/MonteCarloResult.h"
-#include "QtRocket/simulation/montecarlo/MonteCarloRunResult.h"
-#include "QtRocket/simulation/montecarlo/MonteCarloSample.h"
 #include "QtRocket/simulation/montecarlo/MonteCarloSettings.h"
 #include "QtRocket/unit/UnitGroup.h"
 #include "QtRocket/util/DecimalFormat.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/Geometry2D.h"
+#include "print/MonteCarloReportTestSupport.h"
 #include "print/ReportLayoutProbeTranscript.h"
 #include "rocket/TestRockets.h"
 #include "unit/CommaDecimalGlobalLocale.h"
@@ -52,10 +49,10 @@
 // MonteCarloReportModel, the Monte Carlo report of Print design info as pages of PrintItems
 // (OpenRocket's swing gui/print/MonteCarloReport.java). The golden family monte-carlo-report
 // (monte_carlo_report_golden_tests.cpp) compares whole reports with OpenRocket's, position by
-// position; here are the rules one by one on hand-made results, QtRocket's fixes of three
-// OpenRocket bugs among them, the charts' list against the charts' boxes, and, in the suite
-// MonteCarloReportModelThreading, the port of OpenRocket's MonteCarloReportTest on a result
-// QtRocket flies itself.
+// position; here are the rules one by one on hand-made results, QtRocket's fixes of OpenRocket
+// bugs among them (those of the charts are MonteCarloReportChartsTests.cpp's), the charts' list
+// against the charts' boxes, and, in the suite MonteCarloReportModelThreading, the port of
+// OpenRocket's MonteCarloReportTest on a result QtRocket flies itself.
 
 namespace
 {
@@ -66,11 +63,9 @@ using QtRocket::ErrorCode;
 using QtRocket::InMemoryPreferences;
 using QtRocket::kAllMonteCarloMetrics;
 using QtRocket::kAllMonteCarloParameters;
-using QtRocket::LandingBodyFailure;
 using QtRocket::LandingPoint;
 using QtRocket::MetricStatistics;
 using QtRocket::MonteCarloAnalysis;
-using QtRocket::MonteCarloBranchResult;
 using QtRocket::MonteCarloDistribution;
 using QtRocket::MonteCarloFlightBranch;
 using QtRocket::MonteCarloMetric;
@@ -80,8 +75,6 @@ using QtRocket::MonteCarloReportData;
 using QtRocket::MonteCarloReportModel;
 using QtRocket::MonteCarloReportTexts;
 using QtRocket::MonteCarloResult;
-using QtRocket::MonteCarloRunResult;
-using QtRocket::MonteCarloSample;
 using QtRocket::MonteCarloSettings;
 using QtRocket::PageSize;
 using QtRocket::PaperSize;
@@ -97,10 +90,14 @@ using QtRocket::UnitGroupId;
 using QtRocket::Test::bundledReportMeasurer;
 using QtRocket::Test::CommaDecimalGlobalLocale;
 using QtRocket::Test::DefaultUnitsGuard;
+using QtRocket::Test::handMadeLandingAt;
+using QtRocket::Test::handMadeReportData;
+using QtRocket::Test::handMadeResult;
+using QtRocket::Test::HandMadeTrajectory;
+using QtRocket::Test::kHandMadeSustainerId;
+using QtRocket::Test::nothingObserved;
 using QtRocket::Test::TestEstesAlphaIII;
 using QtRocket::Test::testFcid;
-
-using Metrics = std::map<MonteCarloMetric, double>;
 
 constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
 
@@ -108,122 +105,10 @@ constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
 constexpr std::string_view kDegree = "\xC2\xB0";
 constexpr std::string_view kTimes  = "\xC3\x97";
 
-/// The one body and branch of the hand-made results, and a second body that is lost.
-constexpr std::string_view kSustainerId = "sustainer-id";
-constexpr std::string_view kSustainer   = "Sustainer";
-constexpr std::string_view kBoosterId   = "booster-id";
-constexpr std::string_view kBooster     = "Booster";
-
 /// A4, upright.
 [[nodiscard]] PageSize a4()
 {
     return QtRocket::paperPageSize(PaperSize::A4);
-}
-
-/// One trajectory of a hand-made result.
-struct Trajectory
-{
-    /// Where the sustainer lands; nothing for a trajectory without its landing point.
-    std::optional<Point2D> landing;
-    /// The sustainer branch's metrics; without `branch` the trajectory has no branch result.
-    Metrics metrics;
-    bool    branch{true};
-    /// The message of the sustainer's failure as a landing body; nothing without one.
-    std::optional<std::string> bodyFailure;
-    /// Whether the booster is observed, as a body that failed.
-    bool boosterLost{false};
-};
-
-[[nodiscard]] MonteCarloRunResult runOf(int number, const Trajectory& trajectory)
-{
-    std::vector<LandingPoint>           points;
-    std::vector<LandingBodyFailure>     failures;
-    std::vector<MonteCarloBranchResult> branches;
-    if (trajectory.landing.has_value())
-    {
-        points.emplace_back(std::string(kSustainerId), 0, std::string(kSustainer),
-                            trajectory.landing->x, trajectory.landing->y);
-    }
-    if (trajectory.bodyFailure.has_value())
-    {
-        failures.emplace_back(std::string(kSustainerId), 0, std::string(kSustainer),
-                              *trajectory.bodyFailure);
-    }
-    if (trajectory.boosterLost)
-    {
-        failures.emplace_back(std::string(kBoosterId), 1, std::string(kBooster), "lost");
-    }
-    if (trajectory.branch)
-    {
-        branches.emplace_back(std::string(kSustainerId), 0, std::string(kSustainer),
-                              trajectory.metrics, std::nullopt);
-    }
-    const MonteCarloSample sample =
-        number == 0 ? MonteCarloSample::nominal(1) : MonteCarloSample(number, number + 1, {});
-    return {sample, std::move(points), std::move(failures), std::move(branches), 0.0,
-            0.0,    std::nullopt};
-}
-
-/// Settings of @p runCount runs with the seed @p seed and the uncertainties @p builder has.
-[[nodiscard]] MonteCarloSettings settingsOf(MonteCarloSettings::Builder builder, int runCount)
-{
-    Result<MonteCarloSettings> settings = builder.runCount(runCount).build();
-    if (!settings.has_value())
-    {
-        ADD_FAILURE() << settings.error().toString();
-        return MonteCarloSettings::builder(0).build().value();
-    }
-    return *settings;
-}
-
-/// The result of @p nominal and @p runs (as many as the settings' run count) with the settings
-/// of @p builder.
-[[nodiscard]] std::shared_ptr<const MonteCarloResult> resultOf(
-    const Trajectory& nominal, const std::vector<Trajectory>& runs,
-    const MonteCarloSettings::Builder& builder       = MonteCarloSettings::builder(1),
-    std::int64_t                       elapsedMillis = 0)
-{
-    std::vector<MonteCarloRunResult> results;
-    results.reserve(runs.size());
-    for (std::size_t i = 0; i < runs.size(); ++i)
-    {
-        results.push_back(runOf(static_cast<int>(i) + 1, runs[i]));
-    }
-    return std::make_shared<const MonteCarloResult>(
-        settingsOf(builder, static_cast<int>(runs.size())), runOf(0, nominal), std::move(results),
-        elapsedMillis);
-}
-
-/// A trajectory in which the sustainer lands at (@p east, @p north) with the apogee @p apogee.
-[[nodiscard]] Trajectory landingAt(double east, double north, double apogee = 100.0)
-{
-    return {.landing     = Point2D{east, north},
-            .metrics     = {{MonteCarloMetric::APOGEE_ALTITUDE, apogee}},
-            .branch      = true,
-            .bodyFailure = std::nullopt,
-            .boosterLost = false};
-}
-
-/// A trajectory in which nothing is observed.
-[[nodiscard]] Trajectory nothingObserved()
-{
-    return {.landing     = std::nullopt,
-            .metrics     = {},
-            .branch      = false,
-            .bodyFailure = std::nullopt,
-            .boosterLost = false};
-}
-
-/// The data of one entry of @p result.
-[[nodiscard]] MonteCarloReportData dataOf(std::shared_ptr<const MonteCarloResult> result,
-                                          std::string simulation    = "Hand-made",
-                                          std::string configuration = "Club field")
-{
-    MonteCarloReportData data;
-    data.entries.push_back({.simulationName    = std::move(simulation),
-                            .configurationName = std::move(configuration),
-                            .result            = std::move(result)});
-    return data;
 }
 
 /// The report of @p data on @p pageSize; after a failure of the current test the report of no
@@ -489,9 +374,9 @@ struct Shown
 }
 
 /// A trajectory that lands at (0, 100) with the apogee @p apogee and the flight time @p time.
-[[nodiscard]] Trajectory flightOf(double apogee, double time)
+[[nodiscard]] HandMadeTrajectory flightOf(double apogee, double time)
 {
-    Trajectory trajectory                             = landingAt(0.0, 100.0, apogee);
+    HandMadeTrajectory trajectory                     = handMadeLandingAt(0.0, 100.0, apogee);
     trajectory.metrics[MonteCarloMetric::FLIGHT_TIME] = time;
     return trajectory;
 }
@@ -499,27 +384,29 @@ struct Shown
 /// The analysis runtime a report prints for a result that took @p elapsedMillis.
 [[nodiscard]] std::string runtimeOf(std::int64_t elapsedMillis)
 {
-    return valueOf(
-        modelOf(dataOf(resultOf(nothingObserved(), {nothingObserved(), nothingObserved()},
-                                MonteCarloSettings::builder(1), elapsedMillis))),
-        "Analysis runtime");
+    return valueOf(modelOf(handMadeReportData(
+                       handMadeResult(nothingObserved(), {nothingObserved(), nothingObserved()},
+                                      MonteCarloSettings::builder(1), elapsedMillis))),
+                   "Analysis runtime");
 }
 
 /// The nominal bearing a report prints for a nominal landing at (@p east, @p north).
 [[nodiscard]] std::string bearingOf(double east, double north)
 {
-    return valueOf(modelOf(dataOf(resultOf(landingAt(east, north),
-                                           {landingAt(0.0, 100.0), landingAt(0.0, 300.0)}))),
+    return valueOf(modelOf(handMadeReportData(handMadeResult(
+                       handMadeLandingAt(east, north),
+                       {handMadeLandingAt(0.0, 100.0), handMadeLandingAt(0.0, 300.0)}))),
                    "Nominal bearing");
 }
 
 /// The apogee's row of the metrics table of a result whose two runs reach 80 m and 90 m and
 /// whose nominal trajectory is @p nominal.
-[[nodiscard]] std::vector<std::string> apogeeRowWithTheNominal(const Trajectory& nominal)
+[[nodiscard]] std::vector<std::string> apogeeRowWithTheNominal(const HandMadeTrajectory& nominal)
 {
-    return rowOf(modelOf(dataOf(resultOf(
-                     nominal, {landingAt(0.0, 100.0, 80.0), landingAt(0.0, 300.0, 90.0)}))),
-                 "Apogee (m)");
+    return rowOf(
+        modelOf(handMadeReportData(handMadeResult(
+            nominal, {handMadeLandingAt(0.0, 100.0, 80.0), handMadeLandingAt(0.0, 300.0, 90.0)}))),
+        "Apogee (m)");
 }
 
 /// A page that holds a metric's two charts and nothing else.
@@ -566,10 +453,11 @@ struct ChartPair
 /// the nominal trajectory lands at (-3, 0).
 [[nodiscard]] std::shared_ptr<const MonteCarloResult> twoLandingsOfThree()
 {
-    Trajectory lost = nothingObserved();
-    lost.branch     = true;
-    return resultOf(landingAt(-3.0, 0.0, 120.0),
-                    {landingAt(0.0, 100.0, 110.0), landingAt(0.0, 300.0, 130.0), lost});
+    HandMadeTrajectory lost = nothingObserved();
+    lost.branch             = true;
+    return handMadeResult(
+        handMadeLandingAt(-3.0, 0.0, 120.0),
+        {handMadeLandingAt(0.0, 100.0, 110.0), handMadeLandingAt(0.0, 300.0, 130.0), lost});
 }
 
 }  // namespace
@@ -600,7 +488,7 @@ TEST(MonteCarloReportModel, RefusesAPageWithoutRoomBetweenTheMargins)
 
 TEST(MonteCarloReportModel, RefusesAnEntryWithoutAResult)
 {
-    const MonteCarloReportData          data = dataOf(nullptr, "Never analysed");
+    const MonteCarloReportData          data = handMadeReportData(nullptr, "Never analysed");
     const Result<MonteCarloReportModel> model =
         MonteCarloReportModel::create(data, a4(), bundledReportMeasurer());
     ASSERT_FALSE(model.has_value());
@@ -653,8 +541,8 @@ TEST(MonteCarloReportModel, TheOmittedSimulationsComeBeforeTheMissingResults)
 // With entries the omitted simulations stand between the title and the first entry's heading.
 TEST(MonteCarloReportModel, TheOmittedSimulationsStandBeforeTheFirstEntry)
 {
-    MonteCarloReportData data =
-        dataOf(resultOf(nothingObserved(), {nothingObserved(), nothingObserved()}));
+    MonteCarloReportData data = handMadeReportData(
+        handMadeResult(nothingObserved(), {nothingObserved(), nothingObserved()}));
     data.omittedSimulations              = {"Simulation 3"};
     const std::vector<std::string> texts = textsOf(modelOf(data));
     ASSERT_GE(texts.size(), 4U);
@@ -668,10 +556,10 @@ TEST(MonteCarloReportModel, TheOmittedSimulationsStandBeforeTheFirstEntry)
 // writeToDocument(): startNewPage() before every entry but the first.
 TEST(MonteCarloReportModel, EveryEntryButTheFirstStartsAPage)
 {
-    const auto result         = resultOf(nothingObserved(), {nothingObserved(), nothingObserved()});
-    MonteCarloReportData data = dataOf(result, "First");
-    data.entries.push_back(dataOf(result, "Second").entries.front());
-    data.entries.push_back(dataOf(result, "Third").entries.front());
+    const auto result = handMadeResult(nothingObserved(), {nothingObserved(), nothingObserved()});
+    MonteCarloReportData data = handMadeReportData(result, "First");
+    data.entries.push_back(handMadeReportData(result, "Second").entries.front());
+    data.entries.push_back(handMadeReportData(result, "Third").entries.front());
     const MonteCarloReportModel model = modelOf(data);
     ASSERT_EQ(model.pages().size(), 3U);
     EXPECT_EQ(shownOf(model, "First").page, 0U);
@@ -691,9 +579,9 @@ TEST(MonteCarloReportModel, EveryEntryButTheFirstStartsAPage)
 // below its value's, as iText puts them.
 TEST(MonteCarloReportModel, TheSummaryHoldsTheConfigurationTheSeedTheRunsAndTheRuntime)
 {
-    const MonteCarloReportModel model = modelOf(dataOf(
-        resultOf(nothingObserved(), {nothingObserved(), nothingObserved(), nothingObserved()},
-                 MonteCarloSettings::builder(-7), 1500)));
+    const MonteCarloReportModel model = modelOf(handMadeReportData(
+        handMadeResult(nothingObserved(), {nothingObserved(), nothingObserved(), nothingObserved()},
+                       MonteCarloSettings::builder(-7), 1500)));
     // The configuration's label is wider than its column of an A4 page: two lines.
     EXPECT_EQ(countOf(model, "Flight"), 1);
     EXPECT_EQ(countOf(model, "configuration"), 1);
@@ -734,8 +622,8 @@ TEST(MonteCarloReportModel, TheUncertaintiesAreInTheParametersOrder)
         MonteCarloSettings::builder(1)
             .uncertainty(THRUST, MonteCarloDistribution::LOG_NORMAL, 0.035)
             .uncertainty(WIND_SPEED, MonteCarloDistribution::NORMAL, 1.25);
-    const MonteCarloReportModel model = modelOf(
-        dataOf(resultOf(nothingObserved(), {nothingObserved(), nothingObserved()}, builder)));
+    const MonteCarloReportModel    model = modelOf(handMadeReportData(
+        handMadeResult(nothingObserved(), {nothingObserved(), nothingObserved()}, builder)));
     const std::vector<std::string> header{"Parameter", "Distribution", "Spread"};
     EXPECT_EQ(rowOf(model, "Parameter"), header);
     const std::vector<std::string> wind{"Wind speed", "Normal (1\xCF\x83)", "1.25 m/s"};
@@ -752,8 +640,8 @@ TEST(MonteCarloReportModel, TheUncertaintiesAreInTheParametersOrder)
 // Without an uncertainty the table has one cell that says so, below its header.
 TEST(MonteCarloReportModel, WithoutUncertaintiesTheTableSaysSo)
 {
-    const MonteCarloReportModel model =
-        modelOf(dataOf(resultOf(nothingObserved(), {nothingObserved(), nothingObserved()})));
+    const MonteCarloReportModel model = modelOf(handMadeReportData(
+        handMadeResult(nothingObserved(), {nothingObserved(), nothingObserved()})));
     EXPECT_EQ(countOf(model, "Parameter"), 1);
     const std::vector<std::string> row{"All parameters were fixed at their nominal values."};
     EXPECT_EQ(rowOf(model, row.front()), row);
@@ -765,9 +653,9 @@ TEST(MonteCarloReportModel, WithoutUncertaintiesTheTableSaysSo)
 // the short time unit.
 TEST(MonteCarloReportModel, ASpreadIsPrintedInItsParametersUnit)
 {
-    const DefaultUnitsGuard     units;
-    const MonteCarloReportModel model = modelOf(
-        dataOf(resultOf(nothingObserved(), {nothingObserved(), nothingObserved()}, everySpread())));
+    const DefaultUnitsGuard        units;
+    const MonteCarloReportModel    model = modelOf(handMadeReportData(
+        handMadeResult(nothingObserved(), {nothingObserved(), nothingObserved()}, everySpread())));
     const std::string              degree{kDegree};
     const std::vector<std::string> expected{
         "1.25 m/s", "7.5" + degree, "2%", "1" + degree, "45" + degree, "1.5%", "4.5 mm",
@@ -782,8 +670,8 @@ TEST(MonteCarloReportModel, ASpreadFollowsTheDefaultUnits)
     ASSERT_TRUE(unitGroup(UnitGroupId::WINDSPEED).setDefaultUnit("km/h"));
     ASSERT_TRUE(unitGroup(UnitGroupId::MOTOR_DIMENSIONS).setDefaultUnit("cm"));
     ASSERT_TRUE(unitGroup(UnitGroupId::ANGLE).setDefaultUnit("rad"));
-    const MonteCarloReportModel model = modelOf(
-        dataOf(resultOf(nothingObserved(), {nothingObserved(), nothingObserved()}, everySpread())));
+    const MonteCarloReportModel    model   = modelOf(handMadeReportData(
+        handMadeResult(nothingObserved(), {nothingObserved(), nothingObserved()}, everySpread())));
     const std::vector<std::string> spreads = spreadsOf(model);
     ASSERT_EQ(spreads.size(), 13U);
     EXPECT_EQ(spreads[0], "4.5 km/h");
@@ -796,16 +684,16 @@ TEST(MonteCarloReportModel, ASpreadFollowsTheDefaultUnits)
 // count; per flight branch the same for the largest count of values among its metrics.
 TEST(MonteCarloReportModel, TheOutcomesCountTheLandingsAndTheMetricsValues)
 {
-    Trajectory noApogee                              = landingAt(0.0, 300.0);
+    HandMadeTrajectory noApogee                      = handMadeLandingAt(0.0, 300.0);
     noApogee.metrics                                 = {{MonteCarloMetric::FLIGHT_TIME, 30.0}};
-    Trajectory lost                                  = landingAt(0.0, 0.0, 90.0);
+    HandMadeTrajectory lost                          = handMadeLandingAt(0.0, 0.0, 90.0);
     lost.landing                                     = std::nullopt;
     lost.metrics[MonteCarloMetric::FLIGHT_TIME]      = 31.0;
     lost.boosterLost                                 = true;
-    Trajectory apogeeToo                             = landingAt(0.0, 100.0);
+    HandMadeTrajectory apogeeToo                     = handMadeLandingAt(0.0, 100.0);
     apogeeToo.metrics[MonteCarloMetric::FLIGHT_TIME] = 29.0;
-    const MonteCarloReportModel model =
-        modelOf(dataOf(resultOf(landingAt(0.0, 0.0), {apogeeToo, noApogee, lost})));
+    const MonteCarloReportModel model                = modelOf(handMadeReportData(
+        handMadeResult(handMadeLandingAt(0.0, 0.0), {apogeeToo, noApogee, lost})));
 
     const std::vector<std::string> header{"Flight branch or landing body", "Valid",
                                           "Failed or missing", "Total"};
@@ -828,9 +716,10 @@ TEST(MonteCarloReportModel, TheOutcomesCountTheLandingsAndTheMetricsValues)
 // and the paragraph, and no chart.
 TEST(MonteCarloReportModel, ALandingBodyWithoutALandingHasItsPageAndNoChart)
 {
-    Trajectory lost                   = nothingObserved();
-    lost.boosterLost                  = true;
-    const MonteCarloReportModel model = modelOf(dataOf(resultOf(lost, {lost, lost})));
+    HandMadeTrajectory lost = nothingObserved();
+    lost.boosterLost        = true;
+    const MonteCarloReportModel model =
+        modelOf(handMadeReportData(handMadeResult(lost, {lost, lost})));
     ASSERT_EQ(model.pages().size(), 2U);
     const std::vector<std::string> page{"Landing dispersion - Booster",
                                         "No dispersed run produced a landing for this body."};
@@ -849,8 +738,8 @@ TEST(MonteCarloReportModel, TheLandingStatisticsAreTheDispersionStatistics)
 {
     const DefaultUnitsGuard                       units;
     const std::shared_ptr<const MonteCarloResult> result = twoLandingsOfThree();
-    const MonteCarloReportModel                   model  = modelOf(dataOf(result));
-    const std::vector<LandingPoint>               points = result->getLandingPoints(kSustainerId);
+    const MonteCarloReportModel                   model  = modelOf(handMadeReportData(result));
+    const std::vector<LandingPoint> points = result->getLandingPoints(kHandMadeSustainerId);
     ASSERT_EQ(points.size(), 2U);
     const DispersionStatistics statistics = DispersionStatistics::from(points);
     const std::string          degree{kDegree};
@@ -881,7 +770,7 @@ TEST(MonteCarloReportModel, TheLandingStatisticsFollowTheDefaultDistanceUnit)
 {
     const DefaultUnitsGuard units;
     ASSERT_TRUE(unitGroup(UnitGroupId::DISTANCE).setDefaultUnit("km"));
-    const MonteCarloReportModel model = modelOf(dataOf(twoLandingsOfThree()));
+    const MonteCarloReportModel model = modelOf(handMadeReportData(twoLandingsOfThree()));
     EXPECT_EQ(valueOf(model, "Mean range from launch"), "0.2 km");
     EXPECT_EQ(valueOf(model, "Nominal range from"), "0.003 km");
 }
@@ -890,12 +779,12 @@ TEST(MonteCarloReportModel, TheLandingStatisticsFollowTheDefaultDistanceUnit)
 // body, and when it failed for the body though it has a point.
 TEST(MonteCarloReportModel, WithoutANominalLandingTheNominalValuesAreDashes)
 {
-    Trajectory failed  = landingAt(5.0, 5.0);
-    failed.bodyFailure = "The nominal trajectory did not land.";
-    for (const Trajectory& nominal : {nothingObserved(), failed})
+    HandMadeTrajectory failed = handMadeLandingAt(5.0, 5.0);
+    failed.bodyFailure        = "The nominal trajectory did not land.";
+    for (const HandMadeTrajectory& nominal : {nothingObserved(), failed})
     {
-        const MonteCarloReportModel model =
-            modelOf(dataOf(resultOf(nominal, {landingAt(0.0, 100.0), landingAt(0.0, 300.0)})));
+        const MonteCarloReportModel model = modelOf(handMadeReportData(handMadeResult(
+            nominal, {handMadeLandingAt(0.0, 100.0), handMadeLandingAt(0.0, 300.0)})));
         EXPECT_EQ(valueOf(model, "Valid landing runs"), "2 / 2");
         EXPECT_EQ(valueOf(model, "Nominal range from"), "-");
         EXPECT_EQ(valueOf(model, "Nominal bearing"), "-");
@@ -918,10 +807,10 @@ TEST(MonteCarloReportModel, TheNominalBearingIsBetween0And360Degrees)
 // 520 by 430 points, centred between the margins.
 TEST(MonteCarloReportModel, TheLandingChartIsCentredBelowItsTable)
 {
-    const MonteCarloReportModel  model = modelOf(dataOf(twoLandingsOfThree()));
+    const MonteCarloReportModel  model = modelOf(handMadeReportData(twoLandingsOfThree()));
     const std::vector<PrintItem> items = chartItemsOf(model.pages()[1]);
     ASSERT_EQ(items.size(), 1U);
-    const auto [width, height, scale] = MonteCarloReportModel::chartSize();
+    const auto [width, height, scale] = MonteCarloReportModel::chartSize(a4());
     EXPECT_EQ(width, 520.0F);
     EXPECT_FLOAT_EQ(height, 304.57143F);
     EXPECT_FLOAT_EQ(scale, 520.0F / 1400.0F);
@@ -933,7 +822,7 @@ TEST(MonteCarloReportModel, TheLandingChartIsCentredBelowItsTable)
     ASSERT_FALSE(model.charts().empty());
     const MonteCarloReportChart landing{.kind   = MonteCarloReportChart::Kind::LANDING,
                                         .entry  = 0,
-                                        .id     = std::string(kSustainerId),
+                                        .id     = std::string(kHandMadeSustainerId),
                                         .metric = MonteCarloMetric::APOGEE_ALTITUDE};
     EXPECT_EQ(model.charts()[static_cast<std::size_t>(items.front().reference())], landing);
 }
@@ -945,11 +834,11 @@ TEST(MonteCarloReportModel, TheLandingChartIsCentredBelowItsTable)
 TEST(MonteCarloReportModel, TheMetricsTableHasARowPerMetricWithValues)
 {
     const DefaultUnitsGuard units;
-    Trajectory              noValue = flightOf(100.0, 33.0);
+    HandMadeTrajectory      noValue = flightOf(100.0, 33.0);
     noValue.metrics.erase(MonteCarloMetric::APOGEE_ALTITUDE);
-    const std::shared_ptr<const MonteCarloResult> result =
-        resultOf(flightOf(101.5, 30.0), {flightOf(100.0, 29.0), flightOf(103.25, 31.0), noValue});
-    const MonteCarloReportModel model = modelOf(dataOf(result));
+    const std::shared_ptr<const MonteCarloResult> result = handMadeResult(
+        flightOf(101.5, 30.0), {flightOf(100.0, 29.0), flightOf(103.25, 31.0), noValue});
+    const MonteCarloReportModel model = modelOf(handMadeReportData(result));
 
     const std::size_t              page = shownOf(model, "Flight metrics - Sustainer").page;
     const std::vector<std::string> header{"Metric",    "Nominal", "Mean", "Median",
@@ -958,7 +847,7 @@ TEST(MonteCarloReportModel, TheMetricsTableHasARowPerMetricWithValues)
     EXPECT_EQ(shownOf(model, "Metric").page, page);
 
     const MetricStatistics apogee = MetricStatistics::from(
-        result->getMetricValues(kSustainerId, MonteCarloMetric::APOGEE_ALTITUDE));
+        result->getMetricValues(kHandMadeSustainerId, MonteCarloMetric::APOGEE_ALTITUDE));
     const std::vector<std::string> apogeeRow{"Apogee (m)",
                                              "101.5",
                                              number(apogee.getMean()),
@@ -984,11 +873,12 @@ TEST(MonteCarloReportModel, TheMetricsTableHasARowPerMetricWithValues)
 // of the branch, none of the metric, or one that is not a number.
 TEST(MonteCarloReportModel, AMetricWithoutANominalValueHasADash)
 {
-    Trajectory noMetric = landingAt(0.0, 0.0);
+    HandMadeTrajectory noMetric = handMadeLandingAt(0.0, 0.0);
     noMetric.metrics.clear();
-    Trajectory noBranch = landingAt(0.0, 0.0);
-    noBranch.branch     = false;
-    for (const Trajectory& nominal : {noMetric, noBranch, landingAt(0.0, 0.0, kNaN)})
+    HandMadeTrajectory noBranch = handMadeLandingAt(0.0, 0.0);
+    noBranch.branch             = false;
+    for (const HandMadeTrajectory& nominal :
+         {noMetric, noBranch, handMadeLandingAt(0.0, 0.0, kNaN)})
     {
         // The mean and the median of 80 and 90, their standard deviation and nearest ranks.
         EXPECT_EQ(apogeeRowWithTheNominal(nominal),
@@ -1002,10 +892,10 @@ TEST(MonteCarloReportModel, AMetricFollowsItsUnitGroupsDefaultUnit)
 {
     const DefaultUnitsGuard units;
     ASSERT_TRUE(unitGroup(UnitGroupId::DISTANCE).setDefaultUnit("km"));
-    const MonteCarloReportModel model =
-        modelOf(dataOf(resultOf(landingAt(0.0, 0.0, 1500.0),
-                                {landingAt(0.0, 100.0, 1000.0), landingAt(0.0, 300.0, 2000.0)})));
-    const std::vector<std::string> row = rowOf(model, "Apogee (km)");
+    const MonteCarloReportModel    model = modelOf(handMadeReportData(handMadeResult(
+        handMadeLandingAt(0.0, 0.0, 1500.0),
+        {handMadeLandingAt(0.0, 100.0, 1000.0), handMadeLandingAt(0.0, 300.0, 2000.0)})));
+    const std::vector<std::string> row   = rowOf(model, "Apogee (km)");
     ASSERT_EQ(row.size(), 8U);
     EXPECT_EQ(row[1], "1.5");
     EXPECT_EQ(row[2], "1.5");
@@ -1016,10 +906,10 @@ TEST(MonteCarloReportModel, AMetricFollowsItsUnitGroupsDefaultUnit)
 // printed (ReportParagraph, as iText).
 TEST(MonteCarloReportModel, AMetricWithoutAUnitKeepsItsParentheses)
 {
-    Trajectory supersonic                              = landingAt(0.0, 100.0);
+    HandMadeTrajectory supersonic                      = handMadeLandingAt(0.0, 100.0);
     supersonic.metrics[MonteCarloMetric::MAXIMUM_MACH] = 1.2346;
     const MonteCarloReportModel model =
-        modelOf(dataOf(resultOf(supersonic, {supersonic, supersonic})));
+        modelOf(handMadeReportData(handMadeResult(supersonic, {supersonic, supersonic})));
     const std::vector<std::string> row = rowOf(model, "Maximum Mach number ()");
     ASSERT_EQ(row.size(), 8U);
     EXPECT_EQ(row[1], "1.235");
@@ -1031,13 +921,14 @@ TEST(MonteCarloReportModel, AMetricWithoutAUnitKeepsItsParentheses)
 // fitted into 520 by 680 points, centred, half the leading below the page's top margin.
 TEST(MonteCarloReportModel, AMetricsTwoChartsStandOnAPageOfTheirOwn)
 {
-    Trajectory flight                             = landingAt(0.0, 100.0);
+    HandMadeTrajectory flight                     = handMadeLandingAt(0.0, 100.0);
     flight.metrics[MonteCarloMetric::FLIGHT_TIME] = 30.0;
-    const MonteCarloReportModel model = modelOf(dataOf(resultOf(flight, {flight, flight})));
+    const MonteCarloReportModel model =
+        modelOf(handMadeReportData(handMadeResult(flight, {flight, flight})));
     // The overview, the landing section, the metrics table, a page for each of the two metrics.
     ASSERT_EQ(model.pages().size(), 5U);
     EXPECT_EQ(chartPairPages(model), 2U);
-    const auto [pairWidth, pairHeight, pairScale] = MonteCarloReportModel::chartPairSize();
+    const auto [pairWidth, pairHeight, pairScale] = MonteCarloReportModel::chartPairSize(a4());
     EXPECT_EQ(pairWidth, 520.0F);
     EXPECT_FLOAT_EQ(pairHeight, 618.05714F);
     EXPECT_FLOAT_EQ(pairScale, 520.0F / 1400.0F);
@@ -1069,18 +960,20 @@ TEST(MonteCarloReportModel, AMetricsTwoChartsStandOnAPageOfTheirOwn)
 // per flight branch and metric with a value the histogram and the box plot.
 TEST(MonteCarloReportModel, TheChartsAreTheBoxesReferencesInTheReportsOrder)
 {
-    Trajectory flight                             = landingAt(0.0, 100.0);
+    HandMadeTrajectory flight                     = handMadeLandingAt(0.0, 100.0);
     flight.metrics[MonteCarloMetric::FLIGHT_TIME] = 30.0;
     flight.boosterLost                            = true;
-    MonteCarloReportData data = dataOf(resultOf(flight, {flight, flight}), "First");
-    data.entries.push_back(
-        dataOf(resultOf(landingAt(1.0, 1.0), {landingAt(0.0, 100.0), landingAt(0.0, 300.0)}),
-               "Second")
-            .entries.front());
+    MonteCarloReportData data =
+        handMadeReportData(handMadeResult(flight, {flight, flight}), "First");
+    data.entries.push_back(handMadeReportData(handMadeResult(handMadeLandingAt(1.0, 1.0),
+                                                             {handMadeLandingAt(0.0, 100.0),
+                                                              handMadeLandingAt(0.0, 300.0)}),
+                                              "Second")
+                               .entries.front());
     const MonteCarloReportModel model = modelOf(data);
 
     using Kind = MonteCarloReportChart::Kind;
-    const std::string                        sustainer{kSustainerId};
+    const std::string                        sustainer{kHandMadeSustainerId};
     const std::vector<MonteCarloReportChart> expected{
         // The first entry: the sustainer's landings (the booster has none), then its two metrics.
         {.kind   = Kind::LANDING,
@@ -1132,8 +1025,8 @@ TEST(MonteCarloReportModel, TheChartsAreTheBoxesReferencesInTheReportsOrder)
 // nothing. QtRocket's has one row that says so.
 TEST(MonteCarloReportModel, AnOutcomesTableWithoutARowSaysSo)
 {
-    const MonteCarloReportModel model =
-        modelOf(dataOf(resultOf(nothingObserved(), {nothingObserved(), nothingObserved()})));
+    const MonteCarloReportModel model = modelOf(handMadeReportData(
+        handMadeResult(nothingObserved(), {nothingObserved(), nothingObserved()})));
     ASSERT_EQ(model.pages().size(), 1U);
     const Shown subheading = shownOf(model, "Trajectory outcomes");
     const Shown header     = shownOf(model, "Flight branch or landing body");
@@ -1149,7 +1042,7 @@ TEST(MonteCarloReportModel, AnOutcomesTableWithoutARowSaysSo)
     EXPECT_EQ(row.origin.x, 39.0);
     EXPECT_EQ(row.size, ReportTextStyle::kSmallSize);
     // A table with a row has no such cell.
-    EXPECT_EQ(countOf(modelOf(dataOf(twoLandingsOfThree())), row.text), 0);
+    EXPECT_EQ(countOf(modelOf(handMadeReportData(twoLandingsOfThree())), row.text), 0);
 }
 
 // OpenRocket bug (to be numbered): A table without a body row is not printed
@@ -1158,9 +1051,10 @@ TEST(MonteCarloReportModel, AnOutcomesTableWithoutARowSaysSo)
 // that says so, and the branch has no chart.
 TEST(MonteCarloReportModel, AMetricsTableWithoutARowSaysSo)
 {
-    Trajectory noValues               = nothingObserved();
-    noValues.branch                   = true;
-    const MonteCarloReportModel model = modelOf(dataOf(resultOf(noValues, {noValues, noValues})));
+    HandMadeTrajectory noValues = nothingObserved();
+    noValues.branch             = true;
+    const MonteCarloReportModel model =
+        modelOf(handMadeReportData(handMadeResult(noValues, {noValues, noValues})));
     ASSERT_EQ(model.pages().size(), 2U);
     const std::vector<std::string> page{"Flight metrics - Sustainer",
                                         "Metric",
@@ -1188,11 +1082,11 @@ TEST(MonteCarloReportModel, TheRowsOfTheTablesWithoutOneAreTheTextsGiven)
 {
     MonteCarloReportTexts texts;
     texts.noOutcome = "Nichts beobachtet.";
-    EXPECT_EQ(
-        countOf(modelOf(dataOf(resultOf(nothingObserved(), {nothingObserved(), nothingObserved()})),
-                        a4(), texts),
-                "Nichts beobachtet."),
-        1);
+    EXPECT_EQ(countOf(modelOf(handMadeReportData(handMadeResult(
+                                  nothingObserved(), {nothingObserved(), nothingObserved()})),
+                              a4(), texts),
+                      "Nichts beobachtet."),
+              1);
 }
 
 // OpenRocket bug (to be numbered): The report's numbers follow the JVM's locale
@@ -1202,12 +1096,12 @@ TEST(MonteCarloReportModel, TheNumbersHaveAPointInEveryLocale)
 {
     const DefaultUnitsGuard        units;
     const CommaDecimalGlobalLocale german;
-    const Trajectory               flight = landingAt(0.0, 100.5, 1234.5);
-    const MonteCarloReportModel    model  = modelOf(
-        dataOf(resultOf(landingAt(0.0, 2.5, 1234.5), {flight, flight},
-                        MonteCarloSettings::builder(1).uncertainty(
-                            MonteCarloParameter::WIND_SPEED, MonteCarloDistribution::NORMAL, 1.25),
-                        1500)));
+    const HandMadeTrajectory       flight = handMadeLandingAt(0.0, 100.5, 1234.5);
+    const MonteCarloReportModel    model  = modelOf(handMadeReportData(
+        handMadeResult(handMadeLandingAt(0.0, 2.5, 1234.5), {flight, flight},
+                       MonteCarloSettings::builder(1).uncertainty(
+                           MonteCarloParameter::WIND_SPEED, MonteCarloDistribution::NORMAL, 1.25),
+                       1500)));
     EXPECT_EQ(valueOf(model, "Analysis runtime"), "1.5 s");
     EXPECT_EQ(rowOf(model, "Wind speed").back(), "1.25 m/s");
     EXPECT_EQ(valueOf(model, "Mean range from launch"), "100.5 m");
@@ -1227,8 +1121,9 @@ TEST(MonteCarloReportModel, DegreesHaveNoBlankBeforeTheirSign)
 {
     const DefaultUnitsGuard     units;
     const std::string           degree{kDegree};
-    const MonteCarloReportModel model = modelOf(dataOf(resultOf(
-        landingAt(10.0, 0.0), {landingAt(0.0, 100.0), landingAt(0.0, 300.0)},
+    const MonteCarloReportModel model = modelOf(handMadeReportData(handMadeResult(
+        handMadeLandingAt(10.0, 0.0),
+        {handMadeLandingAt(0.0, 100.0), handMadeLandingAt(0.0, 300.0)},
         MonteCarloSettings::builder(1234)
             .uncertainty(MonteCarloParameter::WIND_DIRECTION, MonteCarloDistribution::UNIFORM,
                          5.0 * std::numbers::pi / 180.0)
@@ -1254,11 +1149,13 @@ TEST(MonteCarloReportModel, UsesTheTextsItIsGiven)
     texts.metricLabels.at(ordinal(MonteCarloMetric::APOGEE_ALTITUDE)) = "Gipfel";
     texts.parameterNames.at(ordinal(MonteCarloParameter::WIND_SPEED)) = "Wind";
     texts.distributionNames.at(0)                                     = "Normal";
-    const MonteCarloReportModel model                                 = modelOf(
-        dataOf(resultOf(landingAt(0.0, 0.0), {landingAt(0.0, 100.0), landingAt(0.0, 300.0)},
-                        MonteCarloSettings::builder(1).uncertainty(
-                            MonteCarloParameter::WIND_SPEED, MonteCarloDistribution::NORMAL, 1.0))),
-        a4(), texts);
+    const MonteCarloReportModel model =
+        modelOf(handMadeReportData(handMadeResult(
+                    handMadeLandingAt(0.0, 0.0),
+                    {handMadeLandingAt(0.0, 100.0), handMadeLandingAt(0.0, 300.0)},
+                    MonteCarloSettings::builder(1).uncertainty(
+                        MonteCarloParameter::WIND_SPEED, MonteCarloDistribution::NORMAL, 1.0))),
+                a4(), texts);
     for (const std::string_view text :
          {"Bericht", "Landung: Sustainer", "Flugwerte: Sustainer", "Mittel", "Gipfel (m)", "Wind"})
     {
@@ -1274,7 +1171,7 @@ TEST(MonteCarloReportModel, UsesTheTextsItIsGiven)
 TEST(MonteCarloReportModel, IsLaidOutOnThePageGiven)
 {
     const PageSize              a3    = QtRocket::paperPageSize(PaperSize::A3);
-    const MonteCarloReportModel model = modelOf(dataOf(twoLandingsOfThree()), a3);
+    const MonteCarloReportModel model = modelOf(handMadeReportData(twoLandingsOfThree()), a3);
     EXPECT_EQ(model.pageSize(), a3);
     // The configuration's label fits its column on A3: one line.
     EXPECT_EQ(countOf(model, "Flight configuration"), 1);
@@ -1298,7 +1195,7 @@ TEST(MonteCarloReportModel, IsLaidOutOnThePageGiven)
 // of the PDF's size every metric with values has its page with the two charts' boxes. The
 // assertions on the PDF itself (its page count and its size) are run 3's, where the GUI writes
 // the PDF; the three on the box plot chart (a CategoryPlot, horizontal, with a
-// BoxAndWhiskerRenderer) are those of the charts' models, which come after this model.
+// BoxAndWhiskerRenderer) are MonteCarloReportChartsTests.cpp's.
 //
 // A suite of threads (ctest TIMEOUT, QTROCKET_THREADED_SUITES): three trajectories on a runner.
 TEST(MonteCarloReportModelThreading, WritesConfigurationLandingAndMetricSections)

@@ -178,7 +178,7 @@ final class MonteCarloReportHandMade {
 
 	static List<Case> cases() {
 		return List.of(noResults(), omitted(), twoEntries(), allFailed(), oneLanding(), emptyBranch(), noNominal(),
-				everySpread(), noUncertainties());
+				everySpread(), noUncertainties(), constantMetric(), nominalOutside());
 	}
 
 	private static Case noResults() {
@@ -334,5 +334,56 @@ final class MonteCarloReportHandMade {
 		return new Case("edge-no-uncertainties", "No uncertainty: the uncertainties table's one cell that says so; "
 				+ "every run is the nominal trajectory (a landing cloud of one point, a metric of one value).",
 				List.of(new Entry("Nothing varied", null, result)), List.of());
+	}
+
+	private static Case constantMetric() {
+		MonteCarloSettings settings = settings(5, 1701, MonteCarloParameter.WIND_DIRECTION,
+				MonteCarloDistribution.UNIFORM, Math.toRadians(20));
+		// The apogee is the same in every run and in the nominal trajectory, the flight time is not.
+		MonteCarloResult result = result(settings, 90,
+				flight().sustainer(21.4418, 35.8173).sustainerMetrics(152.4173, Double.NaN, Double.NaN, Double.NaN,
+						Double.NaN, 33.6128, Double.NaN),
+				flight().sustainer(24.9163, 33.2281).sustainerMetrics(152.4173, Double.NaN, Double.NaN, Double.NaN,
+						Double.NaN, 33.8842, Double.NaN),
+				flight().sustainer(17.3829, 38.1146).sustainerMetrics(152.4173, Double.NaN, Double.NaN, Double.NaN,
+						Double.NaN, 33.2917, Double.NaN),
+				flight().sustainer(28.6174, 29.7738).sustainerMetrics(152.4173, Double.NaN, Double.NaN, Double.NaN,
+						Double.NaN, 34.1163, Double.NaN),
+				flight().sustainer(13.1186, 40.0427).sustainerMetrics(152.4173, Double.NaN, Double.NaN, Double.NaN,
+						Double.NaN, 33.0584, Double.NaN),
+				flight().sustainer(20.2291, 36.4419).sustainerMetrics(152.4173, Double.NaN, Double.NaN, Double.NaN,
+						Double.NaN, 33.5276, Double.NaN));
+		return new Case("edge-constant-metric", "Every run has the same apogee, the nominal trajectory too: the "
+				+ "histogram pads the value by 1 %, the box plot's value axis is JFreeChart's smallest, 1e-8 wide "
+				+ "(kept as OpenRocket has it). The flight time beside it varies.",
+				List.of(new Entry("Same apogee", null, result)), List.of());
+	}
+
+	private static Case nominalOutside() {
+		MonteCarloSettings settings = settings(6, 8128, MonteCarloParameter.TOTAL_MASS,
+				MonteCarloDistribution.LOG_NORMAL, 0.12);
+		// The nominal apogee lies above every run's, the nominal flight time below, the nominal landing velocity
+		// between them; the last run's flight time is an outlier of the box plot.
+		MonteCarloResult result = result(settings, 2750,
+				flight().sustainer(-8.3317, -14.2264).sustainerMetrics(268.7134, Double.NaN, Double.NaN, Double.NaN,
+						Double.NaN, 29.1836, 5.3182),
+				flight().sustainer(-21.7718, -39.4163).sustainerMetrics(214.3827, Double.NaN, Double.NaN, Double.NaN,
+						Double.NaN, 36.2219, 5.1436),
+				flight().sustainer(-19.1162, -42.8837).sustainerMetrics(209.1764, Double.NaN, Double.NaN, Double.NaN,
+						Double.NaN, 35.7718, 5.4127),
+				flight().sustainer(-24.6081, -37.2246).sustainerMetrics(221.8839, Double.NaN, Double.NaN, Double.NaN,
+						Double.NaN, 37.1093, 5.2264),
+				flight().sustainer(-17.9346, -44.1172).sustainerMetrics(205.6618, Double.NaN, Double.NaN, Double.NaN,
+						Double.NaN, 35.1682, 5.5218),
+				flight().sustainer(-22.8827, -40.6619).sustainerMetrics(217.2273, Double.NaN, Double.NaN, Double.NaN,
+						Double.NaN, 36.5327, 5.0891),
+				flight().sustainer(-20.3164, -36.9281).sustainerMetrics(211.9126, Double.NaN, Double.NaN, Double.NaN,
+						Double.NaN, 48.8164, 5.3673));
+		return new Case("edge-nominal-outside", "The nominal apogee lies above every run's and the nominal flight time "
+				+ "below: OpenRocket's axes leave the two lines out of the charts whose legend names them (QtRocket's "
+				+ "fix: the value axes hold them). The nominal landing velocity lies within the runs' and changes "
+				+ "nothing. One flight time is an outlier, which pulls the mean beyond the box plot's whiskers and so "
+				+ "off its axis, as in the results dialog.",
+				List.of(new Entry("Heavier than planned", null, result)), List.of());
 	}
 }

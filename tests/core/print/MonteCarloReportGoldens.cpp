@@ -30,6 +30,7 @@
 #include "QtRocket/simulation/montecarlo/MonteCarloMetric.h"
 #include "QtRocket/simulation/montecarlo/MonteCarloResult.h"
 #include "QtRocket/simulation/montecarlo/MonteCarloRunResult.h"
+#include "QtRocket/util/Color.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/Geometry2D.h"
 #include "goldens/GoldenData.h"
@@ -65,6 +66,18 @@ using Json = nlohmann::json;
     return object.at(key).get<std::vector<std::string>>();
 }
 
+/// The page of the paper @p name, upright: a PaperSize's, or iText's A6, which OpenRocket's
+/// print settings do not offer; nothing for another name.
+[[nodiscard]] std::optional<PageSize> paperNamed(std::string_view name)
+{
+    if (name == "A6")
+    {
+        return PageSize{.width = 297.0F, .height = 420.0F, .rotation = 0};
+    }
+    const std::optional<PaperSize> paper = paperSizeFromName(name);
+    return paper.has_value() ? std::optional<PageSize>(paperPageSize(*paper)) : std::nullopt;
+}
+
 /// The members a case has in the manifest and in its own file alike, but for its name and its
 /// counts. Throws nlohmann's exception for a member that is missing or of another type, and
 /// gives a message for a paper or an orientation that is none.
@@ -73,16 +86,16 @@ using Json = nlohmann::json;
 {
     reportCase.kind                             = textOf(object, "kind");
     reportCase.about                            = textOf(object, "about");
-    const std::optional<PaperSize>        paper = paperSizeFromName(textOf(object, "paper"));
+    reportCase.paper                            = textOf(object, "paper");
+    const std::optional<PageSize>         paper = paperNamed(reportCase.paper);
     const std::optional<PaperOrientation> orientation =
         paperOrientationFromName(textOf(object, "orientation"));
     if (!paper.has_value() || !orientation.has_value())
     {
         return std::format("the case {}: no such paper or orientation", reportCase.name);
     }
-    reportCase.paper       = *paper;
     reportCase.orientation = *orientation;
-    reportCase.pageSize    = orient(reportCase.orientation, paperPageSize(reportCase.paper));
+    reportCase.pageSize    = orient(reportCase.orientation, *paper);
     return std::nullopt;
 }
 
@@ -95,6 +108,29 @@ using Json = nlohmann::json;
                                    .qtrocket   = textOf(entry, "qtrocket"),
                                    .rule       = textOf(entry, "rule"),
                                    .cases      = textsOf(entry, "cases")};
+}
+
+/// The manifest's chartStyle into @p manifest, each value by its path without the leading
+/// slash.
+void readChartStyle(const Json& style, MonteCarloReportManifest& manifest)
+{
+    const Json flat = style.flatten();
+    for (const auto& [path, value] : flat.items())
+    {
+        const std::string name = path.substr(1);
+        if (value.is_boolean())
+        {
+            manifest.chartStyleNumbers.emplace(name, value.get<bool>() ? 1.0 : 0.0);
+        }
+        else if (value.is_number())
+        {
+            manifest.chartStyleNumbers.emplace(name, value.get<double>());
+        }
+        else
+        {
+            manifest.chartStyleTexts.emplace(name, value.get<std::string>());
+        }
+    }
 }
 
 /// The manifest of @p json; a message for what cannot be read of it.
@@ -111,7 +147,10 @@ using Json = nlohmann::json;
     manifest.chartMaximumWidth  = constants.at("chartMaximumWidth").get<double>();
     manifest.chartMaximumHeight = constants.at("chartMaximumHeight").get<double>();
     manifest.pairMaximumHeight  = constants.at("pairMaximumHeight").get<double>();
+    manifest.margin             = constants.at("margin").get<double>();
+    manifest.imageDrop          = constants.at("imageDrop").get<double>();
     manifest.nearTie            = constants.at("nearTie").get<double>();
+    readChartStyle(json.at("chartStyle"), manifest);
     for (const Json& entry : json.at("toolFixes"))
     {
         manifest.toolFixes.push_back(toolFixOf(entry));
@@ -133,6 +172,7 @@ using Json = nlohmann::json;
         reportCase.omitted = entry.at("omitted").get<int>();
         reportCase.file    = textOf(entry, "file");
         reportCase.pages   = entry.at("pages").get<int>();
+        reportCase.charts  = entry.at("charts").get<int>();
         manifest.cases.push_back(std::move(reportCase));
     }
     return std::nullopt;
@@ -203,6 +243,127 @@ using Json = nlohmann::json;
     return chart;
 }
 
+[[nodiscard]] MonteCarloReportChartAxis chartAxisOf(const Json& axis)
+{
+    MonteCarloReportChartAxis read{
+        .label = textOf(axis, "label"), .lower = std::nullopt, .upper = std::nullopt};
+    if (axis.contains("lower"))
+    {
+        read.lower = axis.at("lower").get<double>();
+        read.upper = axis.at("upper").get<double>();
+    }
+    return read;
+}
+
+[[nodiscard]] Color chartColorOf(const Json& color)
+{
+    return Color{color.at(0).get<int>(), color.at(1).get<int>(), color.at(2).get<int>(),
+                 color.at(3).get<int>()};
+}
+
+[[nodiscard]] MonteCarloReportChartSeries chartSeriesOf(const Json& series)
+{
+    MonteCarloReportChartSeries read{.name = textOf(series, "name"), .points = {}};
+    for (const Json& point : series.at("points"))
+    {
+        read.points.emplace_back(point.at(0).get<double>(), point.at(1).get<double>());
+    }
+    return read;
+}
+
+[[nodiscard]] MonteCarloReportChartBox chartBoxOf(const Json& box)
+{
+    return MonteCarloReportChartBox{.mean           = box.at("mean").get<double>(),
+                                    .median         = box.at("median").get<double>(),
+                                    .q1             = box.at("q1").get<double>(),
+                                    .q3             = box.at("q3").get<double>(),
+                                    .minimumRegular = box.at("minimumRegular").get<double>(),
+                                    .maximumRegular = box.at("maximumRegular").get<double>(),
+                                    .outliers = box.at("outliers").get<std::vector<double>>()};
+}
+
+[[nodiscard]] MonteCarloReportChartMarker chartMarkerOf(const Json& marker)
+{
+    const bool        interval = textOf(marker, "type") == "INTERVAL";
+    const char* const start    = interval ? "start" : "value";
+    return MonteCarloReportChartMarker{.interval = interval,
+                                       .name  = interval ? std::string{} : textOf(marker, "name"),
+                                       .start = marker.at(start).get<double>(),
+                                       .end   = marker.at(interval ? "end" : "value").get<double>(),
+                                       .strokeWidth = marker.at("stroke").at("width").get<double>(),
+                                       .color       = chartColorOf(marker.at("color"))};
+}
+
+/// What @p entry, which is @p chart, shows.
+[[nodiscard]] MonteCarloReportChartRecord chartRecordOf(const Json&                  entry,
+                                                        const MonteCarloReportChart& chart)
+{
+    MonteCarloReportChartRecord record;
+    record.chart      = chart;
+    record.title      = textOf(entry, "title");
+    record.subtitles  = textsOf(entry, "subtitles");
+    record.horizontal = textOf(entry, "orientation") == "HORIZONTAL";
+    record.renderer   = textOf(entry, "renderer");
+    record.domainAxis = chartAxisOf(entry.at("domainAxis"));
+    record.rangeAxis  = chartAxisOf(entry.at("rangeAxis"));
+    record.legend     = textsOf(entry, "legend");
+    if (chart.kind == MonteCarloReportChart::Kind::LANDING)
+    {
+        for (const Json& series : entry.at("series"))
+        {
+            record.series.push_back(chartSeriesOf(series));
+        }
+        return record;
+    }
+    if (chart.kind == MonteCarloReportChart::Kind::HISTOGRAM)
+    {
+        record.metricName = textOf(entry, "series");
+        for (const Json& bin : entry.at("bins"))
+        {
+            record.bins.push_back({.start = bin.at(0).get<double>(),
+                                   .end   = bin.at(1).get<double>(),
+                                   .count = bin.at(2).get<int>()});
+        }
+    }
+    else
+    {
+        record.metricName = textOf(entry, "row");
+        record.category   = textOf(entry, "column");
+        record.box        = chartBoxOf(entry.at("box"));
+    }
+    for (const Json& marker : entry.at("markers"))
+    {
+        record.markers.push_back(chartMarkerOf(marker));
+    }
+    return record;
+}
+
+/// The case's charts and what they show; a message for a chart of no kind or metric.
+[[nodiscard]] std::optional<std::string> readCharts(const Json&               json,
+                                                    MonteCarloReportCaseData& data)
+{
+    for (const Json& entry : json.at("charts"))
+    {
+        const std::optional<MonteCarloReportChart> chart = chartOf(entry);
+        if (!chart.has_value())
+        {
+            return std::format("the chart {} is of no kind or metric", data.charts.size());
+        }
+        data.charts.push_back(*chart);
+        data.chartRecords.push_back(chartRecordOf(entry, *chart));
+    }
+    if (json.contains("javaCharts"))
+    {
+        for (const Json& entry : json.at("javaCharts"))
+        {
+            data.javaCharts.push_back({.chart      = entry.at("chart").get<std::size_t>(),
+                                       .domainAxis = chartAxisOf(entry.at("domainAxis")),
+                                       .rangeAxis  = chartAxisOf(entry.at("rangeAxis"))});
+        }
+    }
+    return std::nullopt;
+}
+
 /// An entry of a case: its names and its result, the embedded case of the Monte Carlo goldens'
 /// schema with the entry's elapsed time.
 [[nodiscard]] Result<MonteCarloReportData::Entry> entryOf(const Json& entry)
@@ -247,14 +408,9 @@ using Json = nlohmann::json;
         }
         data.data.entries.push_back(std::move(*made));
     }
-    for (const Json& entry : json.at("charts"))
+    if (std::optional<std::string> problem = readCharts(json, data); problem.has_value())
     {
-        const std::optional<MonteCarloReportChart> chart = chartOf(entry);
-        if (!chart.has_value())
-        {
-            return std::format("the chart {} is of no kind or metric", data.charts.size());
-        }
-        data.charts.push_back(*chart);
+        return problem;
     }
     std::vector<std::string> problems;
     data.pages = printReportPagesOf(json.at("pages"), "page", problems);
@@ -269,6 +425,7 @@ using Json = nlohmann::json;
     data.info.entries = static_cast<int>(data.data.entries.size());
     data.info.omitted = static_cast<int>(data.data.omittedSimulations.size());
     data.info.pages   = static_cast<int>(data.pages.size());
+    data.info.charts  = static_cast<int>(data.charts.size());
     return std::nullopt;
 }
 
