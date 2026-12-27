@@ -22,6 +22,13 @@ class DecalImage;
 class OpenRocketDocument;
 class Preferences;
 
+// The defect of OpenRocket's RockSim export whose second half GeneralRocketSaver fixes (a failed
+// export is the save's Error; the first half is RockSimSaver's), by its marker until it has a
+// number (the marker stays on one line):
+// clang-format off
+// OpenRocket bug (to be numbered): Numbers that are no numbers are written as INF and NaN, and a failed export is a bug report
+// clang-format on
+
 /// Saves a document as a design file: the public entry of the file subsystem for saving
 /// (OpenRocket's file/GeneralRocketSaver), the counterpart of GeneralRocketLoader.
 ///
@@ -56,6 +63,17 @@ class Preferences;
 /// (StorageOptions::clearPreviewImage()), as in Java: for save(), once the file is in place, so
 /// that a save that failed to write the file keeps the image for the next.
 ///
+/// A ROCKSIM FILE. For storage options of the type ROCKSIM the file is a RockSim design file,
+/// .rkt: the text of RockSimSaver::marshalToRockSim(), the element <RockSimDocument>, as UTF-8
+/// and alone (GeneralRocketSaver.java:194-198 and :316-328; RockSimSaver.java:67-83). There is
+/// no archive around it, so no preview image, no decal image and no thrust curve is written, and
+/// the text has no XML declaration and no final line end, as JAXB's fragment has none. It is
+/// written to a file as an archive is (see below). The save's warnings are the export's, which
+/// name what the file leaves out or holds in a way a reader may not take (RockSimSaver,
+/// RockSimExportContext), with fileWasReadOnly() and the loader's bounds below. The options keep
+/// their preview image: Java returns before the line that clears it (:283), so that a save of
+/// the design as an archive after an export still writes its preview.
+///
 /// FAILURES, for which there is no archive and no file is touched: an Error of
 /// OpenRocketSaver::save(); the Error of a decal image whose bytes cannot be read
 /// (decalNotFound(), ErrorCode::NOT_FOUND, for a missing source: the image is then
@@ -65,24 +83,26 @@ class Preferences;
 /// two entries of one name ("duplicate entry: <name>", such as a decal image named
 /// "rocket.ork", or two decal images whose names rocket.ork writes as one) or of a name it cannot
 /// write, and its failures of an archive beyond 2 GiB; memory that runs out (kOutOfMemory,
-/// ErrorCode::IO: nothing a document holds makes a save throw); and for storage options of the
-/// types ROCKSIM and RASAERO, unsupportedFileType() (ErrorCode::UNSUPPORTED_FORMAT): QtRocket
-/// writes neither format yet.
+/// ErrorCode::IO: nothing a document holds makes a save throw); an Error of
+/// RockSimSaver::marshalToRockSim() for the type ROCKSIM, whose message is then in getErrors()
+/// too (no design gives one: see RockSimSaver); and for storage options of the type RASAERO,
+/// unsupportedFileType() (ErrorCode::UNSUPPORTED_FORMAT): QtRocket does not write that format
+/// (it is out of QtRocket's scope, decision U-M8-2).
 ///
 /// SAVING TO A FILE (save()): a temporary file is made in the directory of the file first
-/// (FileIo replaceFileWith()), then the archive is made and written to it, and the temporary
-/// file is renamed to the file, which it replaces. A failure of any step leaves the file as it
-/// was and removes the temporary file; a directory that cannot take the file fails before the
-/// document is written (Java's order: the temporary file is made first). The new file has the
-/// permissions the file had, and its owner can read it (FileIo replaceFile()). A file marked
-/// read-only (no write permission for anyone, the read-only attribute on Windows) is replaced,
-/// as OpenRocket replaces it, and keeps its permissions, so it stays read-only (a deviation, see
-/// below); a save that replaced one has the save warning fileWasReadOnly() (the user's answer of
-/// 2026-10-16). A save that fails returns its Error and has no warning fileWasReadOnly(); its
-/// warnings are those the design gave before the failure, as Java's are: none when it failed
-/// before the design was written (a directory that cannot take the file, an Error of the
-/// archive), the design's when the file could not be written or renamed (a target that is a
-/// directory, or that is open in another program on Windows).
+/// (FileIo replaceFileWith()), then the archive (or the text of a RockSim file) is made and
+/// written to it, and the temporary file is renamed to the file, which it replaces. A failure of
+/// any step leaves the file as it was and removes the temporary file; a directory that cannot take
+/// the file fails before the document is written (Java's order: the temporary file is made first).
+/// The new file has the permissions the file had, and its owner can read it (FileIo replaceFile()).
+/// A file marked read-only (no write permission for anyone, the read-only attribute on Windows) is
+/// replaced, as OpenRocket replaces it, and keeps its permissions, so it stays read-only (a
+/// deviation, see below); a save that replaced one has the save warning fileWasReadOnly() (the
+/// user's answer of 2026-10-16). A save that fails returns its Error and has no warning
+/// fileWasReadOnly(); its warnings are those the design gave before the failure, as Java's are:
+/// none when it failed before the design was written (a directory that cannot take the file, an
+/// Error of the archive), the design's when the file could not be written or renamed (a target that
+/// is a directory, or that is open in another program on Windows).
 ///
 /// The caller (the command line; the GUI's main/DocumentFileOperations) sets the document's file
 /// and its saved state after a successful save (OpenRocketDocument::setFile(), setSaved(true)),
@@ -100,8 +120,8 @@ class Preferences;
 /// warning for every bound of QtRocket's loader that the saved design exceeds). The file is
 /// written whatever they say. The bounds of the text of rocket.ork are OpenRocketSaver's, whose
 /// warnings this save has too; those of the archive are checked here, as the loader meets them:
-/// - an archive longer than GeneralRocketLoader::kMaxFileBytes, which the loader does not open:
-///   fileBeyondLoaderBound();
+/// - an archive, or a RockSim file, longer than GeneralRocketLoader::kMaxFileBytes, which the
+///   loader does not open: fileBeyondLoaderBound();
 /// - decal images and embedded thrust curves longer than Attachment::kMaxAttachmentBytes, the
 ///   most a ZipFileAttachment of the loader reads of an entry (a decal image is read when it is
 ///   shown or saved again, an embedded thrust curve when the motor database lacks its motor):
@@ -117,6 +137,9 @@ class Preferences;
 /// loader reads the entries of an archive whatever their names); the preview image (the loader
 /// does not read it); and ZipFileMotorLoader::kMaxNesting (the motor files of the database,
 /// which a design load does not read).
+/// The bounds of a RockSim file's text and of the design in it are RockSimSaver's, whose
+/// warnings this save has too: a cluster and a pod set are written as one part for each of
+/// their instances, so a design within the bounds can have an export beyond them.
 ///
 /// Deviations from OpenRocket:
 /// - The archive is built in memory and returned (saveToBytes()) or written whole; Java streams
@@ -126,8 +149,14 @@ class Preferences;
 ///   OutOfMemoryError). (Each image is read through its attachment, an archive's from the start
 ///   of that archive, as in Java.) Java's SavingProgress callback is not ported: there is no
 ///   stream to watch (estimateFileSize() is, for a caller that wants to show what is coming).
-/// - ROCKSIM and RASAERO: Java writes them with RockSimSaver and RASAeroSaver (Milestone 8:
-///   // HOOK(rocksim), // HOOK(rasaero)); estimateFileSize() is 0 for them.
+/// - RASAERO: Java writes it with RASAeroSaver (// HOOK(rasaero); out of QtRocket's scope);
+///   estimateFileSize() is 0 for it.
+/// - ROCKSIM: a failed export is the save's Error, with its message in getErrors(), and no file
+///   is made or replaced. Java's RockSimSaver.save() adds "Could not export RockSim file." to
+///   the errors and throws a BugException, OpenRocket's bug report, after writing nothing
+///   (RockSimSaver.java:71-79); QtRocket's export has no failure of its own, so that text has no
+///   place here. The export's warnings are QtRocket's own (Java's export gives none), and so is
+///   the size estimateFileSize() gives, in bytes (Java: UTF-16 code units; see RockSimSaver).
 /// - Nothing is written when the save fails: Java has written rocket.ork (and the decals
 ///   before a missing one) into the temporary file, which it then deletes.
 /// - The entries carry the local time of the save or, for files that are to have the same
@@ -182,8 +211,8 @@ public:
     /// replaced it and left it read-only." (@p file as pathToUtf8() spells it).
     [[nodiscard]] static std::string fileWasReadOnly(const std::filesystem::path& file);
 
-    /// The Error of a save with storage options of @p fileType (ROCKSIM or RASAERO): "QtRocket
-    /// cannot save a design in the <name> format yet." (QtRocket's text).
+    /// The Error of a save with storage options of @p fileType, a type QtRocket does not write
+    /// (RASAERO): "QtRocket cannot save a design in the <name> format yet." (QtRocket's text).
     [[nodiscard]] static std::string unsupportedFileType(StorageOptions::FileType fileType);
 
     /// The save warning for the decal image @p name, which is stored as @p stored
@@ -204,7 +233,7 @@ public:
 
     /// Saves @p document to @p file with the document's default storage options (Java:
     /// save(File, document)): see the class comment. The options' preview image is cleared
-    /// after a successful save.
+    /// after a successful save of an archive (not of a RockSim file, which holds none).
     [[nodiscard]] Result<void> save(const std::filesystem::path& file,
                                     OpenRocketDocument&          document);
 
@@ -212,22 +241,24 @@ public:
     [[nodiscard]] Result<void> save(const std::filesystem::path& file, OpenRocketDocument& document,
                                     StorageOptions& options);
 
-    /// The bytes of the file save() would write: the archive (see the class comment), or the
-    /// Error of the save. The document is not const for the reasons of OpenRocketSaver::save();
-    /// the options lose their preview image after a successful save; a decal image that was
-    /// left out is no longer.
+    /// The bytes of the file save() would write: the archive, or for the type ROCKSIM the text
+    /// of the RockSim file (see the class comment), or the Error of the save. The document is
+    /// not const for the reasons of OpenRocketSaver::save(); the options lose their preview image
+    /// after a successful save of an archive; a decal image that was left out is no longer.
     [[nodiscard]] Result<std::vector<std::byte>> saveToBytes(OpenRocketDocument& document,
                                                              StorageOptions&     options);
 
     /// The size the file is estimated to have (Java: estimateFileSize()):
-    /// OpenRocketSaver::estimateFileSize() for the types OPENROCKET and WAVEFRONT_OBJ, 0 for
-    /// ROCKSIM and RASAERO (Java: the length of their text; HOOK(rocksim), HOOK(rasaero)).
+    /// OpenRocketSaver::estimateFileSize() for the types OPENROCKET and WAVEFRONT_OBJ,
+    /// RockSimSaver::estimateFileSize() for ROCKSIM, the bytes of the file a save writes, and 0
+    /// for RASAERO (Java: the length of its text; HOOK(rasaero)).
     [[nodiscard]] static std::int64_t estimateFileSize(const OpenRocketDocument& document,
                                                        const StorageOptions&     options);
 
     /// The warnings of the last save.
     [[nodiscard]] const WarningSet& getWarnings() const noexcept { return m_warnings; }
-    /// The errors of the last save (Java: no saver of the format adds one).
+    /// The errors of the last save (Java: no saver of the .ork format adds one; RockSimSaver
+    /// adds the message of an export that failed, as this saver does).
     [[nodiscard]] const ErrorSet& getErrors() const noexcept { return m_errors; }
 
     /// The decal image whose source was missing in the last save, which then failed with
@@ -241,14 +272,23 @@ private:
     /// Clears the warnings, the errors and the missing decal image of the last save.
     void clearLastSave();
 
-    /// The archive of @p document with @p options (see the class comment), or the Error of the
-    /// save, running out of memory included; the options are left as they are.
-    [[nodiscard]] Result<std::vector<std::byte>> archive(OpenRocketDocument&   document,
-                                                         const StorageOptions& options);
+    /// The bytes of the file of @p document with @p options (see the class comment): the
+    /// archive, or the text of a RockSim file; or the Error of the save, running out of memory
+    /// included. The options are left as they are.
+    [[nodiscard]] Result<std::vector<std::byte>> fileBytes(OpenRocketDocument&   document,
+                                                           const StorageOptions& options);
 
-    /// archive() but for the memory: the entries in their order.
+    /// The archive of fileBytes(), but for the memory: the entries in their order. Not for the
+    /// types ROCKSIM and RASAERO.
     [[nodiscard]] Result<std::vector<std::byte>> buildArchive(OpenRocketDocument&   document,
                                                               const StorageOptions& options);
+
+    /// The RockSim file of fileBytes(): RockSimSaver's text as bytes, with its warnings and
+    /// fileBeyondLoaderBound().
+    [[nodiscard]] Result<std::vector<std::byte>> rockSimFile(const OpenRocketDocument& document);
+
+    /// Clears the preview image of @p options after a save that wrote it, an archive's.
+    static void clearSavedPreviewImage(StorageOptions& options);
 
     /// The attachments of an archive that are longer than the loader reads
     /// (attachmentsBeyondLoaderBound()).

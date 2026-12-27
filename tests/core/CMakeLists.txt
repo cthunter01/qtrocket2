@@ -66,6 +66,7 @@ add_library(QtRocket_test_support STATIC
     goldens/GoldenPresets.cpp
     goldens/GoldenResaves.cpp
     goldens/GoldenRockSim.cpp
+    goldens/GoldenRockSimExport.cpp
     goldens/GoldenScaleDialog.cpp
     goldens/GoldenSettings.cpp
     goldens/GoldenSimulations.cpp
@@ -571,6 +572,34 @@ add_executable(QtRocket_core_tests
     file/rocksim/AttachedPartsHandlerTests.cpp
     file/rocksim/BaseHandlerTests.cpp
     file/rocksim/BodyTubeHandlerTests.cpp
+    file/rocksim/export/BasePartDtoTests.cpp
+    file/rocksim/export/BodyTubeDtoTests.cpp
+    file/rocksim/export/BulkheadDtoTests.cpp
+    file/rocksim/export/CenteringRingDtoTests.cpp
+    file/rocksim/export/CustomFinSetDtoTests.cpp
+    file/rocksim/export/EngineBlockDtoTests.cpp
+    file/rocksim/export/EngineSetDtoTests.cpp
+    file/rocksim/export/FinSetDtoTests.cpp
+    file/rocksim/export/InnerBodyTubeDtoTests.cpp
+    file/rocksim/export/LaunchLugDtoTests.cpp
+    file/rocksim/export/MassObjectDtoTests.cpp
+    file/rocksim/export/NoseConeDtoTests.cpp
+    file/rocksim/export/ParachuteDtoTests.cpp
+    file/rocksim/export/ParallelStageDtoTests.cpp
+    file/rocksim/export/PodSetDtoTests.cpp
+    file/rocksim/export/rocksim_export_round_trip_tests.cpp
+    file/rocksim/export/rocksim_simulation_export_tests.cpp
+    file/rocksim/export/RockSimDocumentDtoTests.cpp
+    file/rocksim/export/RockSimExportContextTests.cpp
+    file/rocksim/export/RockSimSaverTests.cpp
+    file/rocksim/export/RockSimXmlWriterTests.cpp
+    file/rocksim/export/SimulationEventDtoTests.cpp
+    file/rocksim/export/SimulationResultsDtoTests.cpp
+    file/rocksim/export/StageDtoTests.cpp
+    file/rocksim/export/StreamerDtoTests.cpp
+    file/rocksim/export/TransitionDtoTests.cpp
+    file/rocksim/export/TubeCouplerDtoTests.cpp
+    file/rocksim/export/TubeFinSetDtoTests.cpp
     file/rocksim/FinSetHandlerTests.cpp
     file/rocksim/InnerBodyTubeHandlerTests.cpp
     file/rocksim/LaunchLugHandlerTests.cpp
@@ -829,6 +858,7 @@ add_executable(QtRocket_core_tests
     goldens/ork_roundtrip_golden_tests.cpp
     goldens/preset_golden_tests.cpp
     goldens/resave_golden_tests.cpp
+    goldens/rocksim_export_golden_tests.cpp
     goldens/rocksim_import_golden_tests.cpp
     goldens/simulation_golden_tests.cpp
     goldens/simulation_stable_golden_tests.cpp

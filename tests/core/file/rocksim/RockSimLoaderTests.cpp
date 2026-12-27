@@ -4,21 +4,28 @@
 #include <cstddef>
 #include <filesystem>
 #include <format>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
 
 #include "QtRocket/document/OpenRocketDocument.h"
+#include "QtRocket/document/OpenRocketDocumentFactory.h"
 #include "QtRocket/document/StorageOptions.h"
 #include "QtRocket/file/DocumentLoadingContext.h"
 #include "QtRocket/file/openrocket/LoaderWarnings.h"
+#include "QtRocket/file/rocksim/export/RockSimSaver.h"
 #include "QtRocket/logging/WarningSet.h"
+#include "QtRocket/rocket/AxialStage.h"
+#include "QtRocket/rocket/BodyTube.h"
 #include "QtRocket/rocket/ComponentKind.h"
 #include "QtRocket/rocket/FreeformFinSet.h"
 #include "QtRocket/rocket/LaunchLug.h"
+#include "QtRocket/rocket/NoseCone.h"
 #include "QtRocket/rocket/ParallelStage.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
@@ -49,6 +56,7 @@ using QtRocket::DocumentLoadingContext;
 using QtRocket::ErrorCode;
 using QtRocket::FreeformFinSet;
 using QtRocket::LoaderWarnings;
+using QtRocket::OpenRocketDocument;
 using QtRocket::Result;
 using QtRocket::RocketComponent;
 using QtRocket::RockSimLoader;
@@ -248,8 +256,18 @@ TEST(RockSimLoader, LoadsTheRocketAndStagesOfOpenRocketsTestFiles)
     }
 }
 
-/// What overrides the first stage of the test file @p name: "mass <kg>, cg <m>, subcomponents
-/// <mass> <cg>", "none" for a mass or a CG that is not overridden.
+/// What overrides @p stage: "mass <kg>, cg <m>, subcomponents <mass> <cg>", "none" for a mass or
+/// a CG that is not overridden.
+[[nodiscard]] std::string overrideOf(const RocketComponent& stage)
+{
+    return std::format(
+        "mass {}, cg {}, subcomponents {} {}",
+        stage.isMassOverridden() ? std::format("{}", stage.getOverrideMass()) : "none",
+        stage.isCGOverridden() ? std::format("{}", stage.getOverrideCGX()) : "none",
+        stage.isSubcomponentsOverriddenMass(), stage.isSubcomponentsOverriddenCG());
+}
+
+/// What overrides the first stage of the test file @p name, as overrideOf() says it.
 [[nodiscard]] std::string stageOverrideOf(std::string_view name)
 {
     const Result<std::vector<std::byte>> bytes =
@@ -261,12 +279,7 @@ TEST(RockSimLoader, LoadsTheRocketAndStagesOfOpenRocketsTestFiles)
     {
         return "not loaded";
     }
-    const QtRocket::RocketComponent& stage = fixture.rocket().getChild(0);
-    return std::format(
-        "mass {}, cg {}, subcomponents {} {}",
-        stage.isMassOverridden() ? std::format("{}", stage.getOverrideMass()) : "none",
-        stage.isCGOverridden() ? std::format("{}", stage.getOverrideCGX()) : "none",
-        stage.isSubcomponentsOverriddenMass(), stage.isSubcomponentsOverriddenCG());
+    return overrideOf(fixture.rocket().getChild(0));
 }
 
 // OpenRocket's own export writes the computed CG as Stage3CG, which its import takes as an
@@ -281,6 +294,115 @@ TEST(RockSimLoader, TheStageOverridesOfOpenRocketsOwnExports)
               std::format("mass none, cg {}, subcomponents false true", 426.6301716552979 / 1000));
     EXPECT_EQ(stageOverrideOf("rocksimTestRocket1.rkt"),
               "mass none, cg none, subcomponents false false");
+}
+
+/// A design of @p stages stages, each with a body tube 200 mm long, the first with a nose cone
+/// before it; its events enabled as a design's are.
+[[nodiscard]] std::unique_ptr<OpenRocketDocument> designOfStages(int stages)
+{
+    auto rocket = std::make_unique<QtRocket::Rocket>();
+    rocket->setName("Round trip");
+    for (int n = 1; n <= stages; ++n)
+    {
+        auto& stage = rocket->addChild(std::make_unique<QtRocket::AxialStage>());
+        stage.setName(std::format("Stage {}", n));
+        if (n == 1)
+        {
+            stage.addChild(
+                std::make_unique<QtRocket::NoseCone>(TransitionShape::OGIVE, 0.1, 0.0125));
+        }
+        stage.addChild(std::make_unique<QtRocket::BodyTube>(0.2, 0.0125, 0.001));
+    }
+    rocket->enableEvents();
+    return QtRocket::OpenRocketDocumentFactory::createDocumentFromRocket(std::move(rocket));
+}
+
+/// Overrides the CG of the stage @p n (from 1) of @p document's rocket, with what it holds, at
+/// @p cg metres.
+void overrideStageCG(OpenRocketDocument& document, std::size_t n, double cg)
+{
+    RocketComponent& stage = document.getRocket().getChild(n - 1);
+    stage.setOverrideCGX(cg);
+    stage.setCGOverridden(true);
+    stage.setSubcomponentsOverriddenCG(true);
+}
+
+/// What overrides the stages of the design that RockSimLoader reads from QtRocket's own RockSim
+/// export of @p document (RockSimSaver::marshalToRockSim()), a line for each stage as
+/// overrideOf() says it; one line that says so when the export or the load fails or has a
+/// warning.
+[[nodiscard]] Texts stageOverridesOfTheExportOf(const OpenRocketDocument& document)
+{
+    WarningSet                exportWarnings;
+    const Result<std::string> text =
+        QtRocket::RockSimSaver::marshalToRockSim(document, exportWarnings);
+    if (!text || !exportWarnings.empty())
+    {
+        return {"not exported"};
+    }
+    HandlerFixture fixture;
+    WarningSet     warnings;
+    if (!RockSimLoader::load(fixture.context(), stringToBytes(*text), warnings) ||
+        !warnings.empty())
+    {
+        return {"not loaded"};
+    }
+    Texts overrides;
+    for (const RocketComponent* const stage : fixture.rocket().getChildren())
+    {
+        overrides.push_back(overrideOf(*stage));
+    }
+    return overrides;
+}
+
+constexpr std::string_view kNoStageOverride = "mass none, cg none, subcomponents false false";
+
+// The other half of bug 183, QtRocket's own exports (the fix is in the export,
+// RocketDesignDto): the export of a design of one stage without an override comes back without
+// one, where OpenRocket's comes back with the computed CG as a CG override of the stage (the
+// files above). With a CG override of the stage's own, the stage comes back with that CG, which
+// covers the stage's subcomponents, as the import takes every CG a file gives a stage to do (the
+// export of one that does not cover them has a warning: RockSimSaverTests).
+TEST(RockSimLoader, AOneStageExportOfQtRocketsComesBackWithTheStagesOwnOverride)
+{
+    const std::unique_ptr<OpenRocketDocument> design = designOfStages(1);
+    EXPECT_EQ(stageOverridesOfTheExportOf(*design), Texts{std::string{kNoStageOverride}});
+
+    overrideStageCG(*design, 1, 0.25);
+    EXPECT_EQ(stageOverridesOfTheExportOf(*design),
+              Texts{"mass none, cg 0.25, subcomponents false true"});
+}
+
+// Two stages likewise (Java writes the structure's CG as Stage32CG, which no import reads, and
+// leaves the stages' own at 0): neither stage comes back with an override, and with a CG override
+// of the second stage only that stage does.
+TEST(RockSimLoader, ATwoStageExportOfQtRocketsComesBackWithTheStagesOwnOverrides)
+{
+    const std::unique_ptr<OpenRocketDocument> design = designOfStages(2);
+    EXPECT_EQ(stageOverridesOfTheExportOf(*design),
+              (Texts{std::string{kNoStageOverride}, std::string{kNoStageOverride}}));
+
+    overrideStageCG(*design, 2, 0.5);
+    EXPECT_EQ(
+        stageOverridesOfTheExportOf(*design),
+        (Texts{std::string{kNoStageOverride}, "mass none, cg 0.5, subcomponents false true"}));
+}
+
+// And three (Java: Stage321CG): none without an override, and each stage its own CG with one.
+TEST(RockSimLoader, AThreeStageExportOfQtRocketsComesBackWithTheStagesOwnOverrides)
+{
+    const std::unique_ptr<OpenRocketDocument> design = designOfStages(3);
+    EXPECT_EQ(stageOverridesOfTheExportOf(*design),
+              (Texts{std::string{kNoStageOverride}, std::string{kNoStageOverride},
+                     std::string{kNoStageOverride}}));
+
+    overrideStageCG(*design, 1, 0.125);
+    overrideStageCG(*design, 2, 0.25);
+    overrideStageCG(*design, 3, 0.375);
+    EXPECT_EQ(stageOverridesOfTheExportOf(*design),
+              (Texts{"mass none, cg 0.125, subcomponents false true",
+                     "mass none, cg 0.25, subcomponents false true",
+                     "mass none, cg 0.375, subcomponents false true"}));
 }
 
 /// The children of the first stage of the test file @p name, each as "<component name>: <name>",

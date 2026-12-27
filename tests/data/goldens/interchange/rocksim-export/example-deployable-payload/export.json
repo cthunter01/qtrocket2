@@ -1,0 +1,35 @@
+{
+ "schema": "rocksim-export",
+ "schemaVersion": 1,
+ "input": "example-deployable-payload",
+ "kind": "example",
+ "description": null,
+ "source": "data/examples/Deployable payload.ork",
+ "exports": [
+  {"file":"export.rkt","description":null,"size":50375,"sha256":"38b475f6c0a4d27dd17367fe9f9834781dcec2c477739300a3f22d9e1fa3d030","openRocket":{"size":50366,"sha256":"ebdae35718d667caa81a56dce97a6ba497a1a357edfb619b89c0d35c29f4b724"}}
+ ],
+ "reimports": [
+  {"file":"export.rkt","loads":true,"error":null,"warnings":[]}
+ ],
+ "reimportComponents": [
+  {"file":"export.rkt","depth":0,"class":"info.openrocket.core.rocketcomponent.Rocket","name":"Deployable Payload Example"},
+  {"file":"export.rkt","depth":1,"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Stage"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Nose cone"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Body Tube"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.MassComponent","name":"Payload"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.TubeCoupler","name":"Tube Coupler"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.Bulkhead","name":"Bulkhead"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.Parachute","name":"Parachute, plastic, preassembled, 10 in., PN 2262"},
+  {"file":"export.rkt","depth":1,"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Stage"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Body tube"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.Parachute","name":"Parachute kit, plastic, 8 in., PN 2260"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.ShockCord","name":"Shock cord"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.MassComponent","name":"Wadding"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.LaunchLug","name":"Launch lug"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Trapezoidal fin set"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering ring"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering ring"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.InnerTube","name":"Inner Tube"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.EngineBlock","name":"Engine block"}
+ ]
+}

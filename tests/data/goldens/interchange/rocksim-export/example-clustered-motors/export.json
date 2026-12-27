@@ -1,0 +1,39 @@
+{
+ "schema": "rocksim-export",
+ "schemaVersion": 1,
+ "input": "example-clustered-motors",
+ "kind": "example",
+ "description": null,
+ "source": "data/examples/Clustered motors.ork",
+ "exports": [
+  {"file":"export.rkt","description":null,"size":62538,"sha256":"847fe179775912a815dcb90fcd3d1edbf94b2ae79d8493ac5f4a855e3c1ecf38","openRocket":{"size":62530,"sha256":"b102004dd7b38f64db6e3b938e2f1778cf625c09c4874d687cf5c51b52a654ef"}}
+ ],
+ "reimports": [
+  {"file":"export.rkt","loads":true,"error":null,"warnings":[]}
+ ],
+ "reimportComponents": [
+  {"file":"export.rkt","depth":0,"class":"info.openrocket.core.rocketcomponent.Rocket","name":"Clustered motors"},
+  {"file":"export.rkt","depth":1,"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Stage"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Nose cone"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Body tube"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.InnerTube","name":"Clustered Inner Tube #1"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.EngineBlock","name":"Engine block"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.InnerTube","name":"Clustered Inner Tube #2"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.EngineBlock","name":"Engine block"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.InnerTube","name":"Clustered Inner Tube #3"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.EngineBlock","name":"Engine block"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.InnerTube","name":"Clustered Inner Tube #4"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.EngineBlock","name":"Engine block"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering ring"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering ring"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.ShockCord","name":"Shock cord"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.Parachute","name":"Parachute"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.MassComponent","name":"Wadding"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.LaunchLug","name":"Launch lug"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.LaunchLug","name":"Launch lug"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.InnerTube","name":"Pressure distribution tube"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering ring"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering ring"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.EllipticalFinSet","name":"Elliptical fin set"}
+ ]
+}

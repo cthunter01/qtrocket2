@@ -1,0 +1,42 @@
+{
+ "schema": "rocksim-export",
+ "schemaVersion": 1,
+ "input": "example-parallel-booster-staging",
+ "kind": "example",
+ "description": null,
+ "source": "data/examples/Parallel booster staging.ork",
+ "exports": [
+  {"file":"export.rkt","description":null,"size":58413,"sha256":"005b183737a161b3f1c82317829693f171e4f2cddb0681131a3787af6fcab2f9","openRocket":{"size":58382,"sha256":"28b164c72178f1651aff2ce86ed78f5b1b875b9dc507a0690934fad0f3d864c7"}}
+ ],
+ "reimports": [
+  {"file":"export.rkt","loads":true,"error":null,"warnings":[]}
+ ],
+ "reimportComponents": [
+  {"file":"export.rkt","depth":0,"class":"info.openrocket.core.rocketcomponent.Rocket","name":"Parallel booster staging"},
+  {"file":"export.rkt","depth":1,"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Stage"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Nose Cone"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.MassComponent","name":"Mass Component"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Body Tube"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.ParallelStage","name":"Booster Set #1"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Nose Cone"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Booster Body Tube"},
+  {"file":"export.rkt","depth":5,"class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Trapezoidal Fin Set"},
+  {"file":"export.rkt","depth":5,"class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Trapezoidal Fin Set"},
+  {"file":"export.rkt","depth":5,"class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering Ring"},
+  {"file":"export.rkt","depth":5,"class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering Ring"},
+  {"file":"export.rkt","depth":5,"class":"info.openrocket.core.rocketcomponent.InnerTube","name":"Booster Motor Tube"},
+  {"file":"export.rkt","depth":6,"class":"info.openrocket.core.rocketcomponent.EngineBlock","name":"Engine Block"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.ParallelStage","name":"Booster Set #2"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Nose Cone"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Booster Body Tube"},
+  {"file":"export.rkt","depth":5,"class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Trapezoidal Fin Set"},
+  {"file":"export.rkt","depth":5,"class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Trapezoidal Fin Set"},
+  {"file":"export.rkt","depth":5,"class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering Ring"},
+  {"file":"export.rkt","depth":5,"class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Centering Ring"},
+  {"file":"export.rkt","depth":5,"class":"info.openrocket.core.rocketcomponent.InnerTube","name":"Booster Motor Tube"},
+  {"file":"export.rkt","depth":6,"class":"info.openrocket.core.rocketcomponent.EngineBlock","name":"Engine Block"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Trapezoidal Fin Set"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.ShockCord","name":"Shock Cord"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.Parachute","name":"Parachute, 36 in., nylon, 8 lines"}
+ ]
+}

@@ -26,6 +26,7 @@
 #include "QtRocket/file/motor/RockSimMotorWriter.h"
 #include "QtRocket/file/openrocket/OpenRocketSaver.h"
 #include "QtRocket/file/openrocket/OrkWriter.h"
+#include "QtRocket/file/rocksim/export/RockSimSaver.h"
 #include "QtRocket/logging/ErrorSet.h"
 #include "QtRocket/logging/WarningSet.h"
 #include "QtRocket/motor/ThrustCurveMotor.h"
@@ -80,34 +81,43 @@ namespace
     return motors;
 }
 
-/// The text of rocket.ork (Java: saveInternal()): OpenRocketSaver's for the types OPENROCKET and
-/// WAVEFRONT_OBJ, with its warnings and errors; UNSUPPORTED_FORMAT for the others.
+/// The text of rocket.ork (Java: saveInternal() for a type that is neither ROCKSIM nor RASAERO):
+/// OpenRocketSaver's, with its warnings and errors. Only for the types that are written as an
+/// archive, OPENROCKET and WAVEFRONT_OBJ.
 [[nodiscard]] Result<std::string> designText(OpenRocketDocument&   document,
                                              const StorageOptions& options,
                                              const Preferences& preferences, WarningSet& warnings,
                                              ErrorSet& errors)
 {
-    switch (options.getFileType())
+    if (options.getFileType() == StorageOptions::FileType::WAVEFRONT_OBJ)
     {
-        case StorageOptions::FileType::ROCKSIM:  // HOOK(rocksim): RockSimSaver
-        case StorageOptions::FileType::RASAERO:  // HOOK(rasaero): RASAeroSaver
-            return fail(ErrorCode::UNSUPPORTED_FORMAT,
-                        GeneralRocketSaver::unsupportedFileType(options.getFileType()));
-        case StorageOptions::FileType::OPENROCKET:
-            break;
-        case StorageOptions::FileType::WAVEFRONT_OBJ:
-        {
-            // Java hands OpenRocketSaver these options, and it writes its format whatever they
-            // say; QtRocket's OpenRocketSaver asks for the format it writes. It reads nothing else
-            // of them but whether the simulation data are saved.
-            StorageOptions design;
-            design.setFileType(StorageOptions::FileType::OPENROCKET);
-            design.setSaveSimulationData(options.getSaveSimulationData());
-            design.setExplicitlySet(options.isExplicitlySet());
-            return OpenRocketSaver::save(document, design, preferences, warnings, errors);
-        }
+        // Java hands OpenRocketSaver these options, and it writes its format whatever they
+        // say; QtRocket's OpenRocketSaver asks for the format it writes. It reads nothing else
+        // of them but whether the simulation data are saved.
+        StorageOptions design;
+        design.setFileType(StorageOptions::FileType::OPENROCKET);
+        design.setSaveSimulationData(options.getSaveSimulationData());
+        design.setExplicitlySet(options.isExplicitlySet());
+        return OpenRocketSaver::save(document, design, preferences, warnings, errors);
     }
     return OpenRocketSaver::save(document, options, preferences, warnings, errors);
+}
+
+/// Whether a save of @p fileType is an archive, which holds the preview image: every type but
+/// ROCKSIM and RASAERO, for which Java writes the design's text alone
+/// (GeneralRocketSaver.java:194-198).
+[[nodiscard]] constexpr bool isArchive(StorageOptions::FileType fileType) noexcept
+{
+    switch (fileType)
+    {
+        case StorageOptions::FileType::ROCKSIM:
+        case StorageOptions::FileType::RASAERO:
+            return false;
+        case StorageOptions::FileType::OPENROCKET:
+        case StorageOptions::FileType::WAVEFRONT_OBJ:
+            break;
+    }
+    return true;
 }
 
 }  // namespace
@@ -166,12 +176,12 @@ Result<void> GeneralRocketSaver::save(const std::filesystem::path& file,
 Result<void> GeneralRocketSaver::save(const std::filesystem::path& file,
                                       OpenRocketDocument& document, StorageOptions& options)
 {
-    // What a failure before the archive is made reports is this save's, not the last one's.
+    // What a failure before the file's bytes are made reports is this save's, not the last one's.
     clearLastSave();
-    // Java: the temporary file is made in the directory of the file first, the archive is
-    // written into it, and it is renamed over the file.
+    // Java: the temporary file is made in the directory of the file first, the archive (or the
+    // text of a RockSim file) is written into it, and it is renamed over the file.
     const Result<FileReplacement> saved =
-        replaceFileWith(file, [this, &document, &options] { return archive(document, options); });
+        replaceFileWith(file, [this, &document, &options] { return fileBytes(document, options); });
     if (!saved.has_value())
     {
         return std::unexpected(saved.error());
@@ -182,20 +192,31 @@ Result<void> GeneralRocketSaver::save(const std::filesystem::path& file,
     {
         m_warnings.add(fileWasReadOnly(file));
     }
-    // Only when the file is there (Java clears it after the archive was written).
-    options.clearPreviewImage();
+    clearSavedPreviewImage(options);
     return {};
 }
 
 Result<std::vector<std::byte>> GeneralRocketSaver::saveToBytes(OpenRocketDocument& document,
                                                                StorageOptions&     options)
 {
-    Result<std::vector<std::byte>> bytes = archive(document, options);
+    Result<std::vector<std::byte>> bytes = fileBytes(document, options);
     if (bytes.has_value())
+    {
+        clearSavedPreviewImage(options);
+    }
+    return bytes;
+}
+
+void GeneralRocketSaver::clearSavedPreviewImage(StorageOptions& options)
+{
+    // Only when the file is there (Java clears it after the archive was written,
+    // GeneralRocketSaver.java:283), and only for an archive, which holds the image: a RockSim
+    // file is written by a return before that line (:194-198), so its save leaves the image to
+    // the next save of the design as an archive.
+    if (isArchive(options.getFileType()))
     {
         options.clearPreviewImage();
     }
-    return bytes;
 }
 
 void GeneralRocketSaver::clearLastSave()
@@ -205,12 +226,23 @@ void GeneralRocketSaver::clearLastSave()
     m_missingDecal.reset();
 }
 
-Result<std::vector<std::byte>> GeneralRocketSaver::archive(OpenRocketDocument&   document,
-                                                           const StorageOptions& options)
+Result<std::vector<std::byte>> GeneralRocketSaver::fileBytes(OpenRocketDocument&   document,
+                                                             const StorageOptions& options)
 {
     clearLastSave();
     try
     {
+        switch (options.getFileType())
+        {
+            case StorageOptions::FileType::ROCKSIM:
+                return rockSimFile(document);
+            case StorageOptions::FileType::RASAERO:  // HOOK(rasaero): RASAeroSaver
+                return fail(ErrorCode::UNSUPPORTED_FORMAT,
+                            unsupportedFileType(options.getFileType()));
+            case StorageOptions::FileType::OPENROCKET:
+            case StorageOptions::FileType::WAVEFRONT_OBJ:
+                break;
+        }
         return buildArchive(document, options);
     }
     catch (const std::bad_alloc&)
@@ -219,6 +251,34 @@ Result<std::vector<std::byte>> GeneralRocketSaver::archive(OpenRocketDocument&  
         // may need more memory than there is (QtRocket's own; Java streams the archive).
         return fail(ErrorCode::IO, std::string(kOutOfMemory));
     }
+}
+
+Result<std::vector<std::byte>> GeneralRocketSaver::rockSimFile(const OpenRocketDocument& document)
+{
+    // Java: saveInternal() and nothing after it (GeneralRocketSaver.java:194-198): the file is
+    // the text RockSimSaver marshals, as UTF-8 (RockSimSaver.java:70), without an archive around
+    // it, a preview image, a decal image or a thrust curve.
+    Result<std::string> text = RockSimSaver::marshalToRockSim(document, m_warnings);
+    if (!text.has_value())
+    {
+        // clang-format off
+        // OpenRocket bug (to be numbered): Numbers that are no numbers are written as INF and NaN, and a failed export is a bug report
+        // clang-format on
+        // Fixed (the defect's second half): Java adds "Could not export RockSim file." to the
+        // ErrorSet and throws a BugException, OpenRocket's bug report (RockSimSaver.java:75-78);
+        // here the failure is the save's Error, with the saver's own message among the errors,
+        // and no file is made or replaced. No design makes RockSimSaver fail: this is for a
+        // failure a later change gives it.
+        m_errors.add(text.error().message);
+        return std::unexpected(text.error());
+    }
+    // The bound of the file that QtRocket's loader has (decision O12 of tier 10; see the class
+    // comment); those of the text and of the design in it are the export's own warnings.
+    if (text->size() > GeneralRocketLoader::kMaxFileBytes)
+    {
+        m_warnings.add(fileBeyondLoaderBound(text->size()));
+    }
+    return stringToBytes(*text);
 }
 
 Result<std::vector<std::byte>> GeneralRocketSaver::buildArchive(OpenRocketDocument&   document,
@@ -343,7 +403,8 @@ std::int64_t GeneralRocketSaver::estimateFileSize(const OpenRocketDocument& docu
 {
     switch (options.getFileType())
     {
-        case StorageOptions::FileType::ROCKSIM:  // HOOK(rocksim): RockSimSaver.estimateFileSize()
+        case StorageOptions::FileType::ROCKSIM:
+            return RockSimSaver::estimateFileSize(document);
         case StorageOptions::FileType::RASAERO:  // HOOK(rasaero): RASAeroSaver.estimateFileSize()
             return 0;
         case StorageOptions::FileType::OPENROCKET:

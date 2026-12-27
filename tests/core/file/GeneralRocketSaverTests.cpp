@@ -29,7 +29,10 @@
 #include "QtRocket/file/ZipArchive.h"
 #include "QtRocket/file/motor/GeneralMotorLoader.h"
 #include "QtRocket/file/motor/RockSimMotorWriter.h"
+#include "QtRocket/file/openrocket/DocumentConfig.h"
 #include "QtRocket/file/openrocket/OpenRocketSaver.h"
+#include "QtRocket/file/rocksim/export/RockSimExportContext.h"
+#include "QtRocket/file/rocksim/export/RockSimSaver.h"
 #include "QtRocket/logging/ErrorSet.h"
 #include "QtRocket/logging/Warning.h"
 #include "QtRocket/logging/WarningSet.h"
@@ -47,6 +50,8 @@
 #include "QtRocket/rocket/MotorConfiguration.h"
 #include "QtRocket/rocket/MotorMount.h"
 #include "QtRocket/rocket/NoseCone.h"
+#include "QtRocket/rocket/PodSet.h"
+#include "QtRocket/rocket/RailButton.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/util/Color.h"
@@ -62,10 +67,13 @@
 #include "file/openrocket/OpenRocketSaverTestMotors.h"
 #include "motor/TestMotorDatabase.h"
 
-// GeneralRocketSaver: the .ork archive of a design and its file. The archives of OpenRocket's
-// sixteen examples are compared with OpenRocket's own in the golden test of the saver
+// GeneralRocketSaver: the .ork archive of a design and its file, and the RockSim file of a design,
+// which is the text of its export alone. The archives of OpenRocket's sixteen examples are
+// compared with OpenRocket's own in the golden test of the saver
 // (goldens/ork_resave_diff_golden_tests.cpp, OrkResaveDiffGolden, which loads each example once
-// for all its comparisons); the tests here build their designs.
+// for all its comparisons), and the RockSim files of the export's golden designs with the export's
+// text in RockSimExportGolden (goldens/rocksim_export_golden_tests.cpp); the tests here build
+// their designs.
 
 namespace
 {
@@ -87,6 +95,8 @@ using QtRocket::OpenRocketDocument;
 using QtRocket::OpenRocketDocumentFactory;
 using QtRocket::OpenRocketSaver;
 using QtRocket::Result;
+using QtRocket::RockSimExportContext;
+using QtRocket::RockSimSaver;
 using QtRocket::StorageOptions;
 using QtRocket::ThrustCurveMotor;
 using QtRocket::ZipArchive;
@@ -823,18 +833,19 @@ TEST(GeneralRocketSaver, FailsInAMissingDirectoryBeforeTheDesignIsWritten)
                        GeneralRocketSaver::estimateFileSize(document, options));
 }
 
-// RockSim and RASAero are not written yet (UNSUPPORTED_FORMAT, nothing written, the estimate 0);
-// WAVEFRONT_OBJ writes the .ork archive, as OpenRocket's GeneralRocketSaver does.
-TEST(GeneralRocketSaver, WritesTheOrkArchiveForWavefrontObjAndRefusesRockSimAndRasAero)
+// RASAero is not written (UNSUPPORTED_FORMAT, nothing written, the estimate 0; decision U-M8-2),
+// RockSim is, and WAVEFRONT_OBJ writes the .ork archive, as OpenRocket's GeneralRocketSaver does.
+TEST(GeneralRocketSaver, WritesTheOrkArchiveForWavefrontObjAndRefusesRasAero)
 {
     const std::unique_ptr<OpenRocketDocument> document =
         OpenRocketDocumentFactory::createNewRocket();
     const InMemoryPreferences preferences;
     GeneralRocketSaver        saver(preferences);
-    EXPECT_EQ(refusalOf(saver, *document, StorageOptions::FileType::ROCKSIM),
-              "UNSUPPORTED_FORMAT QtRocket cannot save a design in the ROCKSIM format yet. 0");
+    EXPECT_EQ(refusalOf(saver, *document, StorageOptions::FileType::ROCKSIM), "saved");
     EXPECT_EQ(refusalOf(saver, *document, StorageOptions::FileType::RASAERO),
               "UNSUPPORTED_FORMAT QtRocket cannot save a design in the RASAERO format yet. 0");
+    EXPECT_TRUE(saver.getWarnings().empty());
+    EXPECT_TRUE(saver.getErrors().empty());
 
     StorageOptions obj;
     obj.setFileType(StorageOptions::FileType::WAVEFRONT_OBJ);
@@ -1346,6 +1357,296 @@ TEST(GeneralRocketSaver, ASaveThatFailsAfterTheDesignWasWrittenKeepsItsWarnings)
     EXPECT_EQ(std::distance(std::filesystem::directory_iterator(directory.path()),
                             std::filesystem::directory_iterator()),
               1);
+}
+
+// ============================================================================== RockSim files
+
+/// Storage options of the RockSim format.
+[[nodiscard]] StorageOptions rockSimOptions()
+{
+    StorageOptions options;
+    options.setFileType(StorageOptions::FileType::ROCKSIM);
+    return options;
+}
+
+/// The text RockSimSaver marshals for @p document, as the bytes of its file.
+[[nodiscard]] std::vector<std::byte> rockSimBytes(const OpenRocketDocument& document)
+{
+    QtRocket::WarningSet      warnings;
+    const Result<std::string> text = RockSimSaver::marshalToRockSim(document, warnings);
+    return QtRocket::stringToBytes(text.has_value() ? *text : "ERROR " + text.error().toString());
+}
+
+/// The number of entries of @p directory.
+[[nodiscard]] std::ptrdiff_t entryCount(const TempDir& directory)
+{
+    return std::distance(std::filesystem::directory_iterator(directory.path()),
+                         std::filesystem::directory_iterator());
+}
+
+// A RockSim file is the text of the export alone (GeneralRocketSaver.java:194-198, :316-328:
+// saveInternal() and nothing after it): the element RockSimDocument without a declaration and
+// without a final line end, and no archive, also for a design with a decal image, whose image is
+// not written and not missed. saveToBytes() gives the same bytes.
+TEST(GeneralRocketSaver, ARockSimFileIsTheTextOfTheExportAlone)
+{
+    DecalDocument design;
+    design.image("decals/a.png", "a");
+    design.nose->setAppearance(appearanceWith("decals/a.png"));
+    std::ignore =
+        design.document->getDecalImage(std::make_shared<FailingAttachment>("decals/gone.png"));
+    design.body->setAppearance(appearanceWith("decals/gone.png"));
+    StorageOptions              options = rockSimOptions();
+    const TempDir               directory;
+    const std::filesystem::path file = directory.resolve("design.rkt");
+    const InMemoryPreferences   preferences;
+    GeneralRocketSaver saver(preferences, GeneralRocketSaver::Options{.entryTime = kEntryTime});
+    const Result<void> saved = saver.save(file, *design.document, options);
+    ASSERT_TRUE(saved.has_value()) << saved.error().toString();
+    EXPECT_TRUE(saver.getWarnings().empty());
+    EXPECT_TRUE(saver.getErrors().empty());
+    EXPECT_EQ(saver.getMissingDecal(), nullptr);
+    EXPECT_EQ(entryCount(directory), 1);
+
+    const Result<std::vector<std::byte>> written = QtRocket::readFile(file);
+    ASSERT_TRUE(written.has_value()) << written.error().toString();
+    const std::string text = QtRocket::bytesToString(*written);
+    EXPECT_TRUE(text.starts_with("<RockSimDocument>\n    <FileVersion>4</FileVersion>\n")) << text;
+    EXPECT_TRUE(text.ends_with("\n</RockSimDocument>")) << text;
+    EXPECT_FALSE(ZipArchive::looksLikeZip(*written));
+    EXPECT_EQ(*written, rockSimBytes(*design.document));
+
+    const Result<std::vector<std::byte>> bytes = saver.saveToBytes(*design.document, options);
+    ASSERT_TRUE(bytes.has_value()) << bytes.error().toString();
+    EXPECT_EQ(*bytes, *written);
+}
+
+// A save over a file replaces it with the RockSim text, and nothing else is left beside it.
+TEST(GeneralRocketSaver, ARockSimSaveReplacesTheFileItSavesTo)
+{
+    const std::unique_ptr<OpenRocketDocument> document =
+        OpenRocketDocumentFactory::createNewRocket();
+    StorageOptions              options = rockSimOptions();
+    const TempDir               directory;
+    const std::filesystem::path file = directory.write("design.rkt", "the old design");
+    const InMemoryPreferences   preferences;
+    GeneralRocketSaver          saver(preferences);
+    ASSERT_TRUE(saver.save(file, *document, options).has_value());
+    EXPECT_EQ(QtRocket::readFile(file).value_or(std::vector<std::byte>{}), rockSimBytes(*document));
+    EXPECT_EQ(entryCount(directory), 1);
+}
+
+/// A design of four stages, the first with a body tube that holds a rail button named "Button":
+/// its export leaves the button and the fourth stage, "Fourth", out, each with a warning.
+[[nodiscard]] std::unique_ptr<OpenRocketDocument> documentWithExportWarnings()
+{
+    std::unique_ptr<OpenRocketDocument> document = OpenRocketDocumentFactory::createNewRocket();
+    QtRocket::Rocket&                   rocket   = document->getRocket();
+    rocket.getChild(0)
+        .addChild(std::make_unique<QtRocket::BodyTube>())
+        .addChild(std::make_unique<QtRocket::RailButton>())
+        .setName("Button");
+    for (const std::string_view name : {"Second", "Third", "Fourth"})
+    {
+        rocket.addChild(std::make_unique<QtRocket::AxialStage>()).setName(name);
+    }
+    return document;
+}
+
+// The warnings of the export are the save's, and those of the last save alone: gone at the next
+// save of a design that gives none, to a file as to bytes.
+TEST(GeneralRocketSaver, TheWarningsOfARockSimExportAreTheSaves)
+{
+    const std::unique_ptr<OpenRocketDocument> document = documentWithExportWarnings();
+    const std::unique_ptr<OpenRocketDocument> plain = OpenRocketDocumentFactory::createNewRocket();
+    StorageOptions                            options = rockSimOptions();
+    const std::vector<std::string>            expected{
+        RockSimExportContext::componentLeftOut("Button"),
+        RockSimExportContext::stageLeftOut("Fourth"),
+    };
+    const InMemoryPreferences preferences;
+    GeneralRocketSaver        saver(preferences);
+    ASSERT_TRUE(saver.saveToBytes(*document, options).has_value());
+    EXPECT_EQ(QtRocket::Test::warningTexts(saver.getWarnings()), expected);
+    EXPECT_TRUE(saver.getErrors().empty());
+    ASSERT_TRUE(saver.saveToBytes(*plain, options).has_value());
+    EXPECT_TRUE(saver.getWarnings().empty());
+
+    const TempDir directory;
+    ASSERT_TRUE(saver.save(directory.resolve("design.rkt"), *document, options).has_value());
+    EXPECT_EQ(QtRocket::Test::warningTexts(saver.getWarnings()), expected);
+    ASSERT_TRUE(saver.save(directory.resolve("plain.rkt"), *plain, options).has_value());
+    EXPECT_TRUE(saver.getWarnings().empty());
+    // The .ork save of the design has none of them.
+    ASSERT_TRUE(saver.saveToBytes(*document, document->getDefaultStorageOptions()).has_value());
+    EXPECT_TRUE(saver.getWarnings().empty());
+}
+
+// A pod set is one component of a design and one <ExternalPod> of its export for each of its
+// instances, so a design within the bounds of QtRocket's loader can have an export beyond one
+// (RockSimSaver counts what the loader would make of the file): the export's save warning is the
+// RockSim save's, to bytes as to a file, and the .ork save of the same design has none.
+TEST(GeneralRocketSaver, ARockSimSaveWarnsOfAnExportBeyondTheLoadersBounds)
+{
+    const std::unique_ptr<OpenRocketDocument> document =
+        OpenRocketDocumentFactory::createNewRocket();
+    auto& tube = document->getRocket().getChild(0).addChild(std::make_unique<QtRocket::BodyTube>());
+    auto& pods = tube.addChild(std::make_unique<QtRocket::PodSet>());
+    pods.setInstanceCount(99);
+    ASSERT_EQ(QtRocket::DocumentConfig::assemblyCount(document->getRocket()), 2U);
+    StorageOptions                 options = rockSimOptions();
+    const std::vector<std::string> expected{OpenRocketSaver::assembliesBeyondLoaderBound(101)};
+    const InMemoryPreferences      preferences;
+    GeneralRocketSaver             saver(preferences);
+    ASSERT_TRUE(saver.saveToBytes(*document, options).has_value());
+    EXPECT_EQ(QtRocket::Test::warningTexts(saver.getWarnings()), expected);
+
+    const TempDir directory;
+    ASSERT_TRUE(saver.save(directory.resolve("pods.rkt"), *document, options).has_value());
+    EXPECT_EQ(QtRocket::Test::warningTexts(saver.getWarnings()), expected);
+
+    ASSERT_TRUE(saver.saveToBytes(*document, document->getDefaultStorageOptions()).has_value());
+    EXPECT_TRUE(saver.getWarnings().empty());
+}
+
+// The estimate of a RockSim file is its size in bytes (Java: the text's length in UTF-16 units,
+// RockSimSaver.java:92): a name of two-byte characters counts by its bytes.
+TEST(GeneralRocketSaver, TheEstimateOfARockSimFileIsItsSize)
+{
+    const std::unique_ptr<OpenRocketDocument> document = documentWithExportWarnings();
+    document->getRocket().setName(
+        "Fus\xC3\xA9"
+        "e \xC3\xA0 \xC3\xA9tages");
+    StorageOptions              options = rockSimOptions();
+    const TempDir               directory;
+    const std::filesystem::path file = directory.resolve("design.rkt");
+    const InMemoryPreferences   preferences;
+    GeneralRocketSaver          saver(preferences);
+    ASSERT_TRUE(saver.save(file, *document, options).has_value());
+    const std::int64_t estimate = GeneralRocketSaver::estimateFileSize(*document, options);
+    EXPECT_EQ(static_cast<std::uintmax_t>(estimate), std::filesystem::file_size(file));
+    EXPECT_EQ(estimate, RockSimSaver::estimateFileSize(*document));
+    EXPECT_EQ(static_cast<std::size_t>(estimate), rockSimBytes(*document).size());
+}
+
+// A RockSim save leaves the options' preview image alone: Java clears it where the archive is
+// written (GeneralRocketSaver.java:283), which a RockSim save returns before (:194-198), and a
+// RockSim file holds no image. The next save of the design as an archive writes it and clears it.
+TEST(GeneralRocketSaver, ARockSimSaveKeepsThePreviewImage)
+{
+    const std::unique_ptr<OpenRocketDocument> document =
+        OpenRocketDocumentFactory::createNewRocket();
+    StorageOptions& options = document->getDefaultStorageOptions();
+    options.setFileType(StorageOptions::FileType::ROCKSIM);
+    options.setPreviewImage(previewBytes());
+    const TempDir               directory;
+    const std::filesystem::path rkt = directory.resolve("design.rkt");
+    const InMemoryPreferences   preferences;
+    GeneralRocketSaver          saver(preferences);
+    ASSERT_TRUE(saver.save(rkt, *document).has_value());
+    EXPECT_EQ(options.getPreviewImage().value_or(std::vector<std::byte>{}), previewBytes());
+    EXPECT_EQ(QtRocket::readFile(rkt).value_or(std::vector<std::byte>{}), rockSimBytes(*document));
+    ASSERT_TRUE(saver.saveToBytes(*document, options).has_value());
+    EXPECT_EQ(options.getPreviewImage().value_or(std::vector<std::byte>{}), previewBytes());
+
+    options.setFileType(StorageOptions::FileType::OPENROCKET);
+    const Result<std::vector<std::byte>> archive = saver.saveToBytes(*document, options);
+    ASSERT_TRUE(archive.has_value()) << archive.error().toString();
+    EXPECT_EQ(entryNames(*archive), (std::vector<std::string>{"rocket.ork", "preview.png"}));
+    EXPECT_FALSE(options.getPreviewImage().has_value());
+}
+
+// A RockSim save over a file marked read-only replaces it and leaves it read-only, with the
+// warning fileWasReadOnly() beside the export's.
+TEST(GeneralRocketSaver, ARockSimSaveReplacesAReadOnlyFileWithAWarning)
+{
+    const std::unique_ptr<OpenRocketDocument> document = documentWithExportWarnings();
+    StorageOptions                            options  = rockSimOptions();
+    const TempDir                             directory;
+    const std::filesystem::path               file = readOnlyFile(directory, "design.rkt");
+    ASSERT_FALSE(file.empty());
+    const InMemoryPreferences preferences;
+    GeneralRocketSaver        saver(preferences);
+    const Result<void>        saved = saver.save(file, *document, options);
+    ASSERT_TRUE(saved.has_value()) << saved.error().toString();
+    EXPECT_EQ(QtRocket::Test::warningTexts(saver.getWarnings()),
+              (std::vector<std::string>{
+                  RockSimExportContext::componentLeftOut("Button"),
+                  RockSimExportContext::stageLeftOut("Fourth"),
+                  GeneralRocketSaver::fileWasReadOnly(file),
+              }));
+    EXPECT_TRUE(isReadOnly(file));
+    EXPECT_EQ(QtRocket::readFile(file).value_or(std::vector<std::byte>{}), rockSimBytes(*document));
+    EXPECT_EQ(entryCount(directory), 1);
+}
+
+// A RockSim save that cannot put its file in place returns its Error and leaves nothing: into a
+// directory that does not exist it fails before the design is exported (no warning of it), and
+// over a directory, which no rename replaces, after it (the export's warnings, as an archive's).
+TEST(GeneralRocketSaver, ARockSimSaveThatCannotBeWrittenLeavesNothing)
+{
+    const std::unique_ptr<OpenRocketDocument> document = documentWithExportWarnings();
+    StorageOptions                            options  = rockSimOptions();
+    const TempDir                             directory;
+    const InMemoryPreferences                 preferences;
+    GeneralRocketSaver                        saver(preferences);
+    const Result<void>                        missing =
+        saver.save(directory.resolve("missing/design.rkt"), *document, options);
+    ASSERT_FALSE(missing.has_value());
+    EXPECT_EQ(missing.error().code, ErrorCode::IO);
+    EXPECT_TRUE(saver.getWarnings().empty());
+    EXPECT_TRUE(saver.getErrors().empty());
+    EXPECT_EQ(entryCount(directory), 0);
+
+    const std::filesystem::path taken = directory.resolve("design.rkt");
+    std::ignore                       = directory.write("design.rkt/inside.txt", "inside");
+    const Result<void> saved          = saver.save(taken, *document, options);
+    ASSERT_FALSE(saved.has_value());
+    EXPECT_EQ(saved.error().code, ErrorCode::IO);
+    EXPECT_TRUE(
+        saved.error().message.starts_with("cannot replace '" + QtRocket::pathToUtf8(taken) + "': "))
+        << saved.error().message;
+    EXPECT_EQ(QtRocket::Test::warningTexts(saver.getWarnings()),
+              (std::vector<std::string>{
+                  RockSimExportContext::componentLeftOut("Button"),
+                  RockSimExportContext::stageLeftOut("Fourth"),
+              }));
+    EXPECT_TRUE(saver.getErrors().empty());
+    EXPECT_EQ(entryCount(directory), 1);
+    EXPECT_EQ(QtRocket::readTextFile(taken / "inside.txt").value_or(""), "inside");
+}
+
+// A design loaded from a RockSim file has the RockSim format in its default storage options
+// (RockSimLoader), so a save with them writes RockSim text, which loads again as a RockSim
+// design.
+TEST(GeneralRocketSaver, ADesignLoadedFromARockSimFileSavesAsRockSim)
+{
+    LoaderEnvironment            environment;
+    const Result<LoadedDocument> loaded =
+        GeneralRocketLoader(environment.context())
+            .load(QtRocket::Test::testDataDir() / "rkt" / "rocksimTestRocket1.rkt");
+    ASSERT_TRUE(loaded.has_value()) << loaded.error().toString();
+    EXPECT_EQ(loaded->document->getDefaultStorageOptions().getFileType(),
+              StorageOptions::FileType::ROCKSIM);
+
+    const TempDir               directory;
+    const std::filesystem::path file = directory.resolve("resaved.rkt");
+    GeneralRocketSaver          saver(environment.preferences());
+    const Result<void>          saved = saver.save(file, *loaded->document);
+    ASSERT_TRUE(saved.has_value()) << saved.error().toString();
+    EXPECT_TRUE(saver.getWarnings().empty());
+    const Result<std::vector<std::byte>> written = QtRocket::readFile(file);
+    ASSERT_TRUE(written.has_value()) << written.error().toString();
+    EXPECT_TRUE(QtRocket::bytesToString(*written).starts_with("<RockSimDocument>\n"));
+    EXPECT_EQ(*written, rockSimBytes(*loaded->document));
+
+    const Result<LoadedDocument> again = GeneralRocketLoader(environment.context()).load(file);
+    ASSERT_TRUE(again.has_value()) << again.error().toString();
+    EXPECT_EQ(again->document->getDefaultStorageOptions().getFileType(),
+              StorageOptions::FileType::ROCKSIM);
+    EXPECT_EQ(again->document->getRocket().getName(), loaded->document->getRocket().getName());
+    EXPECT_EQ(QtRocket::DocumentConfig::componentCount(again->document->getRocket()),
+              QtRocket::DocumentConfig::componentCount(loaded->document->getRocket()));
 }
 
 // The read-only warning names the file as UTF-8.

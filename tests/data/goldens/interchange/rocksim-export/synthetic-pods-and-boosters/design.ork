@@ -1,0 +1,396 @@
+<?xml version='1.0' encoding='utf-8'?>
+<openrocket version="1.11" creator="OpenRocket 26.xx-SNAPSHOT-5f164fd0e">
+  <rocket>
+    <name>Pods &amp; boosters</name>
+    <id>83aa4dbe-cc74-4252-9ecc-c1d5b963d70a</id>
+    <axialoffset method="absolute">0.0</axialoffset>
+    <position type="absolute">0.0</position>
+    <designtype>original</designtype>
+    <referencetype>maximum</referencetype>
+
+    <subcomponents>
+      <stage>
+        <name>Sustainer</name>
+        <id>e6dbb188-3302-4776-af90-6c0689be2330</id>
+
+        <subcomponents>
+          <nosecone>
+            <name>Nose Cone</name>
+            <id>bada7d27-dfd0-4cad-b905-24027c1b744e</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.1</length>
+            <thickness>0.002</thickness>
+            <shape>ogive</shape>
+            <shapeparameter>0.0</shapeparameter>
+            <aftradius>0.025</aftradius>
+            <aftshoulderradius>0.0</aftshoulderradius>
+            <aftshoulderlength>0.0</aftshoulderlength>
+            <aftshoulderthickness>0.0</aftshoulderthickness>
+            <aftshouldercapped>false</aftshouldercapped>
+            <isflipped>false</isflipped>
+          </nosecone>
+
+          <bodytube>
+            <name>Body Tube</name>
+            <id>14753508-e532-46eb-96ee-3b0b5f9142c0</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.5</length>
+            <thickness>0.001</thickness>
+            <radius>0.025</radius>
+
+            <subcomponents>
+              <podset>
+                <name>Pod 1</name>
+                <id>a4dea5ff-d205-485d-a2e2-124b2df41e29</id>
+                <instancecount>1</instancecount>
+                <radiusoffset method="relative">0.015</radiusoffset>
+                <angleoffset method="relative">180.0</angleoffset>
+                <axialoffset method="absolute">0.009999999999999995</axialoffset>
+                <position type="absolute">0.009999999999999995</position>
+
+                <subcomponents>
+                  <nosecone>
+                    <name>Nose Cone 1</name>
+                    <id>90481fde-5ea8-4365-9d90-d5ced6700b89</id>
+                    <finish>normal</finish>
+                    <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                    <length>0.04</length>
+                    <thickness>0.002</thickness>
+                    <shape>conical</shape>
+                    <aftradius>0.008</aftradius>
+                    <aftshoulderradius>0.0</aftshoulderradius>
+                    <aftshoulderlength>0.0</aftshoulderlength>
+                    <aftshoulderthickness>0.0</aftshoulderthickness>
+                    <aftshouldercapped>false</aftshouldercapped>
+                    <isflipped>false</isflipped>
+                  </nosecone>
+                </subcomponents>
+              </podset>
+
+              <podset>
+                <name>Pod 2</name>
+                <id>4a65f84a-ab8d-4d76-aa23-4cc5b4d1f1db</id>
+                <instancecount>2</instancecount>
+                <radiusoffset method="free">0.025</radiusoffset>
+                <angleoffset method="relative">-90.0</angleoffset>
+                <axialoffset method="top">0.02</axialoffset>
+                <position type="top">0.02</position>
+
+                <subcomponents>
+                  <nosecone>
+                    <name>Nose Cone 2</name>
+                    <id>9dbe1382-3e3a-43a5-b86f-75de6c008abd</id>
+                    <finish>normal</finish>
+                    <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                    <length>0.03</length>
+                    <thickness>0.002</thickness>
+                    <shape>ellipsoid</shape>
+                    <shapeclipped>false</shapeclipped>
+                    <aftradius>0.01</aftradius>
+                    <aftshoulderradius>0.0</aftshoulderradius>
+                    <aftshoulderlength>0.0</aftshoulderlength>
+                    <aftshoulderthickness>0.0</aftshoulderthickness>
+                    <aftshouldercapped>false</aftshouldercapped>
+                    <isflipped>false</isflipped>
+                  </nosecone>
+
+                  <bodytube>
+                    <name>Body Tube 2</name>
+                    <id>85561038-dc4e-450f-962c-8d65b8afb14b</id>
+                    <finish>normal</finish>
+                    <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                    <length>0.12</length>
+                    <thickness>5.0E-4</thickness>
+                    <radius>0.01</radius>
+
+                    <subcomponents>
+                      <trapezoidfinset>
+                        <name>Pod fins</name>
+                        <id>89b99bcc-9058-42b5-9258-7434fe617a78</id>
+                        <instancecount>2</instancecount>
+                        <fincount>2</fincount>
+                        <radiusoffset method="surface">0.0</radiusoffset>
+                        <angleoffset method="relative">0.0</angleoffset>
+                        <rotation>0.0</rotation>
+                        <axialoffset method="bottom">0.0</axialoffset>
+                        <position type="bottom">0.0</position>
+                        <finish>normal</finish>
+                        <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                        <thickness>0.003</thickness>
+                        <crosssection>square</crosssection>
+                        <cant>0.0</cant>
+                        <filletradius>0.0</filletradius>
+                        <filletmaterial type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</filletmaterial>
+                        <rootchord>0.03</rootchord>
+                        <tipchord>0.015</tipchord>
+                        <sweeplength>0.01</sweeplength>
+                        <height>0.02</height>
+                      </trapezoidfinset>
+
+                      <podset>
+                        <name>Nested pods</name>
+                        <id>dd023724-7886-4300-945a-80e987617b25</id>
+                        <instancecount>2</instancecount>
+                        <radiusoffset method="surface">0.0</radiusoffset>
+                        <angleoffset method="relative">90.0</angleoffset>
+                        <axialoffset method="top">0.03</axialoffset>
+                        <position type="top">0.03</position>
+
+                        <subcomponents>
+                          <nosecone>
+                            <name>Nested nose</name>
+                            <id>d261c1bb-c0f7-43c5-b828-eea3b6116d97</id>
+                            <finish>normal</finish>
+                            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                            <length>0.015</length>
+                            <thickness>0.002</thickness>
+                            <shape>ogive</shape>
+                            <shapeparameter>0.0</shapeparameter>
+                            <aftradius>0.004</aftradius>
+                            <aftshoulderradius>0.0</aftshoulderradius>
+                            <aftshoulderlength>0.0</aftshoulderlength>
+                            <aftshoulderthickness>0.0</aftshoulderthickness>
+                            <aftshouldercapped>false</aftshouldercapped>
+                            <isflipped>false</isflipped>
+                          </nosecone>
+
+                          <bodytube>
+                            <name>Nested tube</name>
+                            <id>996f0a95-8d9e-4af0-99d0-6205428ec798</id>
+                            <finish>normal</finish>
+                            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                            <length>0.05</length>
+                            <thickness>3.0E-4</thickness>
+                            <radius>0.004</radius>
+                          </bodytube>
+                        </subcomponents>
+                      </podset>
+                    </subcomponents>
+                  </bodytube>
+
+                  <nosecone>
+                    <name>Pod tail (flipped)</name>
+                    <id>d9c0ab08-85bf-4cba-b04a-74f56fef8337</id>
+                    <finish>normal</finish>
+                    <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                    <length>0.02</length>
+                    <thickness>0.002</thickness>
+                    <shape>conical</shape>
+                    <aftradius>0.01</aftradius>
+                    <aftshoulderradius>0.0</aftshoulderradius>
+                    <aftshoulderlength>0.0</aftshoulderlength>
+                    <aftshoulderthickness>0.0</aftshoulderthickness>
+                    <aftshouldercapped>false</aftshouldercapped>
+                    <isflipped>true</isflipped>
+                  </nosecone>
+                </subcomponents>
+              </podset>
+
+              <podset>
+                <name>Pod 3</name>
+                <id>ee5a6368-2f7c-4093-a3cc-01e177146029</id>
+                <instancecount>3</instancecount>
+                <radiusoffset method="relative">0.035</radiusoffset>
+                <angleoffset method="relative">59.99999999999999</angleoffset>
+                <axialoffset method="bottom">0.030000000000000027</axialoffset>
+                <position type="bottom">0.030000000000000027</position>
+              </podset>
+
+              <podset>
+                <name>Heavy pod</name>
+                <id>cbba1d1a-7410-4483-b255-05506b69ad2f</id>
+                <instancecount>1</instancecount>
+                <radiusoffset method="surface">0.0</radiusoffset>
+                <angleoffset method="relative">45.0</angleoffset>
+                <axialoffset method="middle">0.04000000000000001</axialoffset>
+                <position type="middle">0.04000000000000001</position>
+                <overridemass>0.06</overridemass>
+                <overridesubcomponentsmass>false</overridesubcomponentsmass>
+
+                <subcomponents>
+                  <nosecone>
+                    <name>Heavy nose</name>
+                    <id>1059721d-2a4b-42cb-aca1-55c3cf567298</id>
+                    <finish>normal</finish>
+                    <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                    <length>0.03</length>
+                    <thickness>0.002</thickness>
+                    <shape>ogive</shape>
+                    <shapeparameter>0.0</shapeparameter>
+                    <aftradius>0.009</aftradius>
+                    <aftshoulderradius>0.0</aftshoulderradius>
+                    <aftshoulderlength>0.0</aftshoulderlength>
+                    <aftshoulderthickness>0.0</aftshoulderthickness>
+                    <aftshouldercapped>false</aftshouldercapped>
+                    <isflipped>false</isflipped>
+                  </nosecone>
+
+                  <bodytube>
+                    <name>Heavy tube</name>
+                    <id>b142c866-8faa-4306-94e0-0a700f3b0230</id>
+                    <finish>normal</finish>
+                    <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                    <length>0.08</length>
+                    <thickness>5.0E-4</thickness>
+                    <radius>0.009</radius>
+                  </bodytube>
+                </subcomponents>
+              </podset>
+
+              <parallelstage>
+                <name>Boosters</name>
+                <id>6a5347bc-eeba-44b8-8e1d-538bb311b72f</id>
+                <instancecount>2</instancecount>
+                <radiusoffset method="surface">0.0</radiusoffset>
+                <angleoffset method="relative">90.0</angleoffset>
+                <axialoffset method="bottom">0.010000000000000009</axialoffset>
+                <position type="bottom">0.010000000000000009</position>
+                <separationevent>ejection</separationevent>
+                <separationaltitude>200.0</separationaltitude>
+                <separationdelay>0.0</separationdelay>
+
+                <subcomponents>
+                  <nosecone>
+                    <name>Booster nose</name>
+                    <id>85044daf-836b-4694-895d-f94f4acd0c06</id>
+                    <finish>normal</finish>
+                    <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                    <length>0.05</length>
+                    <thickness>0.002</thickness>
+                    <shape>ogive</shape>
+                    <shapeparameter>0.0</shapeparameter>
+                    <aftradius>0.0125</aftradius>
+                    <aftshoulderradius>0.0</aftshoulderradius>
+                    <aftshoulderlength>0.0</aftshoulderlength>
+                    <aftshoulderthickness>0.0</aftshoulderthickness>
+                    <aftshouldercapped>false</aftshouldercapped>
+                    <isflipped>false</isflipped>
+                  </nosecone>
+
+                  <bodytube>
+                    <name>Booster body</name>
+                    <id>233493d5-3d65-4647-b3a8-96c2d595f03c</id>
+                    <finish>normal</finish>
+                    <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                    <length>0.2</length>
+                    <thickness>5.0E-4</thickness>
+                    <radius>0.0125</radius>
+
+                    <subcomponents>
+                      <innertube>
+                        <name>Booster mount</name>
+                        <id>dc8d2b47-c489-4fba-afb6-457766095b62</id>
+                        <axialoffset method="bottom">0.0</axialoffset>
+                        <position type="bottom">0.0</position>
+                        <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                        <length>0.07</length>
+                        <radialposition>0.0</radialposition>
+                        <radialdirection>0.0</radialdirection>
+                        <outerradius>0.0095</outerradius>
+                        <thickness>5.000000000000004E-4</thickness>
+                        <clusterconfiguration>single</clusterconfiguration>
+                        <clusterscale>1.0</clusterscale>
+                        <clusterrotation>0.0</clusterrotation>
+                        <motormount>
+                          <ignitionevent>automatic</ignitionevent>
+                          <ignitiondelay>0.0</ignitiondelay>
+                          <overhang>0.002</overhang>
+                        </motormount>
+                      </innertube>
+
+                      <innertube>
+                        <name>Booster cluster</name>
+                        <id>8a68700d-bcde-440a-8534-98ba0363bb10</id>
+                        <axialoffset method="top">0.02</axialoffset>
+                        <position type="top">0.02</position>
+                        <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                        <length>0.06</length>
+                        <radialposition>0.0</radialposition>
+                        <radialdirection>0.0</radialdirection>
+                        <outerradius>0.005</outerradius>
+                        <thickness>4.0E-4</thickness>
+                        <clusterconfiguration>double</clusterconfiguration>
+                        <clusterscale>1.0</clusterscale>
+                        <clusterrotation>0.0</clusterrotation>
+                      </innertube>
+
+                      <launchlug>
+                        <name>Booster lug</name>
+                        <id>622dc58f-4b69-4917-9ad0-0768cfabb3ec</id>
+                        <instancecount>1</instancecount>
+                        <instanceseparation>0.06</instanceseparation>
+                        <angleoffset method="relative">180.0</angleoffset>
+                        <radialdirection>180.0</radialdirection>
+                        <axialoffset method="top">0.05</axialoffset>
+                        <position type="top">0.05</position>
+                        <finish>normal</finish>
+                        <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                        <radius>0.005</radius>
+                        <length>0.03</length>
+                        <thickness>0.001</thickness>
+                      </launchlug>
+                    </subcomponents>
+                  </bodytube>
+                </subcomponents>
+              </parallelstage>
+            </subcomponents>
+          </bodytube>
+        </subcomponents>
+      </stage>
+
+      <stage>
+        <name>Lower stage</name>
+        <id>439c0d36-d9bd-4baa-a08c-0ce56b5a0483</id>
+        <separationevent>ejection</separationevent>
+        <separationaltitude>200.0</separationaltitude>
+        <separationdelay>0.0</separationdelay>
+
+        <subcomponents>
+          <bodytube>
+            <name>Lower body</name>
+            <id>5281643f-1648-44c5-8ffb-a47c99048856</id>
+            <finish>normal</finish>
+            <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+            <length>0.25</length>
+            <thickness>0.001</thickness>
+            <radius>0.025</radius>
+
+            <subcomponents>
+              <trapezoidfinset>
+                <name>Lower fins</name>
+                <id>c6af0fd3-408f-4123-946d-b4fa220706f9</id>
+                <instancecount>4</instancecount>
+                <fincount>4</fincount>
+                <radiusoffset method="surface">0.0</radiusoffset>
+                <angleoffset method="relative">0.0</angleoffset>
+                <rotation>0.0</rotation>
+                <axialoffset method="bottom">0.0</axialoffset>
+                <position type="bottom">0.0</position>
+                <finish>normal</finish>
+                <material type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</material>
+                <thickness>0.003</thickness>
+                <crosssection>square</crosssection>
+                <cant>0.0</cant>
+                <filletradius>0.0</filletradius>
+                <filletmaterial type="bulk" density="680.0" shearModulus="4.0E8" group="PaperProducts">Cardboard</filletmaterial>
+                <rootchord>0.07</rootchord>
+                <tipchord>0.035</tipchord>
+                <sweeplength>0.03</sweeplength>
+                <height>0.05</height>
+              </trapezoidfinset>
+            </subcomponents>
+          </bodytube>
+        </subcomponents>
+      </stage>
+    </subcomponents>
+  </rocket>
+
+  <simulations>
+  </simulations>
+  <photostudio>
+  </photostudio>
+  <docprefs>
+  </docprefs>
+</openrocket>

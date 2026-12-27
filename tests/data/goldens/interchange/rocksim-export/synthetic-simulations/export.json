@@ -1,0 +1,35 @@
+{
+ "schema": "rocksim-export",
+ "schemaVersion": 1,
+ "input": "synthetic-simulations",
+ "kind": "synthetic",
+ "description": "two axial stages and two parallel boosters, a motor mount in each (the sustainer's a cluster of two), a parachute and a streamer; five flight configurations of motors of the bundled database and seven simulations that were never run: average wind (one launched into the wind, one with a rod direction), a multi-level wind of two levels above sea level and one of 26 levels above ground at a launch altitude of 350 m, a motor that never ignites, no motors, launch values off their defaults, every separation and ignition rule of SimulationResultsDTO and every event type of SimulationEventDTO",
+ "source": "design.ork",
+ "exports": [
+  {"file":"export.rkt","description":null,"size":75709,"sha256":"3317ab53a3ee4226bfbd729d934cfdb01760a8bf1a25c6177666a8a82727a848","openRocket":{"size":75723,"sha256":"ad9d361e208685161ef097a67be6e519b633bd62ac72652001cc6c47ff6fbdd3"}}
+ ],
+ "reimports": [
+  {"file":"export.rkt","loads":true,"error":null,"warnings":[]}
+ ],
+ "reimportComponents": [
+  {"file":"export.rkt","depth":0,"class":"info.openrocket.core.rocketcomponent.Rocket","name":"Simulations"},
+  {"file":"export.rkt","depth":1,"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Stage"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Nose"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Sustainer body"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.InnerTube","name":"Sustainer mount #1"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.InnerTube","name":"Sustainer mount #2"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.Parachute","name":"Main"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.Streamer","name":"Drogue"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.ParallelStage","name":"Boosters #1"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Booster nose"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Booster body"},
+  {"file":"export.rkt","depth":5,"class":"info.openrocket.core.rocketcomponent.InnerTube","name":"Booster mount"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.ParallelStage","name":"Boosters #2"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.NoseCone","name":"Booster nose"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Booster body"},
+  {"file":"export.rkt","depth":5,"class":"info.openrocket.core.rocketcomponent.InnerTube","name":"Booster mount"},
+  {"file":"export.rkt","depth":1,"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Stage"},
+  {"file":"export.rkt","depth":2,"class":"info.openrocket.core.rocketcomponent.BodyTube","name":"Lower body"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.InnerTube","name":"Lower mount"}
+ ]
+}

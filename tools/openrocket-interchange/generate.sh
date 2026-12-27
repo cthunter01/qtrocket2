@@ -6,7 +6,9 @@
 #   tools/openrocket-interchange/generate.sh [--check] [family...]
 #
 # The families (all of them when none is named), one directory each beside this script:
-#   svg-export   the SVG parts export (SvgExportGoldens)
+#   svg-export       the SVG parts export (SvgExportGoldens)
+#   rocksim-export   the RockSim export (RockSimExportGoldens, over the copies of OpenRocket's export sources that
+#                    rocksim-export/fixes.py edits)
 #
 # Every file is written into the work directory first and compared with the committed one byte for byte: an equal
 # file leaves the committed one as it is, another one replaces it, and a committed file the family no longer writes
@@ -36,10 +38,10 @@
 # store and a temporary directory of their own in the work directory. They compile tools/openrocket-analysis'
 # shared/ sources (AnalysisEnvironment: OpenRocket set up as the goldens' harness sets it up, with its settling of the
 # automatic dimensions; AnalysisJson: the JSON writer) and tools/openrocket-gui-pins' DeterministicUuids with their
-# own. The family svg-export takes a few seconds.
+# own. A family takes a few seconds.
 set -euo pipefail
 
-all_families=(svg-export)
+all_families=(svg-export rocksim-export)
 
 check=false
 families=()
@@ -192,7 +194,10 @@ fi
 # class headless with a fixed locale, time zone and encoding (the line separator is Linux's "\n", the only system the
 # script runs on, which the programs check), a fresh home directory and java.util.prefs store (nothing written to the
 # user's home), SQLite's native library and every other temporary file in the family's work directory, and no display.
-# $1: the family; $2: its main class; the rest: its arguments after <repo> <out> <work>.
+# $1: the family; $2: its main class; the rest: its arguments after <repo> <out> <work>. The sources of
+# ${extra_sources}, when a family has set it, are compiled with them (generated ones: a family's own are those of its
+# directory).
+extra_sources=()
 run_family() {
     local family="$1" main_class="$2"
     shift 2
@@ -201,7 +206,8 @@ run_family() {
     mkdir -p "${dir}/classes" "${dir}/tmp" "${dir}/prefs" "${dir}/home" "${dir}/out"
     echo "running ${main_class}" >&2
     "${javac}" --release 17 -encoding UTF-8 -nowarn -proc:none -cp "${classpath}" -d "${dir}/classes" \
-        "${services}" "${uuids}" "${analysis_shared}"/*.java "${here}/${family}"/*.java 2> "${dir}/javac.log" || {
+        "${services}" "${uuids}" "${analysis_shared}"/*.java "${here}/${family}"/*.java \
+        ${extra_sources[@]+"${extra_sources[@]}"} 2> "${dir}/javac.log" || {
         cat "${dir}/javac.log" >&2
         exit 1
     }
@@ -279,10 +285,21 @@ compare_tree() {
 }
 
 for family in "${families[@]}"; do
+    extra_sources=()
     case "${family}" in
         svg-export)
             run_family svg-export interchange.SvgExportGoldens "${commit}" "${build_version}" "${dirty}" \
                 "${examples[@]}"
+            ;;
+        rocksim-export)
+            # The copies of OpenRocket's export sources with QtRocket's fixes behind their switches, and the table
+            # of the fixes, which the program puts into the manifest.
+            copies="${work}/rocksim-export-sources"
+            rm -rf "${copies}"
+            python3 -I "${here}/rocksim-export/fixes.py" "${openrocket}" "${copies}"
+            extra_sources=("${copies}"/*.java)
+            run_family rocksim-export interchange.RockSimExportGoldens "${commit}" "${build_version}" "${dirty}" \
+                "${copies}/fixes.txt" "${examples[@]}"
             ;;
     esac
     compare_tree "tests/data/goldens/interchange/${family}" "${work}/${family}/out"
