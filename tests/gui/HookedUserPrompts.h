@@ -106,8 +106,10 @@ public:
                                                   const QString& fileName) override;
     [[nodiscard]] std::optional<CaptureDestination> askCaptureDestination(QWidget* parent) override;
     [[nodiscard]] bool askOkCancel(QWidget* parent, const Question& question) override;
-    void               showMessage(QWidget* parent, const Message& message) override;
-    void               showWarnings(QWidget* parent, const WarningsMessage& message) override;
+    [[nodiscard]] std::optional<SvgExportChoice> askSvgExportOptions(
+        QWidget* parent, const SvgExportOptionsRequest& request) override;
+    void showMessage(QWidget* parent, const Message& message) override;
+    void showWarnings(QWidget* parent, const WarningsMessage& message) override;
     void showErrorsAndWarnings(QWidget* parent, const ErrorsAndWarningsMessage& message) override;
     void showDatabaseProblems(QWidget* parent, std::span<const DatabaseProblem> problems) override;
     [[nodiscard]] InternalErrorAnswer showInternalError(QWidget*              parent,

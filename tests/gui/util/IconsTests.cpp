@@ -124,7 +124,9 @@ struct IconColors
                    .colors = {{0x000000, Key::ICONS_DEFAULT},
                               {0xFAC132, Key::ICONS_IMAGE_SUN},
                               {0x2F6536, Key::ICONS_IMAGE_MOUNTAIN}}},
+        plain(Id::FILE_PRINT),
         tinted(Id::FILE_IMPORT, 0xC80000, Key::ICONS_IMPORT),
+        tinted(Id::FILE_EXPORT, 0x499C54, Key::ICONS_EXPORT),
         plain(Id::SIM_TABLE_EXPORT),
         tinted(Id::FILE_CLOSE, 0xC80000, Key::RED),
         single(Id::FILE_QUIT, Key::RED),
@@ -417,9 +419,34 @@ TEST_F(IconsTest, NamesEachIconAsIconsJava)
     EXPECT_EQ(Icons::name(Id::IMAGE_EDIT), QStringLiteral("IMAGE_EDIT"));
     EXPECT_EQ(Icons::name(Id::CONFIGURE_DISPLAY), QStringLiteral("CONFIGURE_DISPLAY"));
     EXPECT_EQ(Icons::name(Id::SIM_DISPERSION), QStringLiteral("SIM_DISPERSION"));
+    EXPECT_EQ(Icons::name(Id::FILE_PRINT), QStringLiteral("FILE_PRINT"));
+    EXPECT_EQ(Icons::name(Id::FILE_EXPORT), QStringLiteral("FILE_EXPORT"));
     // Milestones 2 and 3: 43; Milestone 4: the simulations' 9; Milestone 5: the Design tab's 9;
-    // Milestone 7: the Monte Carlo icon.
-    EXPECT_EQ(Icons::kAllIds.size(), 62U);
+    // Milestone 7: the Monte Carlo icon; Milestone 8: the File menu's 2 (export and print).
+    EXPECT_EQ(Icons::kAllIds.size(), 64U);
+}
+
+TEST_F(IconsTest, TheExportAndPrintIconsHaveTheFilesAndKeysOfIconsJava)
+{
+    // Icons.java's FILE_PRINT loads printer.svg (Lucide's own: black only) and FILE_EXPORT
+    // export.svg, whose #499c54 is OR.icons.export. Each stands in Icons.java's order: FILE_PRINT
+    // after SAVE_DECAL, FILE_EXPORT after FILE_IMPORT.
+    EXPECT_EQ(Icons::resourcePath(Id::FILE_PRINT), QStringLiteral(":/icons/actions/printer.svg"));
+    EXPECT_EQ(Icons::resourcePath(Id::FILE_EXPORT), QStringLiteral(":/icons/actions/export.svg"));
+    EXPECT_EQ(static_cast<int>(Id::FILE_PRINT), static_cast<int>(Id::SAVE_DECAL) + 1);
+    EXPECT_EQ(static_cast<int>(Id::FILE_EXPORT), static_cast<int>(Id::FILE_IMPORT) + 1);
+    {
+        const Palette light(Palette::light());
+        const QRgb    text = rgbOf(Palette::light().color(QPalette::WindowText));
+        EXPECT_EQ(opaqueColors(Id::FILE_PRINT), std::set<QRgb>{text});
+        EXPECT_EQ(opaqueColors(Id::FILE_EXPORT),
+                  (std::set<QRgb>{text, themeRgb(Key::ICONS_EXPORT, Theme::LIGHT)}));
+    }
+    const Palette dark(Palette::dark());
+    const QRgb    text = rgbOf(Palette::dark().color(QPalette::WindowText));
+    EXPECT_EQ(opaqueColors(Id::FILE_PRINT), std::set<QRgb>{text});
+    EXPECT_EQ(opaqueColors(Id::FILE_EXPORT),
+              (std::set<QRgb>{text, themeRgb(Key::ICONS_EXPORT, Theme::DARK)}));
 }
 
 TEST_F(IconsTest, TheDesignTabsIconsHaveTheFilesOfIconsJava)

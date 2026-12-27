@@ -13,12 +13,16 @@
 #include "GuiTestSupport.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
+#include "QtRocket/file/svg/SvgExportOptions.h"
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/UserPrompts.h"
+#include "QtRocket/preferences/InMemoryPreferences.h"
 #include "QtRocket/rocket/ComponentKind.h"
 #include "QtRocket/rocket/FlightConfigurationId.h"
 #include "QtRocket/rocket/InnerTube.h"
 #include "QtRocket/rocket/Rocket.h"
+#include "QtRocket/util/Color.h"
+#include "QtRocket/util/Uuid.h"
 #include "ScriptedUserPrompts.h"
 #include "TestGuiServices.h"
 
@@ -180,6 +184,38 @@ TEST_F(ForwardingUserPromptsTest, ForwardsTheMilestoneFiveQuestions)
               (std::vector<Kind>{Kind::SCALE, Kind::CUSTOM_MATERIAL, Kind::EDIT_DECAL,
                                  Kind::TEXTURE_CREATION, Kind::EXPORT_DECALS, Kind::OVERWRITE_ALL,
                                  Kind::CAPTURE_DESTINATION, Kind::OK_CANCEL}));
+}
+
+TEST_F(ForwardingUserPromptsTest, ForwardsTheMilestoneEightQuestion)
+{
+    ScriptedUserPrompts                       scripted;
+    ForwardingUserPrompts                     forwarding(scripted);
+    const std::unique_ptr<OpenRocketDocument> document =
+        OpenRocketDocumentFactory::createNewRocket();
+    const InMemoryPreferences preferences;
+    const Uuid                rocket = document->getRocket().getId();
+    const SvgExportOptions    options{Color{0, 0, 0}, 0.1, false, Color{128, 128, 128}, 2.0, true,
+                                      Color{0, 0, 0}, 0.01};
+    const UserPrompts::SvgExportOptionsRequest request{.document         = document.get(),
+                                                       .preferences      = &preferences,
+                                                       .offered          = {rocket},
+                                                       .initialSelection = {rocket},
+                                                       .options          = options};
+    const UserPrompts::SvgExportChoice         choice{.options      = options.withShowLabels(false),
+                                                      .componentIds = {rocket}};
+    scripted.answerSvgExportOptions(choice);
+    scripted.answerSvgExportOptions(std::nullopt);
+
+    EXPECT_EQ(forwarding.askSvgExportOptions(nullptr, request), std::optional(choice));
+    EXPECT_FALSE(forwarding.askSvgExportOptions(nullptr, request).has_value());
+
+    EXPECT_EQ(kindsOf(scripted),
+              (std::vector<Kind>{Kind::SVG_EXPORT_OPTIONS, Kind::SVG_EXPORT_OPTIONS}));
+    // The request reaches the delegate as it was given.
+    ASSERT_EQ(scripted.svgExportOptionsQuestions().size(), 2U);
+    EXPECT_EQ(scripted.svgExportOptionsQuestions().front().initialSelection,
+              std::vector<Uuid>{rocket});
+    EXPECT_EQ(scripted.svgExportOptionsQuestions().front().document, document.get());
 }
 
 TEST_F(ForwardingUserPromptsTest, TheServicesWithOtherPromptsKeepTheSimulationsServices)

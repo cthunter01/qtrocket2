@@ -89,6 +89,12 @@ class WindowGeometry;
 ///   OptimizationRequests, CustomExpressionRequests, which app/ApplicationSession makes); the
 ///   request file also enables its item (MainMenus makes it disabled), and a window's tool dialog
 ///   that is to close with it watches closed(). Without them the items stay disabled.
+/// - So with the File menu's exports and its Print design info (Milestone 8): File > Export as >
+///   RockSim comes out as rockSimExportRequested(), Export as > SVG as svgExportRequested() and
+///   Print design info as printRequested(), each answered by its request file
+///   (main/RockSimExportRequests, SvgExportRequests, PrintRequests, which app/ApplicationSession
+///   makes), which also enables its item. File > Import > RockSim is no request: the file
+///   operations serve it, as Open (DocumentFileOperations).
 /// - The simulations of the window run off the GUI thread as jobs of the window
 ///   (GuiServices::simulationExecutor(): the run dialog's, the design view's estimate); as the
 ///   window is destroyed, before the objects it owns go, it abandons them
@@ -304,6 +310,18 @@ Q_SIGNALS:
     /// CustomExpressionDialog(document, frame)): main/CustomExpressionRequests answers it with the
     /// window's dialog. Emitted as componentAnalysisRequested() is.
     void customExpressionsRequested();
+
+    /// File > Export as > RockSim (.rkt) was chosen (BasicFrame.java:573-577's
+    /// exportRockSimAction()): main/RockSimExportRequests answers it. Emitted as
+    /// componentAnalysisRequested() is.
+    void rockSimExportRequested();
+    /// File > Export as > SVG (.svg) was chosen (BasicFrame.java:603-608's
+    /// exportSvgProfilesAction()): main/SvgExportRequests answers it. Emitted as
+    /// componentAnalysisRequested() is.
+    void svgExportRequested();
+    /// File > Print design info... was chosen (BasicFrame.java:643-649's printAction()):
+    /// main/PrintRequests answers it. Emitted as componentAnalysisRequested() is.
+    void printRequested();
 
     /// The window was closed (markClosed(): the WindowManager, once its design was saved or
     /// discarded, as it hides the window): a dialog of the window's design that is to close with

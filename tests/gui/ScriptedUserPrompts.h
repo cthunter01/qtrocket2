@@ -16,6 +16,7 @@
 #include <QStringList>
 #include <QtContainerFwd>
 
+#include "QtRocket/file/svg/SvgExportOptions.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/rocket/FlightConfigurationId.h"
@@ -29,6 +30,7 @@ namespace QtRocket
 class DecalImage;
 class MotorMount;
 class OpenRocketDocument;
+class Preferences;
 }  // namespace QtRocket
 
 namespace QtRocket::Gui
@@ -80,6 +82,11 @@ namespace QtRocket::Gui::Test
 /// too: CSV options to a save that asks none, or another number of ticks than the comment
 /// options the request's panel shows (SaveFileRequest::csvCommentOptions; the optimizer's Save
 /// path).
+///
+/// The question of Milestone 8 too: the SVG export's options and components (a choice, or nullopt
+/// for Cancel). An answer the dialog could not give fails the test: one without a component (its
+/// OK refuses none) and one with a component the request does not offer. Its request is kept as
+/// values (the components by their ids).
 class ScriptedUserPrompts final : public UserPrompts
 {
 public:
@@ -119,6 +126,7 @@ public:
         OVERWRITE_ALL,
         CAPTURE_DESTINATION,
         OK_CANCEL,
+        SVG_EXPORT_OPTIONS,
     };
 
     /// One question or message, as the code under test asked it.
@@ -172,6 +180,18 @@ public:
     struct ExportDecalsQuestion
     {
         QStringList decalNames;
+    };
+
+    /// A question of askSvgExportOptions(), as it was asked: the components offered and those
+    /// selected at first by their ids, in the request's order, and the options, by value (so that
+    /// nothing keeps a component); the document and the preferences only to compare.
+    struct SvgExportOptionsQuestion
+    {
+        std::vector<Uuid>         offered;
+        std::vector<Uuid>         initialSelection;
+        SvgExportOptions          options;
+        const OpenRocketDocument* document;
+        const Preferences*        preferences;
     };
 
     ScriptedUserPrompts() = default;
@@ -239,6 +259,10 @@ public:
     /// nullopt answers Escape.
     void answerCaptureDestination(std::optional<CaptureDestination> answer);
     void answerOkCancel(bool ok);
+    /// OK with the options and the components of @p answer, in its order (no component fails the
+    /// test, as the dialog's OK refuses none; and so does, when asked, a component the request
+    /// does not offer); nullopt answers Cancel.
+    void answerSvgExportOptions(std::optional<SvgExportChoice> answer);
 
     /// Every question and message so far, in order.
     [[nodiscard]] const std::vector<Prompt>& prompts() const noexcept { return m_prompts; }
@@ -312,6 +336,12 @@ public:
     [[nodiscard]] const std::vector<ExportDecalsQuestion>& exportDecalsQuestions() const noexcept
     {
         return m_exportDecalsQuestions;
+    }
+    /// The requests of the Milestone 8 question so far, in order.
+    [[nodiscard]] const std::vector<SvgExportOptionsQuestion>& svgExportOptionsQuestions()
+        const noexcept
+    {
+        return m_svgExportOptionsQuestions;
     }
     /// The answers of the script not asked for yet.
     [[nodiscard]] std::size_t unusedAnswers() const noexcept { return m_script.size(); }
@@ -403,8 +433,12 @@ public:
     /// Recorded as askYesNo(): the title, and the severity and the text as the texts; the
     /// cancelling answer is false (Cancel).
     [[nodiscard]] bool askOkCancel(QWidget* parent, const Question& question) override;
-    void               showMessage(QWidget* parent, const Message& message) override;
-    void               showWarnings(QWidget* parent, const WarningsMessage& message) override;
+    /// Recorded with the numbers of the components offered and of those selected at first as the
+    /// texts; the cancelling answer is nullopt.
+    [[nodiscard]] std::optional<SvgExportChoice> askSvgExportOptions(
+        QWidget* parent, const SvgExportOptionsRequest& request) override;
+    void showMessage(QWidget* parent, const Message& message) override;
+    void showWarnings(QWidget* parent, const WarningsMessage& message) override;
     /// Recorded with the lines, then the errors, then the warnings as the texts.
     void showErrorsAndWarnings(QWidget* parent, const ErrorsAndWarningsMessage& message) override;
     /// Recorded with the failure's kind (BUG, EXCEPTION, UNKNOWN, ERROR_CONDITION), its message
@@ -443,7 +477,8 @@ private:
         DeleteSimulationsAnswer, RunScript, std::optional<WindCsvImportSettings>,
         std::optional<QColor>, std::optional<ScaleChoice>, std::optional<CustomMaterialAnswer>,
         std::optional<EditDecalAnswer>, std::optional<TextureCreationSettings>,
-        std::optional<QStringList>, OverwriteChoice, std::optional<CaptureDestination>>;
+        std::optional<QStringList>, OverwriteChoice, std::optional<CaptureDestination>,
+        std::optional<SvgExportChoice>>;
 
     struct Scripted
     {
@@ -458,24 +493,25 @@ private:
     template <class T>
     [[nodiscard]] T next(Prompt prompt, T cancel);
 
-    std::deque<Scripted>                m_script;
-    std::vector<Prompt>                 m_prompts;
-    std::vector<OpenFileRequest>        m_openFileRequests;
-    std::vector<SaveFileRequest>        m_saveFileRequests;
-    std::vector<IgnitionRequest>        m_ignitionRequests;
-    std::vector<DeploymentRequest>      m_deploymentRequests;
-    std::vector<SeparationRequest>      m_separationRequests;
-    std::vector<MotorQuestion>          m_motorQuestions;
-    std::vector<PresetRequest>          m_presetRequests;
-    std::vector<DatabaseProblem>        m_databaseProblems;
-    std::vector<RunSimulationsQuestion> m_runSimulationsQuestions;
-    std::vector<WindCsvImportSettings>  m_windCsvImportRequests;
-    std::vector<ColorQuestion>          m_colorQuestions;
-    std::vector<ScaleRequest>           m_scaleRequests;
-    std::vector<CustomMaterialRequest>  m_customMaterialRequests;
-    std::vector<EditDecalRequest>       m_editDecalRequests;
-    std::vector<TextureCreationRequest> m_textureCreationRequests;
-    std::vector<ExportDecalsQuestion>   m_exportDecalsQuestions;
+    std::deque<Scripted>                  m_script;
+    std::vector<Prompt>                   m_prompts;
+    std::vector<OpenFileRequest>          m_openFileRequests;
+    std::vector<SaveFileRequest>          m_saveFileRequests;
+    std::vector<IgnitionRequest>          m_ignitionRequests;
+    std::vector<DeploymentRequest>        m_deploymentRequests;
+    std::vector<SeparationRequest>        m_separationRequests;
+    std::vector<MotorQuestion>            m_motorQuestions;
+    std::vector<PresetRequest>            m_presetRequests;
+    std::vector<DatabaseProblem>          m_databaseProblems;
+    std::vector<RunSimulationsQuestion>   m_runSimulationsQuestions;
+    std::vector<WindCsvImportSettings>    m_windCsvImportRequests;
+    std::vector<ColorQuestion>            m_colorQuestions;
+    std::vector<ScaleRequest>             m_scaleRequests;
+    std::vector<CustomMaterialRequest>    m_customMaterialRequests;
+    std::vector<EditDecalRequest>         m_editDecalRequests;
+    std::vector<TextureCreationRequest>   m_textureCreationRequests;
+    std::vector<ExportDecalsQuestion>     m_exportDecalsQuestions;
+    std::vector<SvgExportOptionsQuestion> m_svgExportOptionsQuestions;
 };
 
 }  // namespace QtRocket::Gui::Test

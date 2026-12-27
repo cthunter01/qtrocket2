@@ -91,6 +91,12 @@ MainWindow::MainWindow(OpenRocketDocument& document, const GuiServices& services
             [this] { Q_EMIT optimizationRequested(); });
     connect(m_menus->customExpressionsAction(), &QAction::triggered, this,
             [this] { Q_EMIT customExpressionsRequested(); });
+    // File's exports and Print design info, the same way.
+    connect(m_menus->exportRockSimAction(), &QAction::triggered, this,
+            [this] { Q_EMIT rockSimExportRequested(); });
+    connect(m_menus->exportSvgAction(), &QAction::triggered, this,
+            [this] { Q_EMIT svgExportRequested(); });
+    connect(m_menus->printAction(), &QAction::triggered, this, [this] { Q_EMIT printRequested(); });
 
     setWindowIcon(Icons::windowIcon());
     m_documentChanged = m_document->documentChanged().connect(

@@ -162,11 +162,18 @@ QString DocumentFileOperations::allFilesFilter()
 
 QStringList DocumentFileOperations::openFilters()
 {
-    // BasicFrame.openAction(parent, OPENROCKET_DESIGN_FILTER): JFileChooser lists its accept-all
-    // filter first, then the filters added (the filter of all designs, which comes with RockSim
-    // in Milestone 8, goes between the two), and the OpenRocket designs are chosen
-    // (openAction()).
-    return {allFilesFilter(), openRocketDesignFilter()};
+    // BasicFrame.openAction(parent, OPENROCKET_DESIGN_FILTER) (BasicFrame.java:1465-1500):
+    // JFileChooser lists its accept-all filter first, then the filters added, ALL_DESIGNS_FILTER
+    // and the action's own, which is chosen (openAction()).
+    return {allFilesFilter(), FileNames::allDesignsFilter(), openRocketDesignFilter()};
+}
+
+QStringList DocumentFileOperations::rockSimImportFilters()
+{
+    // BasicFrame.importRockSimAction(): openAction(parent, ROCKSIM_DESIGN_FILTER)
+    // (BasicFrame.java:1507-1510), the same chooser with the RockSim designs in the place of
+    // OpenRocket's.
+    return {allFilesFilter(), FileNames::allDesignsFilter(), FileNames::rockSimDesignFilter()};
 }
 
 bool DocumentFileOperations::hasSimulatedData(const OpenRocketDocument& document)
@@ -229,6 +236,11 @@ void DocumentFileOperations::connectMenus(MainMenus& menus, MainWindow* window)
     connect(menus.openAction(), &QAction::triggered, this,
             guarded([this, window] { openAction(window); }, QStringLiteral("Open")));
     menus.openAction()->setEnabled(true);
+    // BasicFrame.addFileCreateAndOpenMenuItems(): Import > RockSim, in the menus of no window too.
+    connect(
+        menus.importRockSimAction(), &QAction::triggered, this,
+        guarded([this, window] { importRockSimAction(window); }, QStringLiteral("Import RockSim")));
+    menus.importRockSimAction()->setEnabled(true);
     if (window == nullptr)
     {
         return;
@@ -249,11 +261,23 @@ void DocumentFileOperations::connectMenus(MainMenus& menus, MainWindow* window)
 
 void DocumentFileOperations::openAction(MainWindow* origin)
 {
+    askAndOpen(origin, openFilters(), openRocketDesignFilter());
+}
+
+void DocumentFileOperations::importRockSimAction(MainWindow* origin)
+{
+    askAndOpen(origin, rockSimImportFilters(), FileNames::rockSimDesignFilter());
+}
+
+void DocumentFileOperations::askAndOpen(MainWindow* origin, const QStringList& filters,
+                                        const QString& chosenFilter)
+{
+    // BasicFrame.openAction(parent, filter).
     const QPointer<MainWindow>   alive(origin);
     Preferences&                 preferences = m_services.preferences();
     UserPrompts::OpenFileRequest request;
-    request.nameFilters        = openFilters();
-    request.selectedNameFilter = openRocketDesignFilter();
+    request.nameFilters        = filters;
+    request.selectedNameFilter = chosenFilter;
     request.directory     = preferences.getDefaultDirectory().value_or(std::filesystem::path());
     request.multipleFiles = true;
     const std::optional<UserPrompts::OpenFileAnswer> answer =
@@ -467,29 +491,38 @@ bool DocumentFileOperations::saveAsOpenRocket(MainWindow&                  windo
         return false;
     }
     OpenRocketDocument& document = window.document();
-    StorageOptions&     options  = document.getDefaultStorageOptions();
     // Generate file preview image: the design view's image of the view FilePreviewViewType names
     // (the 2D figure, or the 3D view's frame with its overlay while that view shows), or none.
-    if (std::optional<std::vector<std::byte>> preview = previewImage(window); preview.has_value())
-    {
-        options.setPreviewImage(std::move(preview));
-    }
-    else
-    {
-        options.clearPreviewImage();
-    }
+    std::optional<std::vector<std::byte>> preview = previewImage(window);
+    // OpenRocket bug (to be numbered): Save as sets the file type to OPENROCKET before a save
+    // that can fail. BasicFrame.java:2234 sets the type OPENROCKET on the document's own options
+    // before the save: after a failed Save as of a design opened from a RockSim file (the type
+    // ROCKSIM) the type stayed OPENROCKET, and the next Save wrote "<name>.rkt.ork" beside the
+    // RockSim file without a file question (save() asks only for a design without a file or of
+    // the types ROCKSIM and RASAERO). The save takes a copy of the document's options instead,
+    // made once the storage options are settled, with the preview and the type OPENROCKET, the
+    // same copy at every retry; the document's own options get the type only after the save
+    // succeeded, and no preview (GeneralRocketSaver clears only the options it was given).
+    // The copy is made before the document's own preview is removed: GCC's -O3
+    // -Wmaybe-uninitialized (ci-gcc) takes the copy of an optional that was reset just before it
+    // for a read of the vector the reset destroyed.
+    StorageOptions& ownOptions = document.getDefaultStorageOptions();
+    StorageOptions  options    = ownOptions;
+    ownOptions.clearPreviewImage();
+    options.setPreviewImage(std::move(preview));
     options.setFileType(StorageOptions::FileType::OPENROCKET);
 
     UserPrompts&       prompts = m_services.prompts();
     GeneralRocketSaver saver(m_services.preferences());
     while (true)
     {
-        const Result<void> saved = [&saver, &file, &document] {
+        const Result<void> saved = [&saver, &file, &document, &options] {
             const WaitCursor wait;
-            return saver.save(file, document);
+            return saver.save(file, document, options);
         }();
         if (saved.has_value())
         {
+            ownOptions.setFileType(StorageOptions::FileType::OPENROCKET);
             document.setFile(file);
             document.setSaved(true);
             window.refreshTitle();

@@ -189,6 +189,12 @@ bool HookedUserPrompts::askOkCancel(QWidget* parent, const Question& question)
     return m_scripted.askOkCancel(parent, question);
 }
 
+std::optional<UserPrompts::SvgExportChoice> HookedUserPrompts::askSvgExportOptions(
+    QWidget* parent, const SvgExportOptionsRequest& request)
+{
+    return m_scripted.askSvgExportOptions(parent, request);
+}
+
 void HookedUserPrompts::showMessage(QWidget* parent, const Message& message)
 {
     runHook();

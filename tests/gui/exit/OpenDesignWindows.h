@@ -67,6 +67,14 @@ public:
     [[nodiscard]] MainWindow* openThroughFileOpen(const std::filesystem::path& file,
                                                   ScriptedUserPrompts&         prompts);
 
+    /// Opens @p file through File > Import > RockSim of a New design's window, as
+    /// openThroughFileOpen() opens one through File > Open (BasicFrame.importRockSimAction() is
+    /// its openAction() with the RockSim designs' filter chosen: the same file chooser, answered
+    /// the same way, and the same replacement of the New design); the exit suite of the RockSim
+    /// import, RockSimImportExitGolden (rocksim_import_exit_tests.cpp), opens its files so.
+    [[nodiscard]] MainWindow* openThroughFileImport(const std::filesystem::path& file,
+                                                    ScriptedUserPrompts&         prompts);
+
     [[nodiscard]] WindowManager& windows() const noexcept { return *m_windows; }
 
 private:

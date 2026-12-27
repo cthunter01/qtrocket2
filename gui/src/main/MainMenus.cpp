@@ -131,6 +131,31 @@ void MainMenus::addCreateAndOpenItems()
     //: main.menu.file.openExample.desc
     m_openExample->menuAction()->setStatusTip(tr("Open an example rocket design"));
     m_openExample->menuAction()->setEnabled(false);
+
+    addImportMenu();
+}
+
+void MainMenus::addImportMenu()
+{
+    // BasicFrame.java:1149-1176: the last of the items a window's menus and those of no window
+    // share. No mnemonics and no keys; its RASAero II item is left out (not planned).
+    //: main.menu.file.import
+    m_importMenu =
+        addSubmenu(*m_fileMenu, QStringLiteral("importMenu"), MenuText::escaped(tr("Import")));
+    m_importMenu->setIcon(Icons::icon(Icons::Id::FILE_IMPORT));
+    m_importMenu->menuAction()->setStatusTip(
+        //: main.menu.file.import.desc
+        tr("Import a rocket design file from another program"));
+
+    // The generic import icon (the user's decision for Milestone 8: no third-party logo), where
+    // BasicFrame shows RockSim's (Icons.ROCKSIM). Enabled by the file operations
+    // (DocumentFileOperations), as Open.
+    //: main.menu.file.import.RockSim
+    m_importRockSim = addAction(*m_importMenu, QStringLiteral("importRockSimAction"),
+                                MenuText::escaped(tr("RockSim (.rkt)")));
+    m_importRockSim->setIcon(Icons::icon(Icons::Id::FILE_IMPORT));
+    //: main.menu.file.import.RockSim.desc
+    m_importRockSim->setStatusTip(tr("Import design from RockSim file into QtRocket"));
 }
 
 void MainMenus::addSaveAndCloseItems()
@@ -151,27 +176,11 @@ void MainMenus::addSaveAndCloseItems()
     //: main.menu.file.saveAs.desc
     m_saveAs->setStatusTip(tr("Save the current rocket design to a new file"));
 
-    // BasicFrame: Export as > (Milestone 8), then a separator, then Save decal images...
+    // BasicFrame: Export as >, then a separator, then Save decal images..., Print design info...
+    // and the simulation table's export, then a separator.
+    addExportAsMenu();
     m_fileMenu->addSeparator();
-
-    // Java's item has no mnemonic and no key.
-    //: main.menu.file.exportDecal
-    m_exportDecal = addAction(*m_fileMenu, QStringLiteral("exportDecalAction"),
-                              MenuText::escaped(tr("Save decal images\u2026")));
-    m_exportDecal->setIcon(Icons::icon(Icons::Id::SAVE_DECAL));
-    //: main.menu.file.exportDecal.desc
-    m_exportDecal->setStatusTip(
-        tr("Save a decal from the current rocket design to a file for editing."));
-
-    // BasicFrame: createMenuItemFromAction(getExportSimulationTableAsCSVAction()), after Print
-    // design info... (Milestone 8), then a separator. Java's action has no mnemonic, key or
-    // description.
-    m_exportSimulationTable =
-        //: simpanel.pop.exportSimTableToCSV
-        addAction(*m_fileMenu, QStringLiteral("exportSimulationTableAction"),
-                  MenuText::escaped(tr("Export simulation table as CSV file")));
-    m_exportSimulationTable->setIcon(Icons::icon(Icons::Id::SIM_TABLE_EXPORT));
-
+    addDecalPrintAndTableItems();
     m_fileMenu->addSeparator();
 
     //: main.menu.file.properties
@@ -190,6 +199,70 @@ void MainMenus::addSaveAndCloseItems()
     //: main.menu.file.close.desc
     m_close->setStatusTip(tr("Close the current rocket design"));
     m_close->setEnabled(true);
+}
+
+void MainMenus::addExportAsMenu()
+{
+    // BasicFrame.java:554-611. No mnemonics and no keys; its RASAero II and Wavefront OBJ items
+    // are left out (not planned), so its separator stands between RockSim and SVG.
+    //: main.menu.file.exportAs
+    m_exportAsMenu = addSubmenu(*m_fileMenu, QStringLiteral("exportAsMenu"),
+                                MenuText::escaped(tr("Export as\u2026")));
+    m_exportAsMenu->setIcon(Icons::icon(Icons::Id::FILE_EXPORT));
+    //: main.menu.file.exportAs.desc
+    m_exportAsMenu->menuAction()->setStatusTip(tr("Export design as selected file format"));
+
+    // Each item is enabled by the request file that serves it (main/RockSimExportRequests and
+    // SvgExportRequests). The generic export icon (the user's decision for Milestone 8: no
+    // third-party logo), where BasicFrame shows RockSim's and SVG's (Icons.ROCKSIM,
+    // Icons.EXPORT_SVG).
+    //: main.menu.file.exportAs.RockSim
+    m_exportRockSim = addAction(*m_exportAsMenu, QStringLiteral("exportRockSimAction"),
+                                MenuText::escaped(tr("RockSim (.rkt)")));
+    m_exportRockSim->setIcon(Icons::icon(Icons::Id::FILE_EXPORT));
+    //: main.menu.file.exportAs.RockSim.desc
+    m_exportRockSim->setStatusTip(tr("Export design to RockSim file"));
+
+    m_exportAsMenu->addSeparator();
+
+    //: main.menu.file.exportAs.SVGProfiles
+    m_exportSvg = addAction(*m_exportAsMenu, QStringLiteral("exportSvgAction"),
+                            MenuText::escaped(tr("SVG (.svg)")));
+    m_exportSvg->setIcon(Icons::icon(Icons::Id::FILE_EXPORT));
+    //: main.menu.file.exportAs.SVGProfiles.desc
+    m_exportSvg->setStatusTip(tr("Export component profile(s) to a single SVG sheet."));
+}
+
+void MainMenus::addDecalPrintAndTableItems()
+{
+    // Java's item has no mnemonic and no key.
+    //: main.menu.file.exportDecal
+    m_exportDecal = addAction(*m_fileMenu, QStringLiteral("exportDecalAction"),
+                              MenuText::escaped(tr("Save decal images\u2026")));
+    m_exportDecal->setIcon(Icons::icon(Icons::Id::SAVE_DECAL));
+    //: main.menu.file.exportDecal.desc
+    m_exportDecal->setStatusTip(
+        tr("Save a decal from the current rocket design to a file for editing."));
+
+    // BasicFrame.java:639-650: the mnemonic P and Menu+P, here the platform's Print keys.
+    // Enabled by the request file that serves it (main/PrintRequests).
+    //: main.menu.file.print
+    m_print = addAction(*m_fileMenu, QStringLiteral("printAction"),
+                        MenuText::withMnemonic(tr("Print design info\u2026"), QChar(u'P')));
+    m_print->setIcon(Icons::icon(Icons::Id::FILE_PRINT));
+    m_print->setShortcuts(QKeySequence::Print);
+    m_print->setStatusTip(
+        //: main.menu.file.print.desc
+        tr("Print design specifications, including the parts list and fin templates, print or "
+           "save as PDF"));
+
+    // BasicFrame: createMenuItemFromAction(getExportSimulationTableAsCSVAction()). Java's action
+    // has no mnemonic, key or description.
+    m_exportSimulationTable =
+        //: simpanel.pop.exportSimTableToCSV
+        addAction(*m_fileMenu, QStringLiteral("exportSimulationTableAction"),
+                  MenuText::escaped(tr("Export simulation table as CSV file")));
+    m_exportSimulationTable->setIcon(Icons::icon(Icons::Id::SIM_TABLE_EXPORT));
 }
 
 void MainMenus::addQuitItem()

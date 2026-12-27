@@ -164,6 +164,24 @@ TEST_F(FileNamesTest, TheCsvQuestionsFiltersAreFileHelpersAndSwingsAcceptAllFilt
     EXPECT_EQ(FileNames::allFilesFilter(), QStringLiteral("All Files (*)"));
 }
 
+TEST_F(FileNamesTest, TheDesignFiltersSpellOutTheirPatternsWithoutRasAeros)
+{
+    // FileHelper.ALL_DESIGNS_FILTER (".ork", ".ork.gz", ".rkt", ".rkt.gz", ".CDX1", ".CDX1.gz")
+    // and ROCKSIM_DESIGN_FILTER (".rkt", ".rkt.gz") as Qt name filters: the texts of
+    // messages.properties before their brackets, then every pattern the filter takes, without
+    // RASAero's *.CDX1, which QtRocket does not read.
+    EXPECT_EQ(FileNames::allDesignsFilter(),
+              QStringLiteral("All rocket designs (*.ork *.ork.gz *.rkt *.rkt.gz)"));
+    EXPECT_EQ(FileNames::rockSimDesignFilter(), QStringLiteral("RockSim designs (*.rkt *.rkt.gz)"));
+}
+
+TEST_F(FileNamesTest, TheSvgAndPdfFiltersAreFileHelpers)
+{
+    // FileHelper.SVG_FILTER and PDF_FILTER, as Qt name filters.
+    EXPECT_EQ(FileNames::svgFilter(), QStringLiteral("SVG files (*.svg)"));
+    EXPECT_EQ(FileNames::pdfFilter(), QStringLiteral("PDF files (*.pdf)"));
+}
+
 TEST_F(FileNamesTest, TheImageFilterListsTheFormatsQtReads)
 {
     // Moved here with the function from CustomFinImporterTests (the fin import's image file).

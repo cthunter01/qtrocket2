@@ -46,7 +46,8 @@ class ComponentTreeModel;
 ///   in place of the selection (ComponentTree's key listener). Space toggles the current row.
 /// - The initial selection is the given ids that are offered, in their order.
 /// - The selection is read by id (selectedComponentIds()), in the order the rows were selected
-///   (Java's getSelectionPaths()).
+///   (Java's getSelectionPaths()), and set by id (setSelectedComponentIds(): the SVG options
+///   dialog's "Select All" and "Select None").
 /// - The tooltips are the design window's tree's (ComponentTreeRenderer's).
 ///
 /// The view keeps ids only: across a model reset (a change of the rocket's tree, an undo) it
@@ -105,6 +106,13 @@ public:
     /// The ids of the selected components, in the order they were selected (Java:
     /// getSelectionPaths()); empty when none is.
     [[nodiscard]] std::vector<Uuid> selectedComponentIds() const;
+
+    /// Selects the offered rows of @p ids, in their order, in place of the selection: an id that
+    /// is not offered, or not in the tree, is left out, and one given twice counts once; no id
+    /// leaves nothing selected (Java: getSelectionModel().setSelectionPaths() and
+    /// clearSelection(), SvgOptionsDialog's "Select All" and "Select None"; the Rocket's row is
+    /// selected too when it is offered and given, unlike selectAll()).
+    void setSelectedComponentIds(const std::vector<Uuid>& ids);
 
     /// Selects every visible row but the Rocket's, in tree order, in place of the selection
     /// (Ctrl+A; ComponentTree's key listener: setSelectionInterval(1, getRowCount())); a row not

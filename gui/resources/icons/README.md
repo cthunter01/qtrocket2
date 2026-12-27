@@ -8,14 +8,14 @@ paths are case-sensitive, and OpenRocket's `Icons.java` asks for `cd-override.sv
 
 | Directory | Files | From OpenRocket | Licence |
 | --- | --- | --- | --- |
-| `actions/` | 56 SVG icons of the menus, the tree, the figure, the configuration dialog, the flight configuration tab and the simulations (`util/Icons`) | `pix/icons/lucide/` | Lucide (ISC; the Feather-derived icons also MIT) or OpenRocket's own edits and drawings of them (GPL-3.0-or-later) |
+| `actions/` | 58 SVG icons of the menus, the tree, the figure, the configuration dialog, the flight configuration tab and the simulations (`util/Icons`) | `pix/icons/lucide/` | Lucide (ISC; the Feather-derived icons also MIT) or OpenRocket's own edits and drawings of them (GPL-3.0-or-later) |
 | `components/` | 71 PNG component icons, small and large, with the `_dark` variants (`util/ComponentIcons`) | `pix/componenticons/` | OpenRocket (GPL-3.0-or-later) |
 | `app/` | 4 PNG window icons, 16 to 256 pixels (GUIUtil's), and the About and License dialogs' 128-pixel logo | `pix/icon/icon-016.png`, `-048`, `-064`, `-128`, `-256` | OpenRocket (GPL-3.0-or-later) |
 | `status/` | 6 PNG icons, 16 pixels: the simulations' status icons and the plots' images of a warning (`util/SimulationIcons`) | `pix/icons/` | OpenRocket (GPL-3.0-or-later) |
 | `events/` | 13 PNG images of the flight events in the plots, 16 pixels (`util/SimulationIcons`) | `pix/eventicons/` | OpenRocket (GPL-3.0-or-later), except `event-simulation-end.png`: famfamfam Silk (CC BY 2.5) |
 | `spheres/` | 2 PNG LEDs of the expression builder, 16 pixels (`Icons::ledPixmap()`) | `pix/spheres/` | OpenRocket (GPL-3.0-or-later) |
 
-`actions/`: 19 of the 56 SVGs are plain exports of [Lucide](https://lucide.dev) (`class="lucide ..."`); the others
+`actions/`: 20 of the 58 SVGs are plain exports of [Lucide](https://lucide.dev) (`class="lucide ..."`); the others
 are OpenRocket's edits of Lucide icons (more colours, other strokes) or its own drawings in Lucide's style
 (`cd-override.svg`, `cg-override.svg`, `dispersion.svg`, `magnet-click.svg`, `rename.svg`, `save-as.svg`,
 `zoom-fit.svg`, ...).
@@ -37,10 +37,10 @@ as do the LEDs of `spheres/` (in OpenRocket's repository since its first trunk o
 
 Which icons are here: those the Milestone 2 GUI shows (the File and Edit menus, the tree's markers, the figure's
 ribbon, the configuration dialog's info button), Milestone 3's rename icon (the flight configuration tab's Rename
-button, `EDIT_RENAME`), Milestone 4's of the simulations, Milestone 5's of the Design tab and Milestone 7's, each as
-`Icons::Id` in `util/Icons.h` or through `util/SimulationIcons.h`, the About and License dialogs' logo
-(`Icons::applicationLogo()`) and the expression builder's LEDs (`Icons::ledPixmap()`). OpenRocket's other icons come
-with the milestones that use them.
+button, `EDIT_RENAME`), Milestone 4's of the simulations, Milestone 5's of the Design tab, Milestone 7's and
+Milestone 8's of the File menu, each as `Icons::Id` in `util/Icons.h` or through `util/SimulationIcons.h`, the About
+and License dialogs' logo (`Icons::applicationLogo()`) and the expression builder's LEDs (`Icons::ledPixmap()`).
+OpenRocket's other icons come with the milestones that use them.
 
 The files of Milestone 4:
 
@@ -97,3 +97,14 @@ The files of Milestone 7:
 | `actions/dispersion.svg` | `SIM_DISPERSION`, the Monte Carlo icon: its ellipses `rgb(0,108,182)` in `OR.icons.dispersion.ellipse` and its mean `rgb(255,1,1)` in `OR.icons.dispersion.mean` (OpenRocket's own drawing) | `pix/icons/lucide/dispersion.svg` |
 | `spheres/green-16x16.png` | the expression builder's valid field (`Icons::Led::GREEN`; ExpressionBuilderDialog's "OK") | `pix/spheres/green-16x16.png` |
 | `spheres/red-16x16.png` | the expression builder's invalid field (`Icons::Led::RED`; ExpressionBuilderDialog's "Bad") | `pix/spheres/red-16x16.png` |
+
+The files of Milestone 8:
+
+| File | Shown as | From OpenRocket |
+| --- | --- | --- |
+| `actions/export.svg` | `FILE_EXPORT`, its `#499c54` in `OR.icons.export`: File > Export as and its items | `pix/icons/lucide/export.svg` |
+| `actions/printer.svg` | `FILE_PRINT`, File > Print design info (Lucide's) | `pix/icons/lucide/printer.svg` |
+
+File > Import's and Export as's RockSim and SVG items show the generic `FILE_IMPORT` and `FILE_EXPORT` (the user's
+decision for Milestone 8): OpenRocket's `pix/icons/Rocksim_16.png` and `svg-logo.png` (`Icons.java`'s `ROCKSIM` and
+`EXPORT_SVG`), the logos of RockSim and of SVG, are not here.

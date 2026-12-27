@@ -117,6 +117,10 @@ class GuiServices;
 /// decal ticked says so through these prompts) and the capture's destination
 /// (CaptureDesignViewDialog).
 ///
+/// Milestone 8's: askSvgExportOptions() shows the SVG export's options and components
+/// (SvgOptionsDialog, whose colour buttons ask through these prompts and whose OK with no
+/// component selected says so through them).
+///
 /// Each dialog is made for its question (ModalDialog), and so is the menu of a file or a
 /// directory, so that it survives its parent being destroyed while it is open: the question then
 /// gives its cancelling answer (Cancel, No, no file), and a question of two dialogs (or of the
@@ -230,6 +234,10 @@ public:
     /// these prompts.
     [[nodiscard]] std::optional<std::vector<std::shared_ptr<DecalImage>>> askExportDecals(
         QWidget* parent, const ExportDecalsRequest& request) override;
+    /// SvgOptionsDialog::ask() (dialogs/SvgOptionsDialog), its colour choosers and its message
+    /// through these prompts.
+    [[nodiscard]] std::optional<SvgExportChoice> askSvgExportOptions(
+        QWidget* parent, const SvgExportOptionsRequest& request) override;
     [[nodiscard]] OverwriteChoice askOverwriteAll(QWidget*       parent,
                                                   const QString& fileName) override;
     /// CaptureDesignViewDialog::ask() (dialogs/CaptureDesignViewDialog).

@@ -278,6 +278,73 @@ TEST_F(SelectableComponentTreeViewTest, SelectAllSelectsEveryOfferedRowButTheRoc
               (Names{"Nose Cone", "Body Tube", "Trapezoidal Fin Set", "Booster tube"}));
 }
 
+TEST_F(SelectableComponentTreeViewTest, SetSelectedComponentIdsSelectsTheIdsInTheirOrder)
+{
+    // DefaultTreeSelectionModel.setSelectionPaths(), as SvgOptionsDialog.selectAllComponents()
+    // calls it (SvgOptionsDialog.java:235-238): the paths given, in their order, the Rocket's too
+    // (unlike Ctrl+A).
+    makeView({});
+    m_view->setSelectedComponentIds(ids({m_boosterTube, &rocket(), m_noseCone}));
+    EXPECT_EQ(selectedNames(), (Names{"Booster tube", "Rocket", "Nose Cone"}));
+    EXPECT_EQ(m_view->selectedComponentIds(), ids({m_boosterTube, &rocket(), m_noseCone}));
+    // An id given twice counts once, where it comes first.
+    m_view->setSelectedComponentIds(ids({m_fins, m_bodyTube, m_fins}));
+    EXPECT_EQ(selectedNames(), (Names{"Trapezoidal Fin Set", "Body Tube"}));
+}
+
+TEST_F(SelectableComponentTreeViewTest, SetSelectedComponentIdsLeavesOutWhatIsNotOffered)
+{
+    // ToggleTreeSelectionModel's disabled paths: the two stages are not offered. An id of no
+    // component of the tree selects nothing either.
+    makeView({});
+    m_view->setSelectedComponentIds(
+        {m_stage->getId(), m_fins->getId(), Uuid::random(), m_booster->getId(), rocket().getId()});
+    EXPECT_EQ(selectedNames(), (Names{"Trapezoidal Fin Set", "Rocket"}));
+    m_view->setSelectedComponentIds(ids({m_stage, m_booster}));
+    EXPECT_EQ(selectedNames(), Names{});
+}
+
+TEST_F(SelectableComponentTreeViewTest, SetSelectedComponentIdsReplacesTheSelection)
+{
+    // In place of the selection, also the rows clicked before; none of them clears it
+    // (clearSelection(), SvgOptionsDialog.java:243-245).
+    show();
+    EXPECT_EQ(selectedNames(), (Names{"Trapezoidal Fin Set", "Nose Cone"}));
+    click(*m_bodyTube);
+    EXPECT_EQ(selectedNames(), (Names{"Trapezoidal Fin Set", "Nose Cone", "Body Tube"}));
+    m_view->setSelectedComponentIds(ids({m_boosterTube, m_bodyTube}));
+    EXPECT_EQ(selectedNames(), (Names{"Booster tube", "Body Tube"}));
+    m_view->setSelectedComponentIds({});
+    EXPECT_EQ(selectedNames(), Names{});
+    EXPECT_TRUE(m_view->selectedComponentIds().empty());
+    // A click toggles a row of the new selection as any other.
+    m_view->setSelectedComponentIds(ids({m_noseCone, m_fins}));
+    click(*m_noseCone);
+    EXPECT_EQ(selectedNames(), Names{"Trapezoidal Fin Set"});
+}
+
+TEST_F(SelectableComponentTreeViewTest, SetSelectedComponentIdsWorksAfterAModelReset)
+{
+    // The view keeps ids only: after a change of the tree and an undo (each a reset of the model,
+    // the undo with every component replaced) the ids still name their rows, and the selection
+    // set then survives the next reset in its order.
+    show();
+    const std::vector<Uuid> chosen = ids({m_boosterTube, &rocket(), m_fins});
+    const Uuid              stage  = m_stage->getId();
+    m_document->addUndoPosition("Add Body Tube");
+    m_stage->addChild(std::make_unique<BodyTube>());
+    m_document->undo();
+    m_view->setSelectedComponentIds(chosen);
+    EXPECT_EQ(m_view->selectedComponentIds(), chosen);
+    EXPECT_EQ(selectedNames(), (Names{"Booster tube", "Rocket", "Trapezoidal Fin Set"}));
+    // The stage is still not offered.
+    m_view->setSelectedComponentIds({stage, chosen[2]});
+    EXPECT_EQ(selectedNames(), Names{"Trapezoidal Fin Set"});
+    m_view->setSelectedComponentIds(chosen);
+    m_document->redo();
+    EXPECT_EQ(m_view->selectedComponentIds(), chosen);
+}
+
 TEST_F(SelectableComponentTreeViewTest, DrawsTheComponentsNotOfferedDisabled)
 {
     // probe: TREE row Sustainer: enabled=false, italic, fg #808080 (TEXT_DISABLED), its icon an

@@ -24,6 +24,7 @@
 #include "QtRocket/document/DecalImage.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
+#include "QtRocket/file/svg/SvgExportOptions.h"
 #include "QtRocket/gui/util/CsvOptionValues.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/QtStrings.h"
@@ -34,6 +35,7 @@
 #include "QtRocket/motor/IgnitionEvent.h"
 #include "QtRocket/motor/ThrustCurveMotor.h"
 #include "QtRocket/preferences/InMemoryPreferences.h"
+#include "QtRocket/rocket/BodyTube.h"
 #include "QtRocket/rocket/ComponentKind.h"
 #include "QtRocket/rocket/DeploymentConfiguration.h"
 #include "QtRocket/rocket/FlightConfigurationId.h"
@@ -47,6 +49,8 @@
 #include "QtRocket/simulation/SimulationRun.h"
 #include "QtRocket/unit/Unit.h"
 #include "QtRocket/unit/UnitGroup.h"
+#include "QtRocket/util/Color.h"
+#include "QtRocket/util/Uuid.h"
 #include "SimulationRunTestSupport.h"
 #include "TestGuiServices.h"
 #include "document/TestAttachments.h"
@@ -957,6 +961,100 @@ TEST_F(ScriptedUserPromptsTest, AnAnswerTheRequestsDialogCannotGiveFailsTheTestA
         decals = prompts.askExportDecals(nullptr, {.decals = {decalNamed("a.png")}}),
         "name a decal the dialog does not list: missing.png");
     EXPECT_FALSE(decals.has_value());
+}
+
+/// A design (a new rocket whose stage holds a body tube) and a question about its SVG export
+/// that offers the rocket and the body tube, with the body tube selected.
+struct SvgExportQuestion
+{
+    std::unique_ptr<OpenRocketDocument> document = OpenRocketDocumentFactory::createNewRocket();
+    InMemoryPreferences                 preferences;
+    Uuid                                rocket = document->getRocket().getId();
+    Uuid                                stage  = document->getRocket().getChild(0).getId();
+    Uuid tube = document->getRocket().getChild(0).addChild(std::make_unique<BodyTube>()).getId();
+    SvgExportOptions options{Color{0, 0, 0}, 0.1, false, Color{128, 128, 128}, 2.0, true,
+                             Color{0, 0, 0}, 0.01};
+
+    [[nodiscard]] UserPrompts::SvgExportOptionsRequest request() const
+    {
+        return {.document         = document.get(),
+                .preferences      = &preferences,
+                .offered          = {rocket, tube},
+                .initialSelection = {tube},
+                .options          = options};
+    }
+};
+
+TEST_F(ScriptedUserPromptsTest, AnswersTheSvgExportOptionsAndKeepsTheRequestByValue)
+{
+    const SvgExportQuestion                    question;
+    const UserPrompts::SvgExportOptionsRequest request = question.request();
+    // The components in the scripted order, which is the order of the dialog's selection.
+    const UserPrompts::SvgExportChoice choice{
+        .options      = question.options.withStrokeWidth(0.25).withDrawCrosshair(true),
+        .componentIds = {question.tube, question.rocket}};
+    ScriptedUserPrompts prompts;
+    prompts.answerSvgExportOptions(choice);
+    prompts.answerSvgExportOptions(std::nullopt);
+    EXPECT_EQ(prompts.askSvgExportOptions(nullptr, request), std::optional(choice));
+    EXPECT_EQ(prompts.askSvgExportOptions(nullptr, request), std::nullopt);
+
+    ASSERT_EQ(prompts.svgExportOptionsQuestions().size(), 2U);
+    const ScriptedUserPrompts::SvgExportOptionsQuestion& asked =
+        prompts.svgExportOptionsQuestions().front();
+    EXPECT_EQ(asked.offered, (std::vector<Uuid>{question.rocket, question.tube}));
+    EXPECT_EQ(asked.initialSelection, std::vector<Uuid>{question.tube});
+    EXPECT_TRUE(asked.options == question.options);
+    EXPECT_EQ(asked.document, question.document.get());
+    EXPECT_EQ(asked.preferences, &question.preferences);
+    ASSERT_EQ(prompts.prompts().size(), 2U);
+    EXPECT_EQ(prompts.prompts().front().kind, Kind::SVG_EXPORT_OPTIONS);
+    EXPECT_EQ(ScriptedUserPrompts::kindName(Kind::SVG_EXPORT_OPTIONS), "SVG_EXPORT_OPTIONS");
+    // The numbers of the components offered and of those selected at first.
+    EXPECT_EQ(prompts.prompts().front().texts,
+              (QStringList{QStringLiteral("2"), QStringLiteral("1")}));
+}
+
+TEST_F(ScriptedUserPromptsTest, TheSvgExportOptionsCancelWithoutAScript)
+{
+    const SvgExportQuestion                     question;
+    ScriptedUserPrompts                         prompts;
+    std::optional<UserPrompts::SvgExportChoice> choice =
+        UserPrompts::SvgExportChoice{.options = question.options, .componentIds = {question.tube}};
+    EXPECT_NONFATAL_FAILURE(choice = prompts.askSvgExportOptions(nullptr, question.request()),
+                            "unexpected SVG_EXPORT_OPTIONS question");
+    EXPECT_FALSE(choice.has_value());
+    // The question is recorded all the same.
+    EXPECT_EQ(prompts.svgExportOptionsQuestions().size(), 1U);
+}
+
+TEST_F(ScriptedUserPromptsTest, AnSvgExportWithoutAComponentFailsTheTest)
+{
+    // The dialog's OK refuses an empty selection (SvgOptionsDialog.java:118-131): it cannot
+    // answer without a component.
+    const SvgExportQuestion question;
+    ScriptedUserPrompts     prompts;
+    EXPECT_NONFATAL_FAILURE(prompts.answerSvgExportOptions(UserPrompts::SvgExportChoice{
+                                .options = question.options, .componentIds = {}}),
+                            "a scripted SVG export without a component");
+    // The script's answer is still asked for, and cancels.
+    EXPECT_FALSE(prompts.askSvgExportOptions(nullptr, question.request()).has_value());
+}
+
+TEST_F(ScriptedUserPromptsTest, AnSvgExportOfAComponentTheRequestDoesNotOfferFailsTheTest)
+{
+    // The dialog's tree selects only the rows the request offers: here the rocket and the body
+    // tube, not the stage.
+    const SvgExportQuestion question;
+    ScriptedUserPrompts     prompts;
+    prompts.answerSvgExportOptions(UserPrompts::SvgExportChoice{
+        .options = question.options, .componentIds = {question.tube, question.stage}});
+    std::optional<UserPrompts::SvgExportChoice> choice =
+        UserPrompts::SvgExportChoice{.options = question.options, .componentIds = {question.tube}};
+    EXPECT_NONFATAL_FAILURE(
+        choice = prompts.askSvgExportOptions(nullptr, question.request()),
+        "names a component the dialog does not offer: " + question.stage.toString());
+    EXPECT_FALSE(choice.has_value());
 }
 
 TEST_F(ScriptedUserPromptsTest, AnUnscriptedQuestionFailsTheTestAndCancels)

@@ -35,6 +35,7 @@
 #include "QtRocket/rocket/preset/ComponentPresetType.h"
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/util/BugError.h"
+#include "QtRocket/util/Uuid.h"
 
 namespace QtRocket::Gui::Test
 {
@@ -440,6 +441,8 @@ std::string_view ScriptedUserPrompts::kindName(Kind kind)
             return "CAPTURE_DESTINATION";
         case Kind::OK_CANCEL:
             return "OK_CANCEL";
+        case Kind::SVG_EXPORT_OPTIONS:
+            return "SVG_EXPORT_OPTIONS";
     }
     QTROCKET_UNREACHABLE();
 }
@@ -684,6 +687,16 @@ void ScriptedUserPrompts::answerCaptureDestination(std::optional<CaptureDestinat
 void ScriptedUserPrompts::answerOkCancel(bool ok)
 {
     script(Kind::OK_CANCEL, Answer(std::in_place_type<bool>, ok));
+}
+
+void ScriptedUserPrompts::answerSvgExportOptions(std::optional<SvgExportChoice> answer)
+{
+    if (answer.has_value() && answer->componentIds.empty())
+    {
+        ADD_FAILURE() << "a scripted SVG export without a component (the dialog's OK refuses none)";
+    }
+    script(Kind::SVG_EXPORT_OPTIONS,
+           Answer(std::in_place_type<std::optional<SvgExportChoice>>, std::move(answer)));
 }
 
 UserPrompts::InsertPositionAnswer ScriptedUserPrompts::askInsertPosition(
@@ -1038,6 +1051,37 @@ bool ScriptedUserPrompts::askOkCancel(QWidget* /*parent*/, const Question& quest
     return next(makePrompt(Kind::OK_CANCEL, question.title,
                            {severityName(question.severity), question.text}),
                 false);
+}
+
+std::optional<UserPrompts::SvgExportChoice> ScriptedUserPrompts::askSvgExportOptions(
+    QWidget* /*parent*/, const SvgExportOptionsRequest& request)
+{
+    m_svgExportOptionsQuestions.push_back({.offered          = request.offered,
+                                           .initialSelection = request.initialSelection,
+                                           .options          = request.options,
+                                           .document         = request.document,
+                                           .preferences      = request.preferences});
+    std::optional<SvgExportChoice> answer =
+        next(makePrompt(Kind::SVG_EXPORT_OPTIONS, {},
+                        {QString::number(request.offered.size()),
+                         QString::number(request.initialSelection.size())}),
+             std::optional<SvgExportChoice>());
+    if (!answer.has_value() || answer->componentIds.empty())
+    {
+        // Cancel, or the answer without a component that failed the test when it was scripted.
+        return std::nullopt;
+    }
+    for (const Uuid& id : answer->componentIds)
+    {
+        if (std::ranges::find(request.offered, id) == request.offered.end())
+        {
+            ADD_FAILURE() << "the scripted SVG export names a component the dialog does not "
+                             "offer: "
+                          << id.toString();
+            return std::nullopt;
+        }
+    }
+    return answer;
 }
 
 void ScriptedUserPrompts::showMessage(QWidget* /*parent*/, const Message& message)

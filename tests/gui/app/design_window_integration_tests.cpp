@@ -3,7 +3,10 @@
 // asking for the rocket's configuration dialog, Save as with the "Save Design Info" dialog (the
 // application's own, answered by NextModalDialog; the user's decisions R3-1 and R3-3), the edits
 // of the configuration dialog committed before a save, and components dragged or pasted from one
-// window into another with their decal images.
+// window into another with their decal images; and Milestone 8's RockSim import in the running
+// application: a .rkt of the command line, the recent files it and its Save as lead, its Open
+// recent item in the next session and the reopening of the last design at the start (the import
+// in a window, way by way: main/rocksim_import_tests.cpp).
 
 #include <filesystem>
 #include <memory>
@@ -27,6 +30,7 @@
 #include <QPushButton>
 #include <QRect>
 #include <QString>
+#include <QStringList>
 #include <QTest>
 #include <QWidget>
 #include <Qt>
@@ -37,6 +41,7 @@
 #include "GuiTestSupport.h"
 #include "NextModalDialog.h"
 #include "QtRocket/document/OpenRocketDocument.h"
+#include "QtRocket/document/StorageOptions.h"
 #include "QtRocket/file/GeneralRocketLoader.h"
 #include "QtRocket/file/LoadedDocument.h"
 #include "QtRocket/gui/app/Application.h"
@@ -52,6 +57,7 @@
 #include "QtRocket/gui/main/MainMenus.h"
 #include "QtRocket/gui/main/MainWindow.h"
 #include "QtRocket/gui/main/OpenRocketClipboard.h"
+#include "QtRocket/gui/main/RecentFiles.h"
 #include "QtRocket/gui/main/WidgetUserPrompts.h"
 #include "QtRocket/gui/main/WindowManager.h"
 #include "QtRocket/gui/settings/GuiPreferenceKeys.h"
@@ -69,6 +75,7 @@
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Error.h"
 #include "ScriptedUserPrompts.h"
+#include "TestPaths.h"
 #include "TestTempDir.h"
 #include "file/DesignFileEnvironment.h"
 #include "main/FileMenusTestSupport.h"
@@ -206,29 +213,21 @@ protected:
     {
         GuiTest::SetUp();
         ComponentConfigDialog::forgetPreviousDialogs();
-        auto prompts     = std::make_unique<DesignInformationPrompts>(m_scripted);
-        auto preferences = std::make_unique<SettingsPreferences>(
-            QtStrings::fromPath(m_directory.resolve("QtRocket.ini")));
-        // No window runs a simulation on its own (GuiTestSupport.h).
-        preferences->putBoolean(GuiPreferenceKeys::kBackgroundFlight, false);
-        auto context = std::make_unique<ApplicationContext>(
-            std::move(preferences), DataPaths::forApplication(), std::move(prompts));
-        ApplicationSession::Options options;
-        options.lastWindowBehaviour    = Behaviour::EXIT;
-        Application* const application = Application::current();
-        QTROCKET_ASSERT(application != nullptr);
-        m_session = std::make_unique<ApplicationSession>(*application, std::move(context), options);
+        start({});
     }
 
     void TearDown() override
     {
-        // The windows, the documents and the services go first; the application's component
-        // clipboard is left empty.
-        m_session = nullptr;
-        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
-        OpenRocketClipboard::instance().clear();
-        ComponentConfigDialog::forgetPreviousDialogs();
+        stop();
         GuiTest::TearDown();
+    }
+
+    /// Ends the running application and starts it again over the same preferences file, with the
+    /// design files @p files as its command line: the user's next session.
+    void restart(const std::vector<std::filesystem::path>& files = {})
+    {
+        stop();
+        start(files);
     }
 
     [[nodiscard]] ApplicationSession&             session() const { return *m_session; }
@@ -291,7 +290,41 @@ protected:
         QTest::keyClicks(&field, name);
     }
 
+    /// A copy of OpenRocket's RockSim test file @p name (tests/data/rkt) in the test's directory.
+    [[nodiscard]] std::filesystem::path copyRockSimDesign(const std::string& name) const
+    {
+        return m_directory.copy(QtRocket::Test::testDataDir() / "rkt" / name, name);
+    }
+
 private:
+    /// Starts the application as main() starts it, with @p files as the command line's.
+    void start(const std::vector<std::filesystem::path>& files)
+    {
+        auto prompts     = std::make_unique<DesignInformationPrompts>(m_scripted);
+        auto preferences = std::make_unique<SettingsPreferences>(
+            QtStrings::fromPath(m_directory.resolve("QtRocket.ini")));
+        // No window runs a simulation on its own (GuiTestSupport.h).
+        preferences->putBoolean(GuiPreferenceKeys::kBackgroundFlight, false);
+        auto context = std::make_unique<ApplicationContext>(
+            std::move(preferences), DataPaths::forApplication(), std::move(prompts));
+        ApplicationSession::Options options;
+        options.files                  = files;
+        options.lastWindowBehaviour    = Behaviour::EXIT;
+        Application* const application = Application::current();
+        QTROCKET_ASSERT(application != nullptr);
+        m_session = std::make_unique<ApplicationSession>(*application, std::move(context), options);
+    }
+
+    /// Ends the application: the windows, the documents and the services go, and the
+    /// application's component clipboard and the configuration dialog's state are left empty.
+    void stop()
+    {
+        m_session = nullptr;
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        OpenRocketClipboard::instance().clear();
+        ComponentConfigDialog::forgetPreviousDialogs();
+    }
+
     QtRocket::Test::TempDir             m_directory;
     Gui::Test::ScriptedUserPrompts      m_scripted;
     std::unique_ptr<ApplicationSession> m_session;
@@ -554,6 +587,142 @@ TEST_F(DesignWindowIntegrationTest, AComponentPastedIntoAnotherWindowBringsItsDe
     EXPECT_EQ(Gui::Test::decalListOf(target.document()),
               std::vector<std::string>{"decals/stripe.png"});
     EXPECT_TRUE(prompts().prompts().empty());
+}
+
+// ======================================================================== the RockSim import
+
+/// Whether @p window's design is the RockSim design of @p file as the one open() of the
+/// application leaves an import (OpenFileWorker.java:76-77, RockSimLoader.java:63-64): with that
+/// file, saved, of the type ROCKSIM, without an undo history.
+void expectTheImportOf(const MainWindow& window, const std::filesystem::path& file)
+{
+    const OpenRocketDocument& document = window.document();
+    EXPECT_EQ(document.getFile(), std::optional(file));
+    EXPECT_TRUE(document.isSaved());
+    EXPECT_FALSE(document.isUndoAvailable());
+    EXPECT_EQ(document.getDefaultStorageOptions().getFileType(), StorageOptions::FileType::ROCKSIM);
+    EXPECT_EQ(document.getRocket().getName(), "Airplane Look-A-Like Design");
+    EXPECT_EQ(window.windowTitle(), QStringLiteral("[*]Airplane Look-A-Like Design (") +
+                                        QtStrings::fromPath(file.filename()) + QStringLiteral(")"));
+}
+
+TEST_F(DesignWindowIntegrationTest, ARockSimDesignOfTheCommandLineIsImportedAndLeadsTheRecentFiles)
+{
+    // SwingStartup.handleCommandLine(): BasicFrame.open(file, null) for each file, the one open()
+    // of File > Open and Import > RockSim, which puts the file on top of the recent files
+    // (BasicFrame.java:1586-1593); no New design opens when a file did.
+    preferences().setShowSaveRocketInfo(false);
+    answerSaveAs("earlier.ork");
+    firstWindow().menus().saveAsAction()->trigger();
+    const QString earlier = QtStrings::fromPath(directory().resolve("earlier.ork"));
+    ASSERT_EQ(session().recentFiles().files(), QStringList{earlier});
+    const std::filesystem::path rkt = copyRockSimDesign("TubeFins1.rkt");
+
+    restart({rkt});
+    ASSERT_EQ(session().windows().windowCount(), 1U);
+    const MainWindow& window = firstWindow();
+    expectTheImportOf(window, rkt);
+    EXPECT_FALSE(session().windows().isReplaceable(window));
+    const QStringList recent{QtStrings::fromPath(rkt), earlier};
+    EXPECT_EQ(session().recentFiles().files(), recent);
+    EXPECT_EQ(Gui::Test::menuTexts(*window.menus().openRecentMenu()), recent);
+    // The file question of the Save as, and nothing of the import.
+    EXPECT_EQ(prompts().prompts().size(), 1U);
+}
+
+TEST_F(DesignWindowIntegrationTest, OpenRecentImportsTheRockSimDesignAgainInTheNextSession)
+{
+    // MRUDesignFileAction: BasicFrame.open(new File(file), parent), the same open(): the item of
+    // a RockSim design imports it again, in place of the New design the session started with.
+    const std::filesystem::path rkt = copyRockSimDesign("TubeFins1.rkt");
+    restart({rkt});
+    const QString recent = QtStrings::fromPath(rkt);
+    ASSERT_EQ(session().recentFiles().files(), QStringList{recent});
+
+    restart();
+    ASSERT_EQ(session().windows().windowCount(), 1U);
+    ASSERT_TRUE(session().windows().isReplaceable(firstWindow()));
+    EXPECT_EQ(session().recentFiles().files(), QStringList{recent});
+    QAction* const item = Gui::Test::menuItem(*firstWindow().menus().openRecentMenu(), recent);
+    ASSERT_NE(item, nullptr);
+    item->trigger();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+
+    ASSERT_EQ(session().windows().windowCount(), 1U);
+    expectTheImportOf(firstWindow(), rkt);
+    EXPECT_EQ(session().recentFiles().files(), QStringList{recent});
+    EXPECT_TRUE(prompts().prompts().empty());
+}
+
+TEST_F(DesignWindowIntegrationTest, TheStartReopensALastDesignThatIsARockSimDesign)
+{
+    // BasicFrame.reopen() with "Open last design file on startup": open(lastFile, null), the
+    // same open() again; the last design is the import of the session before.
+    const std::filesystem::path rkt = copyRockSimDesign("TubeFins1.rkt");
+    preferences().setAutoOpenLastDesignOnStartup(true);
+    ASSERT_TRUE(session().openFiles({rkt}, &firstWindow()));
+
+    restart();
+    ASSERT_EQ(session().windows().windowCount(), 1U);
+    expectTheImportOf(firstWindow(), rkt);
+    EXPECT_EQ(session().recentFiles().files(), QStringList{QtStrings::fromPath(rkt)});
+    EXPECT_TRUE(prompts().prompts().empty());
+}
+
+TEST_F(DesignWindowIntegrationTest, SaveOfAnImportedRockSimDesignPutsItsOrkOnTopOfTheRecentFiles)
+{
+    // BasicFrame.saveAction() of a RockSim design is saveAsAction() (BasicFrame.java:1703-1706):
+    // the application's own "Save Design Info" dialog with the import's name, the file, and
+    // after the save MRUDesignFile.addFile() of the .ork (2179-2180); the design is an OpenRocket
+    // design then, which the next Save writes without a question.
+    const std::filesystem::path rkt = copyRockSimDesign("TubeFins1.rkt");
+    restart({rkt});
+    const MainWindow& window = firstWindow();
+    expectTheImportOf(window, rkt);
+    ASSERT_TRUE(preferences().isShowSaveRocketInfo());
+
+    QString designName;
+    bool    rocketSelected = false;
+    {
+        const Gui::Test::NextModalDialog answer{
+            DesignInformationAnswer{.button         = DesignInformationAnswer::Button::OK,
+                                    .dontShowAgain  = false,
+                                    .designName     = &designName,
+                                    .rocketSelected = &rocketSelected,
+                                    .selection      = &panelOf(window).selection()}};
+        answerSaveAs("imported.ork");
+        window.menus().saveAction()->trigger();
+        EXPECT_TRUE(answer.acted());
+    }
+    EXPECT_EQ(designName, QStringLiteral("Airplane Look-A-Like Design"));
+    EXPECT_TRUE(rocketSelected);
+    ASSERT_EQ(prompts().prompts().size(), 1U);
+    EXPECT_EQ(prompts().prompts().front().kind, PromptKind::SAVE_FILE);
+
+    const std::filesystem::path ork = directory().resolve("imported.ork");
+    EXPECT_EQ(window.document().getFile(), std::optional(ork));
+    EXPECT_EQ(window.document().getDefaultStorageOptions().getFileType(),
+              StorageOptions::FileType::OPENROCKET);
+    EXPECT_TRUE(window.document().isSaved());
+    EXPECT_EQ(window.windowTitle(),
+              QStringLiteral("[*]Airplane Look-A-Like Design (imported.ork)"));
+    const QStringList recent{QtStrings::fromPath(ork), QtStrings::fromPath(rkt)};
+    EXPECT_EQ(session().recentFiles().files(), recent);
+    EXPECT_EQ(Gui::Test::menuTexts(*window.menus().openRecentMenu()), recent);
+    const std::unique_ptr<OpenRocketDocument> saved = reload("imported.ork");
+    ASSERT_NE(saved, nullptr);
+    EXPECT_EQ(saved->getRocket().getName(), "Airplane Look-A-Like Design");
+    EXPECT_EQ(saved->getRocket().getDesigner(), "Ann");
+
+    // The next Save: no dialog, no question, and the recent files as they were.
+    window.document().getRocket().setName("Renamed");
+    window.menus().saveAction()->trigger();
+    EXPECT_EQ(prompts().prompts().size(), 1U);
+    EXPECT_TRUE(window.document().isSaved());
+    const std::unique_ptr<OpenRocketDocument> again = reload("imported.ork");
+    ASSERT_NE(again, nullptr);
+    EXPECT_EQ(again->getRocket().getName(), "Renamed");
+    EXPECT_EQ(session().recentFiles().files(), recent);
 }
 
 }  // namespace

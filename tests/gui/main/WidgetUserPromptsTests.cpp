@@ -57,6 +57,8 @@
 #include "QtRocket/document/DecalImage.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
+#include "QtRocket/file/svg/SvgExportOptions.h"
+#include "QtRocket/file/svg/SvgRocketPartsExporter.h"
 #include "QtRocket/gui/binding/DoubleBinding.h"
 #include "QtRocket/gui/configdialog/RocketConfig.h"
 #include "QtRocket/gui/dialogs/CaptureDesignViewDialog.h"
@@ -76,11 +78,13 @@
 #include "QtRocket/gui/dialogs/ScaleDialog.h"
 #include "QtRocket/gui/dialogs/SeparationSelectionDialog.h"
 #include "QtRocket/gui/dialogs/StorageOptionsDialog.h"
+#include "QtRocket/gui/dialogs/SvgOptionsDialog.h"
 #include "QtRocket/gui/dialogs/TextureCreationDialog.h"
 #include "QtRocket/gui/dialogs/WarningDialog.h"
 #include "QtRocket/gui/dialogs/simulation/CsvOptionsDialog.h"
 #include "QtRocket/gui/settings/CsvOptionPreferences.h"
 #include "QtRocket/gui/util/CsvOptionValues.h"
+#include "QtRocket/gui/util/FileNames.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/gui/util/QtStrings.h"
@@ -91,9 +95,13 @@
 #include "QtRocket/material/Material.h"
 #include "QtRocket/material/MaterialGroup.h"
 #include "QtRocket/motor/IgnitionEvent.h"
+#include "QtRocket/preferences/InMemoryPreferences.h"
+#include "QtRocket/rocket/BodyTube.h"
 #include "QtRocket/rocket/DeploymentConfiguration.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/StageSeparationConfiguration.h"
+#include "QtRocket/util/Color.h"
+#include "QtRocket/util/Uuid.h"
 #include "ScriptedUserPrompts.h"
 #include "TestTempDir.h"
 #include "configdialog/ConfigDialogTestSupport.h"
@@ -986,6 +994,178 @@ TEST_F(WidgetUserPromptsTest, TheDecalsToExportAreNoneWhenTheParentGoes)
     EXPECT_EQ(parent, nullptr);
 }
 
+/// A design (a new rocket whose stage holds a body tube) and the question of its SVG export:
+/// everything the export offers (the rocket, the stage and the body tube), the body tube
+/// selected.
+struct SvgExportDesign
+{
+    std::unique_ptr<OpenRocketDocument> document = OpenRocketDocumentFactory::createNewRocket();
+    InMemoryPreferences                 preferences;
+    Uuid tube = document->getRocket().getChild(0).addChild(std::make_unique<BodyTube>()).getId();
+    SvgExportOptions options{Color{0, 0, 0}, 0.1, false, Color{128, 128, 128}, 2.0, true,
+                             Color{0, 0, 0}, 0.01};
+
+    [[nodiscard]] std::vector<Uuid> offered() const
+    {
+        return SvgRocketPartsExporter::collectExportableComponents(document->getRocket());
+    }
+
+    [[nodiscard]] UserPrompts::SvgExportOptionsRequest request() const
+    {
+        return {.document         = document.get(),
+                .preferences      = &preferences,
+                .offered          = offered(),
+                .initialSelection = {tube},
+                .options          = options};
+    }
+};
+
+/// The SVG export's answer @p choice; without one, a failure and an answer without a component.
+[[nodiscard]] UserPrompts::SvgExportChoice svgExportAnswer(
+    const std::optional<UserPrompts::SvgExportChoice>& choice, const SvgExportDesign& design)
+{
+    if (!choice.has_value())
+    {
+        ADD_FAILURE() << "the SVG export's question gave no answer";
+        return {.options = design.options, .componentIds = {}};
+    }
+    return *choice;
+}
+
+/// What the SVG export's question looked like, and the message it showed.
+struct SvgExportSeen
+{
+    QString        title;
+    const QWidget* dialog = nullptr;
+    const QWidget* parent = nullptr;
+    QString        messageTitle;
+    QStringList    messageLines;
+    /// Whether the message was shown over the question's dialog.
+    bool messageOverTheDialog = false;
+};
+
+/// Records the message of the SVG export's question and closes it.
+struct CloseSvgExportMessage
+{
+    SvgExportSeen* seen;
+
+    void operator()(QWidget& widget) const
+    {
+        auto* const dialog = qobject_cast<DetailDialog*>(&widget);
+        ASSERT_NE(dialog, nullptr);
+        seen->messageTitle         = dialog->windowTitle();
+        seen->messageLines         = dialog->messageLines();
+        seen->messageOverTheDialog = dialog->parentWidget() == seen->dialog;
+        dialog->buttonBox()->button(QDialogButtonBox::Ok)->click();
+    }
+};
+
+/// Answers the SVG export's question (SvgOptionsDialog), recording what it showed in @p seen:
+/// "Select None" and OK first when @p emptyFirst (the message that follows is recorded and
+/// closed), then "Select All" when @p selectAll, then OK (@p ok), Cancel, or Escape (@p escape).
+struct AnswerSvgExport
+{
+    bool           emptyFirst = false;
+    bool           selectAll  = false;
+    bool           ok         = true;
+    bool           escape     = false;
+    SvgExportSeen* seen       = nullptr;
+
+    void operator()(QWidget& widget) const
+    {
+        auto* const dialog = qobject_cast<SvgOptionsDialog*>(&widget);
+        ASSERT_NE(dialog, nullptr);
+        ASSERT_NE(seen, nullptr);
+        seen->title  = dialog->windowTitle();
+        seen->dialog = dialog;
+        seen->parent = dialog->parentWidget();
+        if (emptyFirst)
+        {
+            dialog->selectNoneButton().click();
+            const Gui::Test::NextModalDialog close(CloseSvgExportMessage{.seen = seen});
+            dialog->okButton().click();
+        }
+        if (selectAll)
+        {
+            dialog->selectAllButton().click();
+        }
+        if (escape)
+        {
+            QTest::keyClick(dialog, Qt::Key_Escape);
+            return;
+        }
+        (ok ? dialog->okButton() : dialog->cancelButton()).click();
+    }
+};
+
+TEST_F(WidgetUserPromptsTest, AsksTheSvgExportsOptionsAndComponents)
+{
+    // BasicFrame.exportSvgProfilesAction(): new SvgOptionsDialog(frame, document, components)
+    // over the window; OK gives the fields' values and the components selected, Cancel and Escape
+    // nothing.
+    WidgetUserPrompts                          prompts;
+    const SvgExportDesign                      design;
+    const UserPrompts::SvgExportOptionsRequest request = design.request();
+    QWidget                                    parent;
+    SvgExportSeen                              seen;
+    {
+        const Gui::Test::NextModalDialog   answer(AnswerSvgExport{.seen = &seen});
+        const UserPrompts::SvgExportChoice choice =
+            svgExportAnswer(prompts.askSvgExportOptions(&parent, request), design);
+        EXPECT_TRUE(choice.options == design.options);
+        EXPECT_EQ(choice.componentIds, std::vector<Uuid>{design.tube});
+    }
+    EXPECT_EQ(seen.title, QStringLiteral("SVG Export Options"));
+    EXPECT_EQ(seen.parent, &parent);
+    {
+        const Gui::Test::NextModalDialog answer(AnswerSvgExport{.selectAll = true, .seen = &seen});
+        const UserPrompts::SvgExportChoice choice =
+            svgExportAnswer(prompts.askSvgExportOptions(&parent, request), design);
+        EXPECT_EQ(choice.componentIds, design.offered());
+        EXPECT_EQ(choice.componentIds.size(), 3U);
+    }
+    {
+        const Gui::Test::NextModalDialog answer(
+            AnswerSvgExport{.selectAll = true, .ok = false, .seen = &seen});
+        EXPECT_FALSE(prompts.askSvgExportOptions(&parent, request).has_value());
+    }
+    const Gui::Test::NextModalDialog escape(AnswerSvgExport{.escape = true, .seen = &seen});
+    EXPECT_FALSE(prompts.askSvgExportOptions(nullptr, request).has_value());
+    EXPECT_EQ(seen.parent, nullptr);
+    // Nothing was stored: the caller stores the answer.
+    EXPECT_TRUE(design.preferences.keys().empty());
+}
+
+TEST_F(WidgetUserPromptsTest, TheSvgExportSaysSoWhenNoComponentIsSelected)
+{
+    // SvgOptionsDialog's OK with no component selected: JOptionPane.showMessageDialog(
+    // SvgOptionsDialog.this, ...) through these prompts, over the dialog, which stays open and
+    // is answered afterwards.
+    WidgetUserPrompts                prompts;
+    const SvgExportDesign            design;
+    SvgExportSeen                    seen;
+    const Gui::Test::NextModalDialog answer(
+        AnswerSvgExport{.emptyFirst = true, .selectAll = true, .seen = &seen});
+    const UserPrompts::SvgExportChoice choice =
+        svgExportAnswer(prompts.askSvgExportOptions(nullptr, design.request()), design);
+    EXPECT_EQ(choice.componentIds, design.offered());
+    EXPECT_EQ(seen.messageTitle, QStringLiteral("No Components Selected"));
+    EXPECT_EQ(seen.messageLines,
+              QStringList{QStringLiteral("Please select at least one component to export.")});
+    EXPECT_TRUE(seen.messageOverTheDialog);
+}
+
+TEST_F(WidgetUserPromptsTest, TheSvgExportIsNothingWhenTheParentGoes)
+{
+    // The dialog goes with its parent while it is open: no answer.
+    WidgetUserPrompts                prompts;
+    const SvgExportDesign            design;
+    auto                             parent = std::make_unique<QWidget>();
+    const Gui::Test::NextModalDialog destroy([&parent](QWidget& /*dialog*/) { parent.reset(); });
+    EXPECT_FALSE(prompts.askSvgExportOptions(parent.get(), design.request()).has_value());
+    EXPECT_EQ(parent, nullptr);
+}
+
 /// Chooses "Only summary data" in the storage options and OK, or Cancel when @p
 /// cancel.
 struct ChooseStorage
@@ -1539,6 +1719,51 @@ TEST_F(WidgetFileDialogTest, ASaveAnswersTheNameFilterChosenAndKeepsItWhenAskedA
         prompts.askSaveFile(nullptr, plain);
     ASSERT_TRUE(unfiltered.has_value());
     EXPECT_TRUE(nameFilterOf(unfiltered).isEmpty());
+}
+
+/// The SVG export's request (SvgExport::exportParts(), step d; SvgExportTests reads it) in
+/// @p directory, with the name of a component proposed.
+[[nodiscard]] UserPrompts::SaveFileRequest svgExportRequest(const std::filesystem::path& directory)
+{
+    UserPrompts::SaveFileRequest request;
+    request.nameFilters        = {FileNames::svgFilter(), FileNames::allFilesFilter()};
+    request.directory          = directory;
+    request.fileName           = QStringLiteral("Body tube-profile.svg");
+    request.refuseIllegalNames = false;
+    return request;
+}
+
+TEST_F(WidgetFileDialogTest, TheSvgExportsFileIsAskedForWithItsFilterAndTakenAsItIs)
+{
+    // BasicFrame.exportSvgProfilesAction()'s plain JFileChooser: FileHelper.SVG_FILTER chosen
+    // beside the accept-all filter, the proposed file in the default directory, no title of its
+    // own, no question about a file that exists (the export asks it, FileHelper.confirmWrite())
+    // and no refusal of a name: the file comes back as it was typed, its extension still to be
+    // forced (FileHelper.forceExtension()).
+    WidgetUserPrompts                          prompts;
+    FileDialogSeen                             seen;
+    const UserPrompts::SaveFileRequest         request = svgExportRequest(directory().path());
+    std::optional<UserPrompts::SaveFileAnswer> answer;
+    {
+        const Gui::Test::NextModalDialog choose(ChooseFile{.file = path("x|y"), .seen = &seen});
+        answer = prompts.askSaveFile(nullptr, request);
+    }
+    EXPECT_EQ(seen.acceptMode, QFileDialog::AcceptSave);
+    EXPECT_EQ(seen.fileMode, QFileDialog::AnyFile);
+    EXPECT_EQ(seen.nameFilters,
+              (QStringList{QStringLiteral("SVG files (*.svg)"), QStringLiteral("All Files (*)")}));
+    EXPECT_EQ(seen.selectedFilter, QStringLiteral("SVG files (*.svg)"));
+    EXPECT_FALSE(seen.confirmsOverwrite);
+    EXPECT_TRUE(isDirectory(seen.directory, directory().path()));
+    ASSERT_EQ(seen.proposed.size(), 1);
+    EXPECT_EQ(QtStrings::toPath(seen.proposed.front()).filename(), "Body tube-profile.svg");
+    EXPECT_EQ(savedFileOf(answer).filename(), "x|y");
+    EXPECT_TRUE(isSamePath(savedDirectoryOf(answer), directory().path()));
+    EXPECT_EQ(nameFilterOf(answer), QStringLiteral("SVG files (*.svg)"));
+
+    // Cancel gives no file.
+    const Gui::Test::NextModalDialog cancel(ChooseFile{.file = QString(), .seen = nullptr});
+    EXPECT_EQ(prompts.askSaveFile(nullptr, request), std::nullopt);
 }
 
 TEST_F(WidgetUserPromptsTest, TheIllegalNameTextPutsInTheNameAsItIs)

@@ -13,6 +13,7 @@
 #include <QString>
 #include <QStringList>
 
+#include "QtRocket/file/svg/SvgExportOptions.h"
 #include "QtRocket/gui/util/CsvOptionValues.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/material/Material.h"
@@ -21,6 +22,7 @@
 #include "QtRocket/rocket/ComponentKind.h"
 #include "QtRocket/rocket/DeploymentConfiguration.h"
 #include "QtRocket/rocket/StageSeparationConfiguration.h"
+#include "QtRocket/util/Uuid.h"
 
 class QObject;
 class QWidget;
@@ -33,6 +35,7 @@ class FlightConfigurationId;
 class Motor;
 class MotorMount;
 class OpenRocketDocument;
+class Preferences;
 class Simulation;
 class Unit;
 }  // namespace QtRocket
@@ -227,6 +230,18 @@ class SimulationExecutor;
 ///   ticked, from inside that dialog through the same prompts) or
 ///   ExportDecalDialog.directory.required; a decal that could not be written (ERROR, an empty
 ///   title, ExportDecalDialog.exception "Unable to write decal to file '<file>'").
+///
+/// The question of Milestone 8's SVG export is declared here too:
+/// - askSvgExportOptions(): SvgOptionsDialog ("SVG Export Options") of File > Export as > SVG and
+///   of "Export as SVG (.svg)" in the tree's popup and the configuration dialog's menu
+///   (BasicFrame.exportSvgProfilesAction()): the options of the sheet and the components to draw.
+///   As before, the answer is a value that the caller applies: it stores the eight SVG
+///   preferences and exports (Java's dialog stores two of them itself at OK), and the components
+///   are given and given back by id, so that no component outlives the question.
+/// Its message goes through showMessage(): OK with no component selected (SvgOptionsDialog's OK,
+/// from inside that dialog, through the same prompts): WARNING, title
+/// SVGOptionPanel.noSelection.title ("No Components Selected"), the line
+/// SVGOptionPanel.noSelection.message ("Please select at least one component to export.").
 class UserPrompts
 {
 public:
@@ -983,6 +998,42 @@ public:
         std::vector<std::shared_ptr<DecalImage>> decals;
     };
 
+    /// SvgOptionsDialog ("SVG Export Options") as BasicFrame.exportSvgProfilesAction() makes it. It
+    /// has no default constructor (SvgExportOptions has none): every field is given.
+    struct SvgExportOptionsRequest
+    {
+        /// The design whose tree the dialog shows (Java: the document given to the dialog); never
+        /// null, and it outlives the question.
+        OpenRocketDocument* document;
+        /// The preferences the tree's tool tips are made with; never null, and they outlive the
+        /// question. The dialog stores nothing in them.
+        const Preferences* preferences;
+        /// The components offered, in tree order (SvgRocketPartsExporter::
+        /// collectExportableComponents(); Java's dialog collects them itself): the tree's other
+        /// rows are shown disabled.
+        std::vector<Uuid> offered;
+        /// The components selected when the dialog opens, in order; those not offered are left
+        /// out (SvgOptionsDialog.java:57-65).
+        std::vector<Uuid> initialSelection;
+        /// What the fields show first: the eight SVG preferences (Java: the panel's constructor
+        /// and SvgOptionsDialog.setFromPreferences()).
+        SvgExportOptions options;
+
+        [[nodiscard]] bool operator==(const SvgExportOptionsRequest& other) const = default;
+    };
+
+    /// SvgOptionsDialog closed with OK.
+    struct SvgExportChoice
+    {
+        /// The fields' values (SvgOptionsDialog.getExportOptions()).
+        SvgExportOptions options;
+        /// The components selected in the tree, in the order they were selected (Java:
+        /// getSelectedComponents() over getSelectionPaths()); never empty, as OK refuses none.
+        std::vector<Uuid> componentIds;
+
+        [[nodiscard]] bool operator==(const SvgExportChoice& other) const = default;
+    };
+
     /// OverwritePrompter's question about one file of a multi-decal export ("File exists":
     /// "File '<name>' exists.  Do you want to overwrite it?").
     enum class OverwriteChoice
@@ -1165,6 +1216,14 @@ public:
     /// ticked again goes last); nullopt for Cancel, Escape and the close button.
     [[nodiscard]] virtual std::optional<std::vector<std::shared_ptr<DecalImage>>> askExportDecals(
         QWidget* parent, const ExportDecalsRequest& request) = 0;
+
+    /// The options of an SVG export and the components to draw (SvgOptionsDialog, "SVG Export
+    /// Options", modal to the application), starting as @p request says: with OK, the fields'
+    /// values and the components selected, at least one (OK with none selected shows
+    /// SVGOptionPanel.noSelection.message and keeps the dialog open), in the order they were
+    /// selected; nullopt for Cancel, Escape and the close button.
+    [[nodiscard]] virtual std::optional<SvgExportChoice> askSvgExportOptions(
+        QWidget* parent, const SvgExportOptionsRequest& request) = 0;
 
     /// Whether to overwrite the existing file named @p fileName of a multi-decal export, or every
     /// later one too (OverwritePrompter.defaultPrompt(): "File exists", WARNING, Overwrite,

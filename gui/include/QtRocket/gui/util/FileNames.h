@@ -16,7 +16,9 @@ namespace QtRocket::Gui
 /// table's CSV exports, the wind levels' and the aerodynamic lookup's CSV files and the plots'
 /// images (plot/PlotExport, dialogs/plot/PlotDialog), from Milestone 5 the decals'
 /// (decalImageFilter()) and the design view's images, and from Milestone 7 the custom
-/// expressions' Import; and whether a chosen file can be opened for reading
+/// expressions' Import, and from Milestone 8 the design files' filters of File > Open and Import
+/// (allDesignsFilter(), rockSimDesignFilter()), the SVG export's (svgFilter()) and the PDF's of
+/// Print design info (pdfFilter()); and whether a chosen file can be opened for reading
 /// (canOpenForReading()).
 class FileNames final
 {
@@ -52,6 +54,24 @@ public:
 
     /// FileHelper.CSV_FILTER as a Qt name filter: "Comma Separated Files (*.csv)".
     [[nodiscard]] static QString csvFilter();
+
+    /// FileHelper.ALL_DESIGNS_FILTER as a Qt name filter: "All rocket designs (*.ork *.ork.gz *.rkt
+    /// *.rkt.gz)". Deviations: the patterns are spelled out (decision O10; Java's text is "All
+    /// rocket designs (*.ork; *.rkt, *.CDX1)", and its filter takes ".ork", ".ork.gz", ".rkt",
+    /// ".rkt.gz", ".CDX1" and ".CDX1.gz", FileHelper.java:36-38); RASAero's *.CDX1, which QtRocket
+    /// does not read, is left out.
+    [[nodiscard]] static QString allDesignsFilter();
+
+    /// FileHelper.ROCKSIM_DESIGN_FILTER as a Qt name filter: "RockSim designs (*.rkt *.rkt.gz)"
+    /// (Java's text: "RockSim designs (*.rkt)", which takes ".rkt.gz" too, FileHelper.java:44-46;
+    /// the patterns spelled out, decision O10).
+    [[nodiscard]] static QString rockSimDesignFilter();
+
+    /// FileHelper.SVG_FILTER as a Qt name filter: "SVG files (*.svg)".
+    [[nodiscard]] static QString svgFilter();
+
+    /// FileHelper.PDF_FILTER as a Qt name filter: "PDF files (*.pdf)".
+    [[nodiscard]] static QString pdfFilter();
 
     /// FileHelper.getImageFileFilter() as a Qt name filter: "Image files" (FileHelper.IMAGES) and
     /// the suffixes of the formats QImageReader reads, "*.<format>" in lower case, sorted, without

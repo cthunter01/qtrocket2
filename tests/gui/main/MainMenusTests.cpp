@@ -234,11 +234,27 @@ constexpr std::array kDesignWindowItems{
     item("openRecentMenu", "Open recent", "Open a recent rocket design", "", Id::FILE_OPEN_RECENT),
     item("openExampleMenu", "Open example", "Open an example rocket design", "",
          Id::FILE_OPEN_EXAMPLE),
+    // Import and Export as: the generic icons where BasicFrame's RockSim and SVG items show the
+    // two programs' logos (the user's decision for Milestone 8).
+    item("importMenu", "Import", "Import a rocket design file from another program", "",
+         Id::FILE_IMPORT),
+    item("importRockSimAction", "RockSim (.rkt)", "Import design from RockSim file into QtRocket",
+         "", Id::FILE_IMPORT),
     item("saveAction", "&Save", "Save the current rocket design", "", Id::FILE_SAVE),
     item("saveAsAction", "S&ave as\u2026", "Save the current rocket design to a new file", "",
          Id::FILE_SAVE_AS),
+    item("exportAsMenu", "Export as\u2026", "Export design as selected file format", "",
+         Id::FILE_EXPORT),
+    item("exportRockSimAction", "RockSim (.rkt)", "Export design to RockSim file", "",
+         Id::FILE_EXPORT),
+    item("exportSvgAction", "SVG (.svg)", "Export component profile(s) to a single SVG sheet.", "",
+         Id::FILE_EXPORT),
     item("exportDecalAction", "Save decal images\u2026",
          "Save a decal from the current rocket design to a file for editing.", "", Id::SAVE_DECAL),
+    item("printAction", "&Print design info\u2026",
+         "Print design specifications, including the parts list and fin templates, print or save "
+         "as PDF",
+         "", Id::FILE_PRINT),
     item("exportSimulationTableAction", "Export simulation table as CSV file", "", "",
          Id::SIM_TABLE_EXPORT),
     item("propertiesAction", "Propert&ies", "View the file properties", "", Id::CONFIGURE),
@@ -412,16 +428,55 @@ TEST_F(DesignWindowMenusTest, HasFileEditToolsAndHelpMenus)
 
 TEST_F(DesignWindowMenusTest, FileMenuHasOpenRocketsItemsInItsOrder)
 {
-    EXPECT_EQ(
-        itemNames(*menus().fileMenu()),
-        (Texts{"newAction", "openAction", "openRecentMenu", "openExampleMenu", "---", "saveAction",
-               "saveAsAction", "---", "exportDecalAction", "exportSimulationTableAction", "---",
-               "propertiesAction", "closeAction", "---", "quitAction"}));
+    EXPECT_EQ(itemNames(*menus().fileMenu()),
+              (Texts{"newAction", "openAction", "openRecentMenu", "openExampleMenu", "importMenu",
+                     "---", "saveAction", "saveAsAction", "exportAsMenu", "---",
+                     "exportDecalAction", "printAction", "exportSimulationTableAction", "---",
+                     "propertiesAction", "closeAction", "---", "quitAction"}));
     EXPECT_EQ(itemTexts(*menus().fileMenu()),
-              (Texts{"&New", "&Open\u2026", "Open recent", "Open example", "---", "&Save",
-                     "S&ave as\u2026", "---", "Save decal images\u2026",
-                     "Export simulation table as CSV file", "---", "Propert&ies", "&Close design",
-                     "---", "&Quit"}));
+              (Texts{"&New", "&Open\u2026", "Open recent", "Open example", "Import", "---", "&Save",
+                     "S&ave as\u2026", "Export as\u2026", "---", "Save decal images\u2026",
+                     "&Print design info\u2026", "Export simulation table as CSV file", "---",
+                     "Propert&ies", "&Close design", "---", "&Quit"}));
+}
+
+TEST_F(DesignWindowMenusTest, ImportAndExportAsHaveOpenRocketsItemsInTheirOrder)
+{
+    // BasicFrame's Import and Export as but RASAero II and Wavefront OBJ (not planned): Export
+    // as keeps its separator, between RockSim and SVG. No mnemonics.
+    EXPECT_EQ(itemNames(*menus().importMenu()), (Texts{"importRockSimAction"}));
+    EXPECT_EQ(itemTexts(*menus().importMenu()), (Texts{"RockSim (.rkt)"}));
+    EXPECT_EQ(itemNames(*menus().exportAsMenu()),
+              (Texts{"exportRockSimAction", "---", "exportSvgAction"}));
+    EXPECT_EQ(itemTexts(*menus().exportAsMenu()), (Texts{"RockSim (.rkt)", "---", "SVG (.svg)"}));
+    EXPECT_EQ(QtStrings::toUtf8(menus().importMenu()->title()), "Import");
+    EXPECT_EQ(QtStrings::toUtf8(menus().exportAsMenu()->title()), "Export as\u2026");
+}
+
+TEST_F(DesignWindowMenusTest, TheExportsAndPrintAreDisabledUntilTheirRequestsServeThem)
+{
+    // Nothing serves them in a window of its own (main/RockSimExportRequests, SvgExportRequests
+    // and PrintRequests; Import > RockSim: DocumentFileOperations); their submenus open.
+    const MainMenus& m = menus();
+    EXPECT_TRUE(m.importMenu()->menuAction()->isEnabled());
+    EXPECT_FALSE(m.importRockSimAction()->isEnabled());
+    EXPECT_TRUE(m.exportAsMenu()->menuAction()->isEnabled());
+    EXPECT_FALSE(m.exportRockSimAction()->isEnabled());
+    EXPECT_FALSE(m.exportSvgAction()->isEnabled());
+    EXPECT_FALSE(m.printAction()->isEnabled());
+    EXPECT_EQ(m.importMenu()->menuAction()->statusTip(),
+              QStringLiteral("Import a rocket design file from another program"));
+    EXPECT_EQ(m.importRockSimAction()->statusTip(),
+              QStringLiteral("Import design from RockSim file into QtRocket"));
+    EXPECT_EQ(m.exportAsMenu()->menuAction()->statusTip(),
+              QStringLiteral("Export design as selected file format"));
+    EXPECT_EQ(m.exportRockSimAction()->statusTip(),
+              QStringLiteral("Export design to RockSim file"));
+    EXPECT_EQ(m.exportSvgAction()->statusTip(),
+              QStringLiteral("Export component profile(s) to a single SVG sheet."));
+    EXPECT_EQ(m.printAction()->statusTip(),
+              QStringLiteral("Print design specifications, including the parts list and fin "
+                             "templates, print or save as PDF"));
 }
 
 TEST_F(DesignWindowMenusTest, EditMenuHasOpenRocketsItemsInItsOrder)
@@ -485,9 +540,15 @@ TEST_F(DesignWindowMenusTest, AccessorsGiveTheItemsOfTheMenus)
     EXPECT_EQ(m.openAction()->objectName(), QStringLiteral("openAction"));
     EXPECT_EQ(m.openRecentMenu()->objectName(), QStringLiteral("openRecentMenu"));
     EXPECT_EQ(m.openExampleMenu()->objectName(), QStringLiteral("openExampleMenu"));
+    EXPECT_EQ(m.importMenu()->objectName(), QStringLiteral("importMenu"));
+    EXPECT_EQ(m.importRockSimAction()->objectName(), QStringLiteral("importRockSimAction"));
     EXPECT_EQ(m.saveAction()->objectName(), QStringLiteral("saveAction"));
     EXPECT_EQ(m.saveAsAction()->objectName(), QStringLiteral("saveAsAction"));
+    EXPECT_EQ(m.exportAsMenu()->objectName(), QStringLiteral("exportAsMenu"));
+    EXPECT_EQ(m.exportRockSimAction()->objectName(), QStringLiteral("exportRockSimAction"));
+    EXPECT_EQ(m.exportSvgAction()->objectName(), QStringLiteral("exportSvgAction"));
     EXPECT_EQ(m.exportDecalAction()->objectName(), QStringLiteral("exportDecalAction"));
+    EXPECT_EQ(m.printAction()->objectName(), QStringLiteral("printAction"));
     EXPECT_EQ(m.exportSimulationTableAction()->objectName(),
               QStringLiteral("exportSimulationTableAction"));
     EXPECT_EQ(m.propertiesAction()->objectName(), QStringLiteral("propertiesAction"));
@@ -526,8 +587,15 @@ TEST_F(DesignWindowMenusTest, ItemsHaveTheStandardKeysOrMenuKeys)
     EXPECT_EQ(keys(*m.openAction()), standardKeys(QKeySequence::Open));
     EXPECT_EQ(keys(*m.saveAction()), standardKeys(QKeySequence::Save));
     EXPECT_EQ(keys(*m.saveAsAction()), standardKeys(QKeySequence::SaveAs));
+    // BasicFrame's Import and Export as items have no accelerator.
+    EXPECT_EQ(keys(*m.importRockSimAction()), "");
+    EXPECT_EQ(keys(*m.exportRockSimAction()), "");
+    EXPECT_EQ(keys(*m.exportSvgAction()), "");
     // BasicFrame's Save decal images... has no accelerator.
     EXPECT_EQ(keys(*m.exportDecalAction()), "");
+    // BasicFrame's Menu+P.
+    EXPECT_EQ(keys(*m.printAction()), standardKeys(QKeySequence::Print));
+    EXPECT_FALSE(m.printAction()->shortcuts().isEmpty());
     // Java's ExportSimulationTableAsCSVAction has no accelerator.
     EXPECT_EQ(keys(*m.exportSimulationTableAction()), "");
     EXPECT_EQ(keys(*m.propertiesAction()), menuKey(Qt::Key_I));
@@ -583,9 +651,11 @@ TEST_F(DesignWindowMenusTest, EveryItemIsAWindowShortcutWithoutAMenuRoleButPrefe
 
 TEST_F(DesignWindowMenusTest, OnlyNewCloseAndQuitAreEnabledInANewDesign)
 {
-    // The others are enabled by what connects them (License and About by the WindowManager).
+    // The others are enabled by what connects them (License and About by the WindowManager);
+    // the submenus Import, Export as, Select and Visibility open.
     EXPECT_EQ(enabledItems(allActions()),
-              (Texts{"newAction", "closeAction", "quitAction", "selectMenu", "visibilityMenu"}));
+              (Texts{"newAction", "importMenu", "exportAsMenu", "closeAction", "quitAction",
+                     "selectMenu", "visibilityMenu"}));
     EXPECT_TRUE(menus().openRecentMenu()->isEmpty());
     EXPECT_TRUE(menus().openExampleMenu()->isEmpty());
 }
@@ -635,14 +705,24 @@ TEST_F(MainMenusTest, MenusOfNoWindowHaveFileAndHelp)
     EXPECT_EQ(itemNames(*m.helpMenu()), (Texts{"licenseAction", "aboutAction"}));
     EXPECT_EQ(m.aboutAction()->menuRole(), QAction::AboutRole);
     EXPECT_EQ(m.licenseAction()->menuRole(), QAction::NoRole);
-    EXPECT_EQ(itemNames(*m.fileMenu()), (Texts{"newAction", "openAction", "openRecentMenu",
-                                               "openExampleMenu", "---", "quitAction"}));
+    // BasicFrame.addFileCreateAndOpenMenuItems(): Import is one of the items the menus share.
+    EXPECT_EQ(itemNames(*m.fileMenu()),
+              (Texts{"newAction", "openAction", "openRecentMenu", "openExampleMenu", "importMenu",
+                     "---", "quitAction"}));
+    ASSERT_NE(m.importMenu(), nullptr);
+    EXPECT_EQ(itemNames(*m.importMenu()), (Texts{"importRockSimAction"}));
+    EXPECT_TRUE(m.importMenu()->menuAction()->isEnabled());
     EXPECT_TRUE(m.newAction()->isEnabled());
     EXPECT_TRUE(m.quitAction()->isEnabled());
     EXPECT_FALSE(m.openAction()->isEnabled());
+    EXPECT_FALSE(m.importRockSimAction()->isEnabled());
     EXPECT_EQ(m.quitAction()->menuRole(), QAction::QuitRole);
     EXPECT_EQ(m.saveAction(), nullptr);
+    EXPECT_EQ(m.exportAsMenu(), nullptr);
+    EXPECT_EQ(m.exportRockSimAction(), nullptr);
+    EXPECT_EQ(m.exportSvgAction(), nullptr);
     EXPECT_EQ(m.exportDecalAction(), nullptr);
+    EXPECT_EQ(m.printAction(), nullptr);
     EXPECT_EQ(m.closeAction(), nullptr);
     EXPECT_EQ(m.editMenu(), nullptr);
     EXPECT_EQ(m.undoAction(), nullptr);
@@ -668,6 +748,23 @@ constexpr std::array<std::string_view, 5> kLeftOutHelpKeys{
 /// banana, shown with Alt, is no entry of the pins).
 constexpr std::array<std::string_view, 1> kLeftOutToolsKeys{"PhotoFrame.title"};
 
+/// The key of BasicFrame's Import item that QtRocket leaves out: RASAero II (not planned).
+constexpr std::array<std::string_view, 1> kLeftOutImportKeys{"main.menu.file.import.RASAero"};
+
+/// The keys of BasicFrame's Export as items that QtRocket leaves out: RASAero II and Wavefront
+/// OBJ (not planned).
+constexpr std::array<std::string_view, 2> kLeftOutExportAsKeys{
+    "main.menu.file.exportAs.RASAero", "main.menu.file.exportAs.WavefrontOBJ"};
+
+/// What pinnedMenuLines() does with the pins' separators: none is a line (a menu of which QtRocket
+/// leaves the separators out with the items between them, as Help), or each is the line "---",
+/// as menuLines() prints QtRocket's.
+enum class PinnedSeparators
+{
+    LEFT_OUT,
+    KEPT,
+};
+
 /// The pins' menu entry @p entry as a line: its kind, text and mnemonic, " key" when it has an
 /// accelerator, " [icon]" when it has an icon.
 [[nodiscard]] std::string pinnedMenuLine(const QtRocket::Test::SwingEntryPin& entry)
@@ -691,21 +788,24 @@ constexpr std::array<std::string_view, 1> kLeftOutToolsKeys{"PhotoFrame.title"};
            (action.shortcuts().isEmpty() ? "" : " key") + (action.icon().isNull() ? "" : " [icon]");
 }
 
-/// The pins' menu @p menuKey ("main.menu.help") of the new design's window ("new/stage/menubar"):
-/// the menu, then the items QtRocket has (not those of @p leftOutKeys, no separator). Pins without
-/// the menu, or without one of the left-out items, fail the test.
-[[nodiscard]] Texts pinnedMenuLines(std::string_view                  menuKey,
-                                    std::span<const std::string_view> leftOutKeys)
+/// The pins' menu @p menuPath of the new design's window ("new/stage/menubar"), a menu of the
+/// menu bar by its key ("main.menu.help") or a submenu by its path below the bar
+/// ("main.menu.file/menu:main.menu.file.import"): the menu, then the items QtRocket has (not those
+/// of @p leftOutKeys), with its separators as @p separators says. Pins without the menu, or
+/// without one of the left-out items, fail the test.
+[[nodiscard]] Texts pinnedMenuLines(std::string_view                  menuPath,
+                                    std::span<const std::string_view> leftOutKeys,
+                                    PinnedSeparators separators = PinnedSeparators::LEFT_OUT)
 {
     const Result<QtRocket::Test::DesignTabPins>&     pins = QtRocket::Test::designTabPins();
     const QtRocket::Test::DesignTabSurfacePin* const surface =
         pins.has_value() ? pins->find("new/stage/menubar") : nullptr;
     const std::optional<std::size_t> menu =
-        surface != nullptr ? surface->indexOf("new/stage/menubar/menu:" + std::string(menuKey))
+        surface != nullptr ? surface->indexOf("new/stage/menubar/menu:" + std::string(menuPath))
                            : std::nullopt;
     if (!menu.has_value())
     {
-        ADD_FAILURE() << "the pins have no menu " << menuKey;
+        ADD_FAILURE() << "the pins have no menu " << menuPath;
         return {};
     }
     const std::vector<QtRocket::Test::SwingEntryPin>& walk = surface->entries;
@@ -721,6 +821,10 @@ constexpr std::array<std::string_view, 1> kLeftOutToolsKeys{"PhotoFrame.title"};
         else if (entry.kind != QtRocket::Test::SwingEntryKind::SEPARATOR)
         {
             lines.push_back(pinnedMenuLine(entry));
+        }
+        else if (separators == PinnedSeparators::KEPT)
+        {
+            lines.emplace_back("---");
         }
     }
     EXPECT_EQ(leftOut, leftOutKeys.size());
@@ -752,6 +856,35 @@ TEST_F(DesignWindowMenusGolden, ToolsHasOpenRocketsItemsButPhotoStudio)
     // leaves out.
     EXPECT_EQ(menuLines(*menus().toolsMenu()),
               pinnedMenuLines("main.menu.tools", kLeftOutToolsKeys));
+}
+
+TEST_F(DesignWindowMenusGolden, FileHasOpenRocketsItemsAndSeparators)
+{
+    // BasicFrame's File menu, every item, submenu and separator of its top level in their order
+    // (texts, mnemonics, keys, icons): New to Open example and Import, Save, Save as and Export
+    // as, Save decal images, Print design info and the simulation table's export, Properties and
+    // Close design, Quit.
+    EXPECT_EQ(menuLines(*menus().fileMenu()),
+              pinnedMenuLines("main.menu.file", {}, PinnedSeparators::KEPT));
+}
+
+TEST_F(DesignWindowMenusGolden, ImportHasOpenRocketsItemsButRasAero)
+{
+    // BasicFrame's Import submenu (no mnemonic, an icon) with RockSim (.rkt) (no mnemonic, no
+    // key, an icon), and RASAero II, which QtRocket leaves out.
+    EXPECT_EQ(menuLines(*menus().importMenu()),
+              pinnedMenuLines("main.menu.file/menu:main.menu.file.import", kLeftOutImportKeys,
+                              PinnedSeparators::KEPT));
+}
+
+TEST_F(DesignWindowMenusGolden, ExportAsHasOpenRocketsItemsButRasAeroAndWavefrontObj)
+{
+    // BasicFrame's Export as submenu (no mnemonic, an icon): RASAero II, RockSim (.rkt), a
+    // separator, Wavefront OBJ and SVG (.svg), of which QtRocket leaves RASAero II and Wavefront
+    // OBJ out and keeps the separator, between RockSim and SVG.
+    EXPECT_EQ(menuLines(*menus().exportAsMenu()),
+              pinnedMenuLines("main.menu.file/menu:main.menu.file.exportAs", kLeftOutExportAsKeys,
+                              PinnedSeparators::KEPT));
 }
 
 }  // namespace

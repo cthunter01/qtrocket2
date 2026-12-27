@@ -1,6 +1,7 @@
 #include "HookedUserPrompts.h"
 
 #include <cstddef>
+#include <memory>
 #include <optional>
 #include <vector>
 
@@ -11,7 +12,14 @@
 #include <gtest/gtest.h>
 
 #include "GuiTestSupport.h"
+#include "QtRocket/document/OpenRocketDocument.h"
+#include "QtRocket/document/OpenRocketDocumentFactory.h"
+#include "QtRocket/file/svg/SvgExportOptions.h"
 #include "QtRocket/gui/util/UserPrompts.h"
+#include "QtRocket/preferences/InMemoryPreferences.h"
+#include "QtRocket/rocket/Rocket.h"
+#include "QtRocket/util/Color.h"
+#include "QtRocket/util/Uuid.h"
 #include "ScriptedUserPrompts.h"
 
 // The prompts that run a test's hook before the next message they show, once; the questions go
@@ -134,6 +142,39 @@ TEST_F(HookedUserPromptsTest, AsksTheMilestoneFiveQuestionsWithoutTheHook)
               (std::vector<Kind>{Kind::SCALE, Kind::CUSTOM_MATERIAL, Kind::EDIT_DECAL,
                                  Kind::TEXTURE_CREATION, Kind::EXPORT_DECALS, Kind::OVERWRITE_ALL,
                                  Kind::CAPTURE_DESTINATION, Kind::OK_CANCEL}));
+}
+
+TEST_F(HookedUserPromptsTest, AsksTheMilestoneEightQuestionWithoutTheHook)
+{
+    HookedUserPrompts prompts;
+    int               hooked   = 0;
+    std::size_t       recorded = 0;
+    prompts.beforeNextMessage(
+        CountingHook{.prompts = &prompts, .calls = &hooked, .recorded = &recorded});
+    ScriptedUserPrompts&                      scripted = prompts.scripted();
+    const std::unique_ptr<OpenRocketDocument> document =
+        OpenRocketDocumentFactory::createNewRocket();
+    const InMemoryPreferences preferences;
+    const Uuid                rocket = document->getRocket().getId();
+    const SvgExportOptions    options{Color{0, 0, 0}, 0.1, false, Color{128, 128, 128}, 2.0, true,
+                                      Color{0, 0, 0}, 0.01};
+    const UserPrompts::SvgExportOptionsRequest request{.document         = document.get(),
+                                                       .preferences      = &preferences,
+                                                       .offered          = {rocket},
+                                                       .initialSelection = {},
+                                                       .options          = options};
+    const UserPrompts::SvgExportChoice         choice{.options = options.withPartSpacing(0.025),
+                                                      .componentIds = {rocket}};
+    scripted.answerSvgExportOptions(choice);
+    scripted.answerSvgExportOptions(std::nullopt);
+
+    EXPECT_EQ(prompts.askSvgExportOptions(nullptr, request), std::optional(choice));
+    EXPECT_FALSE(prompts.askSvgExportOptions(nullptr, request).has_value());
+    EXPECT_EQ(hooked, 0);
+    EXPECT_EQ(recordedKinds(scripted),
+              (std::vector<Kind>{Kind::SVG_EXPORT_OPTIONS, Kind::SVG_EXPORT_OPTIONS}));
+    ASSERT_EQ(scripted.svgExportOptionsQuestions().size(), 2U);
+    EXPECT_EQ(scripted.svgExportOptionsQuestions().front().offered, std::vector<Uuid>{rocket});
 }
 
 }  // namespace

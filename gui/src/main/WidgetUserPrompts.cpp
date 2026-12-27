@@ -54,6 +54,7 @@
 #include "QtRocket/gui/dialogs/ScaleDialog.h"
 #include "QtRocket/gui/dialogs/SeparationSelectionDialog.h"
 #include "QtRocket/gui/dialogs/StorageOptionsDialog.h"
+#include "QtRocket/gui/dialogs/SvgOptionsDialog.h"
 #include "QtRocket/gui/dialogs/TextureCreationDialog.h"
 #include "QtRocket/gui/dialogs/WarningDialog.h"
 #include "QtRocket/gui/dialogs/motor/MotorChooserDialog.h"
@@ -1047,6 +1048,15 @@ std::optional<std::vector<std::shared_ptr<DecalImage>>> WidgetUserPrompts::askEx
     // application; its decals when OK closed it (isApproved()), whose message for none ticked goes
     // through these prompts.
     return ExportDecalSelectionDialog::ask(parent, request, *this);
+}
+
+std::optional<UserPrompts::SvgExportChoice> WidgetUserPrompts::askSvgExportOptions(
+    QWidget* parent, const SvgExportOptionsRequest& request)
+{
+    // BasicFrame.exportSvgProfilesAction(): new SvgOptionsDialog(frame, document, components),
+    // modal; its options and components when OK closed it (showDialog()), whose colour buttons
+    // and whose message for none selected go through these prompts.
+    return SvgOptionsDialog::ask(parent, request, *this);
 }
 
 UserPrompts::OverwriteChoice WidgetUserPrompts::askOverwriteAll(QWidget*       parent,

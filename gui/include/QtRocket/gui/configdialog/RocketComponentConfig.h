@@ -118,9 +118,9 @@ class TextCommitter;
 /// - While a component is based on a preset its fields look and work as always (Java).
 ///
 /// Deviations from OpenRocket:
-/// - The header menu holds the window's header actions alone: Java's "Export as OBJ" is not in
-///   QtRocket and its "Export as SVG" comes with Milestone 8, so the menu holds Scale without the
-///   separator Java puts after it.
+/// - The header menu holds the window's header actions alone (ConfigDialogHeaderActions: Scale,
+///   a separator and "Export as SVG" for a design window of the application): Java's "Export as
+///   OBJ" is not in QtRocket.
 /// - Component names never change the markup of a text: they are escaped in the multi-component
 ///   tooltip and in the CD's "overridden by" label (rich text), and the mass and CG "overridden by"
 ///   labels and the mass label are plain text (Java inserts the names into HTML, or into a label
