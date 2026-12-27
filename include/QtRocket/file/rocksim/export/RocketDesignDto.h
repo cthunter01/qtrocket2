@@ -30,8 +30,10 @@ class RockSimXmlWriter;
 ///
 /// write() writes the 30 elements alone: the element around them is RockSimDesignDto's.
 ///
-/// Only the setters something uses exist (Java's bean has a getter and a setter for each field
-/// that is not final): there is none for Stage321CG and Stage32CG, which QtRocket never sets.
+/// Only the setters and getters something uses exist (Java's bean has a getter and a setter for
+/// each field that is not final): there is no setter for Stage321CG and Stage32CG, which QtRocket
+/// never sets, and the getters are those of the stage count and the stages, which RockSimSaver
+/// reads to count what QtRocket's loader would make of the design.
 class RocketDesignDto final
 {
 public:
@@ -54,6 +56,11 @@ public:
     {
         m_lastSerialNumber = lastSerialNumber;
     }
+
+    [[nodiscard]] int             getStageCount() const noexcept { return m_stageCount; }
+    [[nodiscard]] const StageDto& getStage3() const noexcept { return m_stage3; }
+    [[nodiscard]] const StageDto& getStage2() const noexcept { return m_stage2; }
+    [[nodiscard]] const StageDto& getStage1() const noexcept { return m_stage1; }
 
     /// Writes the design's elements, in Java's order, into the element that is open.
     void write(RockSimXmlWriter& writer) const;

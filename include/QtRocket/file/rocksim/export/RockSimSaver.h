@@ -82,6 +82,41 @@ class OpenRocketDocument;
 /// not hold its mount gives RockSimExportContext::motorMisfiled(), and a motor the file's record
 /// lacks RockSimExportContext::motorLeftOut().
 ///
+/// THE LOADER'S BOUNDS (QtRocket's own; the user's answer of 2026-10-16 for the .ork save: a save
+/// warning for every bound of QtRocket's loader that the saved design exceeds). A cluster is
+/// written as one inner tube for each of its tubes, each with the cluster's children, and a pod
+/// set or a parallel stage as one pod for each instance, so the export of a design within the
+/// bounds can be beyond them. The file is written whatever they say; the export then has, after
+/// its other warnings, in the order and with the texts of OpenRocketSaver, each counted as
+/// QtRocket's RockSim loader counts it, in the order in which it reads the file, and by itself,
+/// as though the loader had no other bound:
+/// - the text longer than GeneralRocketLoader::kMaxDocumentBytes, which the loader does not
+///   open: OpenRocketSaver::documentBeyondLoaderBound() (GeneralRocketSaver adds its own for a
+///   file beyond GeneralRocketLoader::kMaxFileBytes);
+/// - more than DocumentConfig::kMaxComponents components below the rocket at any point of the
+///   load (BaseHandler::fitsLoaderBounds()): OpenRocketSaver::componentsBeyondLoaderBound(),
+///   with the most the load comes to. A stage of the file and each part written is one
+///   component, but an <ExternalPod> is two while its parts are read: PodHandler makes a pod set
+///   and a parallel stage for it and attaches both, and the one the pod is not leaves the rocket
+///   when the element ends. (The loader makes a stage for <Stage3Parts> also in a file without a
+///   stage.)
+/// - a part more than ComponentHandler::kMaxDepth levels below the rocket, a stage being at
+///   level 1, its parts at 2 and a part one deeper than the part it is attached to
+///   (AttachedPartsHandler::isNestedTooDeeply()): OpenRocketSaver::nestingBeyondLoaderBound(),
+///   with the level of the deepest;
+/// - more than DocumentConfig::kMaxAssemblies stages, booster sets and pod sets at any point of
+///   the load: OpenRocketSaver::assembliesBeyondLoaderBound(), with the most the load comes to:
+///   the file's stages and its <ExternalPod>s, the one being read counted twice, as above;
+/// - a parachute's ShroudLineCount above DocumentConfig::kMaxCount, which ParachuteHandler
+///   refuses: OpenRocketSaver::countsBeyondLoaderBound(), with how many and the largest.
+/// Not checked, as an export within these cannot exceed them: DocumentConfig::kMaxInstances
+/// (the file has one flight configuration and no instance count but a fin set's, which the
+/// component bounds to 8); the bounds on flight configurations, simulations, wind levels and
+/// stored warnings (the loader reads the design alone); the decal images (none is written); the
+/// XML scanner's limits (the names are the export's own vocabulary). A number the loader refuses
+/// has its own warning (kNonFiniteNumbers), and the warnings of the load itself are not counted
+/// (OpenRocketSaver).
+///
 /// Differences from Java:
 /// - The functions are static: Java's saver has no state.
 /// - No save(OutputStream): GeneralRocketSaver writes the text's bytes, UTF-8, as it writes
@@ -90,6 +125,7 @@ class OpenRocketDocument;
 ///   UTF-16 code units (String.length()), which is less for a name outside ASCII.
 /// - The serial numbers are counted by the export's own RockSimExportContext, so Java's lock on
 ///   BasePartDTO and its resets of the static counter are not ported.
+/// - The warnings: Java's export gives none (marshalToRockSim() takes no WarningSet).
 class RockSimSaver final
 {
 public:
@@ -97,8 +133,9 @@ public:
 
     /// Marshals @p document to RockSim-compliant XML: the element <RockSimDocument>, without an
     /// XML declaration and without a final line end (RockSimXmlWriter). The export's warnings
-    /// are added to @p warnings, in the order they arose. No design makes the export fail; the
-    /// Result is for the caller that writes the text (GeneralRocketSaver) and a failure a later
+    /// are added to @p warnings, in the order they arose, those of the loader's bounds last. No
+    /// design makes the export fail; the Result is for the caller that writes the text
+    /// (GeneralRocketSaver, which hands a failure on as the save's Error) and a failure a later
     /// change may give.
     [[nodiscard]] static Result<std::string> marshalToRockSim(const OpenRocketDocument& document,
                                                               WarningSet&               warnings);

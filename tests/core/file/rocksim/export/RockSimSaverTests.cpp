@@ -6,9 +6,10 @@
 // is ported in TubeCouplerDtoTests.cpp, the cluster half of
 // testInstancedComponentsExportPreservesMiddleOffsets in InnerBodyTubeDtoTests.cpp, testPodsExport
 // and that test whole in PodSetDtoTests.cpp, and RockSimSimulationExportTest in
-// rocksim_simulation_export_tests.cpp; testRoundTrip saves a file and comes with
-// GeneralRocketSaver's RockSim format. The golden suite RockSimExportGolden compares a whole
-// export with OpenRocket's.
+// rocksim_simulation_export_tests.cpp; testRoundTrip, which saves a file, is ported in
+// rocksim_export_round_trip_tests.cpp. The golden suite RockSimExportGolden compares a whole
+// export with OpenRocket's. The save warnings for the bounds of QtRocket's own loader, which
+// Java's export does not have, are at the end.
 
 #include <cstddef>
 #include <cstdint>
@@ -25,13 +26,21 @@
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
 #include "QtRocket/file/LoadedDocument.h"
+#include "QtRocket/file/openrocket/ComponentHandler.h"
+#include "QtRocket/file/openrocket/DocumentConfig.h"
+#include "QtRocket/file/openrocket/LoaderWarnings.h"
 #include "QtRocket/file/openrocket/OpenRocketSaver.h"
 #include "QtRocket/file/rocksim/export/RockSimExportContext.h"
 #include "QtRocket/logging/WarningSet.h"
 #include "QtRocket/rocket/AxialStage.h"
 #include "QtRocket/rocket/BodyTube.h"
+#include "QtRocket/rocket/ClusterConfiguration.h"
+#include "QtRocket/rocket/InnerTube.h"
 #include "QtRocket/rocket/LaunchLug.h"
+#include "QtRocket/rocket/MassComponent.h"
 #include "QtRocket/rocket/NoseCone.h"
+#include "QtRocket/rocket/Parachute.h"
+#include "QtRocket/rocket/ParallelStage.h"
 #include "QtRocket/rocket/PodSet.h"
 #include "QtRocket/rocket/RailButton.h"
 #include "QtRocket/rocket/Rocket.h"
@@ -804,6 +813,213 @@ TEST(RockSimSaver, TheSimulationsFollowTheDesign)
     const std::size_t designEnd = without.text.find("    <SimulationResultsList/>");
     ASSERT_NE(designEnd, std::string::npos);
     EXPECT_EQ(exported.text.substr(0, designEnd), without.text.substr(0, designEnd));
+}
+
+// ============================================================================== loader bounds
+
+/// The warnings QtRocket's RockSim import gives for the export @p text; one line with the error
+/// when it does not load.
+[[nodiscard]] std::vector<std::string> reimportWarnings(std::string_view text)
+{
+    const QtRocket::Result<QtRocket::Test::ImportedRockSim> imported =
+        QtRocket::Test::importRockSimBytes(bytesOf(text));
+    if (!imported)
+    {
+        return {"not loaded: " + imported.error().toString()};
+    }
+    return QtRocket::Test::warningTexts(imported->loaded.warnings);
+}
+
+/// The number of components below the rocket of @p document.
+[[nodiscard]] std::size_t componentCountOf(const OpenRocketDocument& document)
+{
+    return QtRocket::DocumentConfig::componentCount(document.getRocket());
+}
+
+/// A design of one stage whose body tube holds a pod set of @p pods instances, each a pod
+/// without a part.
+[[nodiscard]] std::unique_ptr<OpenRocketDocument> documentOfPods(int pods)
+{
+    std::unique_ptr<OpenRocketDocument> document = documentOfStages(1);
+    auto& podSet = tubeOf(*document, 1).addChild(std::make_unique<QtRocket::PodSet>());
+    podSet.setName("Pods");
+    podSet.setInstanceCount(pods);
+    return document;
+}
+
+// A pod set is written as one <ExternalPod> for each of its instances, so a design of two
+// assemblies, a stage and a pod set, can have an export of more than the loader takes. The loader
+// makes a pod set and a parallel stage for each <ExternalPod> while it reads it, so with a stage
+// it takes 98 pods in full and refuses the parallel stage of the 99th: the export of 98 has no
+// warning, and neither has its import; the export of 99 has the save warning, with the 101
+// assemblies the load comes to, and its import the loader's.
+TEST(RockSimSaver, PodsBeyondTheLoadersAssembliesGiveASaveWarning)
+{
+    const std::unique_ptr<OpenRocketDocument> within = documentOfPods(98);
+    EXPECT_EQ(QtRocket::DocumentConfig::assemblyCount(within->getRocket()), 2U);
+    const Exported exportedWithin = exportOf(*within);
+    ASSERT_EQ(exportedWithin.errorMessage, "");
+    EXPECT_EQ(rktElementTexts(exportedWithin.text, "Detachable").size(), 98U);
+    EXPECT_EQ(exportedWithin.warnings, std::vector<std::string>{});
+    EXPECT_EQ(reimportWarnings(exportedWithin.text), std::vector<std::string>{});
+
+    const std::unique_ptr<OpenRocketDocument> beyond = documentOfPods(99);
+    EXPECT_EQ(QtRocket::DocumentConfig::assemblyCount(beyond->getRocket()), 2U);
+    const Exported exportedBeyond = exportOf(*beyond);
+    ASSERT_EQ(exportedBeyond.errorMessage, "");
+    EXPECT_EQ(rktElementTexts(exportedBeyond.text, "Detachable").size(), 99U);
+    EXPECT_EQ(QtRocket::DocumentConfig::kMaxAssemblies, 100U);
+    EXPECT_EQ(
+        exportedBeyond.warnings,
+        std::vector<std::string>{QtRocket::OpenRocketSaver::assembliesBeyondLoaderBound(101)});
+    EXPECT_EQ(reimportWarnings(exportedBeyond.text),
+              std::vector<std::string>{QtRocket::LoaderWarnings::tooManyAssemblies(
+                  QtRocket::ParallelStage().getComponentName())});
+}
+
+/// A design of one stage whose body tube holds a cluster of nine inner tubes, each of which holds
+/// a cluster of nine with @p masses mass components: 1 + 1 + @p masses components in the tube,
+/// and 9 * (1 + 9 * (1 + @p masses)) parts of its export.
+[[nodiscard]] std::unique_ptr<OpenRocketDocument> documentOfClusters(int masses)
+{
+    const QtRocket::ClusterConfiguration& nine =
+        QtRocket::ClusterConfiguration::configurations().back();
+    std::unique_ptr<OpenRocketDocument> document = documentOfStages(1);
+    auto& outer = tubeOf(*document, 1).addChild(std::make_unique<QtRocket::InnerTube>());
+    outer.setName("Outer cluster");
+    outer.setClusterConfiguration(nine);
+    auto& inner = outer.addChild(std::make_unique<QtRocket::InnerTube>());
+    inner.setName("Inner cluster");
+    inner.setClusterConfiguration(nine);
+    for (int i = 0; i < masses; ++i)
+    {
+        inner.addChild(std::make_unique<QtRocket::MassComponent>()).setName("Mass");
+    }
+    return document;
+}
+
+// A cluster is written as one inner tube for each of its tubes, each with the cluster's children,
+// so a design of 16 components can have an export of more components than the loader takes: a
+// nose cone, a body tube and 9 * (1 + 9 * (1 + 11)) = 981 inner tubes and mass components are 983
+// parts, with the stage 984 components, within the thousand; with a twelfth mass component they
+// are 1065.
+TEST(RockSimSaver, ClustersBeyondTheLoadersComponentsGiveASaveWarning)
+{
+    EXPECT_EQ(QtRocket::ClusterConfiguration::configurations().back().getClusterCount(), 9);
+    EXPECT_EQ(QtRocket::DocumentConfig::kMaxComponents, 1000U);
+
+    const std::unique_ptr<OpenRocketDocument> within = documentOfClusters(11);
+    EXPECT_EQ(componentCountOf(*within), 16U);
+    const Exported exportedWithin = exportOf(*within);
+    ASSERT_EQ(exportedWithin.errorMessage, "");
+    EXPECT_EQ(rktElementTexts(exportedWithin.text, "SerialNo").size(), 983U);
+    EXPECT_EQ(exportedWithin.warnings, std::vector<std::string>{});
+
+    const std::unique_ptr<OpenRocketDocument> beyond = documentOfClusters(12);
+    EXPECT_EQ(componentCountOf(*beyond), 17U);
+    const Exported exportedBeyond = exportOf(*beyond);
+    ASSERT_EQ(exportedBeyond.errorMessage, "");
+    EXPECT_EQ(rktElementTexts(exportedBeyond.text, "SerialNo").size(), 1064U);
+    EXPECT_EQ(
+        exportedBeyond.warnings,
+        std::vector<std::string>{QtRocket::OpenRocketSaver::componentsBeyondLoaderBound(1065)});
+}
+
+// The loader on those two exports: it reads the 984 components without a warning, and of the
+// 1065 it refuses the inner tubes past the thousand, each with its mass components. Run by hand:
+// the import of a thousand components takes most of a minute in a debug build (the tests of the
+// assemblies and of the nesting hold the save warnings to the loader in every run).
+TEST(RockSimSaver, DISABLED_TheLoaderAgreesAboutClustersBeyondItsComponents)
+{
+    const Exported within = exportOf(*documentOfClusters(11));
+    ASSERT_EQ(within.errorMessage, "");
+    EXPECT_EQ(reimportWarnings(within.text), std::vector<std::string>{});
+
+    const Exported beyond = exportOf(*documentOfClusters(12));
+    ASSERT_EQ(beyond.errorMessage, "");
+    EXPECT_EQ(reimportWarnings(beyond.text),
+              std::vector<std::string>{QtRocket::LoaderWarnings::tooManyComponents(
+                  QtRocket::InnerTube().getComponentName())});
+}
+
+/// A design of one stage whose body tube holds @p tubes inner tubes, each in the one before it:
+/// the innermost stands 2 + @p tubes levels below the rocket.
+[[nodiscard]] std::unique_ptr<OpenRocketDocument> documentOfNestedTubes(int tubes)
+{
+    std::unique_ptr<OpenRocketDocument> document = documentOfStages(1);
+    RocketComponent*                    parent   = &tubeOf(*document, 1);
+    for (int i = 0; i < tubes; ++i)
+    {
+        parent = &parent->addChild(std::make_unique<QtRocket::InnerTube>());
+    }
+    return document;
+}
+
+// A part more levels below the rocket than the loader reads: the hundredth level is read, the
+// export of a part at the next has the save warning, and its import the loader's for the element
+// it passes over.
+TEST(RockSimSaver, APartNestedDeeperThanTheLoaderReadsGivesASaveWarning)
+{
+    EXPECT_EQ(QtRocket::ComponentHandler::kMaxDepth, 100);
+    const Exported within = exportOf(*documentOfNestedTubes(98));
+    ASSERT_EQ(within.errorMessage, "");
+    EXPECT_EQ(within.warnings, std::vector<std::string>{});
+    EXPECT_EQ(reimportWarnings(within.text), std::vector<std::string>{});
+
+    const Exported beyond = exportOf(*documentOfNestedTubes(99));
+    ASSERT_EQ(beyond.errorMessage, "");
+    EXPECT_EQ(beyond.warnings,
+              std::vector<std::string>{QtRocket::OpenRocketSaver::nestingBeyondLoaderBound(101)});
+    EXPECT_EQ(reimportWarnings(beyond.text),
+              std::vector<std::string>{
+                  QtRocket::LoaderWarnings::rockSimElementNestedTooDeeply("BodyTube")});
+}
+
+// A parachute of more lines than the loader takes for a count: the save warning with how many
+// such counts there are and the largest, and the loader's for each on the way back.
+TEST(RockSimSaver, AParachuteOfMoreLinesThanTheLoaderTakesGivesASaveWarning)
+{
+    EXPECT_EQ(QtRocket::DocumentConfig::kMaxCount, 10000);
+    const std::unique_ptr<OpenRocketDocument> document = documentOfStages(1);
+    auto& first = tubeOf(*document, 1).addChild(std::make_unique<QtRocket::Parachute>());
+    first.setLineCount(10000);
+    const Exported within = exportOf(*document);
+    ASSERT_EQ(within.errorMessage, "");
+    EXPECT_EQ(within.warnings, std::vector<std::string>{});
+    EXPECT_EQ(reimportWarnings(within.text), std::vector<std::string>{});
+
+    first.setLineCount(10001);
+    tubeOf(*document, 1).addChild(std::make_unique<QtRocket::Parachute>()).setLineCount(20000);
+    const Exported beyond = exportOf(*document);
+    ASSERT_EQ(beyond.errorMessage, "");
+    EXPECT_EQ(beyond.warnings, std::vector<std::string>{
+                                   QtRocket::OpenRocketSaver::countsBeyondLoaderBound(2, 20000)});
+    EXPECT_EQ(reimportWarnings(beyond.text),
+              std::vector<std::string>{QtRocket::LoaderWarnings::countAboveBound(10000)});
+}
+
+// The warnings of the loader's bounds come after the export's others, in the .ork save's order.
+TEST(RockSimSaver, TheBoundWarningsFollowTheOthersInTheOrkSavesOrder)
+{
+    const std::unique_ptr<OpenRocketDocument> document = documentOfPods(99);
+    document->getRocket().setName("bad\x01name");
+    BodyTube& tube = tubeOf(*document, 1);
+    tube.addChild(std::make_unique<QtRocket::RailButton>()).setName("Button");
+    tube.addChild(std::make_unique<QtRocket::Parachute>()).setLineCount(10001);
+    RocketComponent* parent = &tube;
+    for (int i = 0; i < 99; ++i)
+    {
+        parent = &parent->addChild(std::make_unique<QtRocket::InnerTube>());
+    }
+    const Exported exported = exportOf(*document);
+    ASSERT_EQ(exported.errorMessage, "");
+    EXPECT_EQ(exported.warnings, (std::vector<std::string>{
+                                     RockSimExportContext::componentLeftOut("Button"),
+                                     std::string{QtRocket::OpenRocketSaver::kDroppedCharacters},
+                                     QtRocket::OpenRocketSaver::nestingBeyondLoaderBound(101),
+                                     QtRocket::OpenRocketSaver::assembliesBeyondLoaderBound(101),
+                                     QtRocket::OpenRocketSaver::countsBeyondLoaderBound(1, 10001),
+                                 }));
 }
 
 }  // namespace

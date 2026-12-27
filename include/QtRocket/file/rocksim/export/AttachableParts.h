@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <vector>
 
 namespace QtRocket
 {
@@ -14,11 +15,14 @@ class BasePartDto;
 ///     <AttachedParts></AttachedParts>
 ///
 /// and the classes that write one implement this interface (the nose cones and transitions, the
-/// body tubes and the inner tubes, and with the later parts of the export the pods).
+/// body tubes and the inner tubes, and the pods and parallel stages).
 ///
 /// Differences from Java:
 /// - A part is handed over (std::unique_ptr): the container owns its parts, in the order they
 ///   were added, which is the order they are written in.
+/// - getAttachedParts() is part of the interface (Java: a bean getter of BodyTubeDTO alone,
+///   BodyTubeDTO.java:233-235): RockSimSaver walks the parts of every container to count what
+///   QtRocket's loader would make of the file.
 /// - Java's addAttachedPart() ignores a part the container already holds (its contains() guard),
 ///   and removeAttachedPart() takes one out again. Both exist for the constructors that add
 ///   themselves or their siblings to the container of their parent (a tube coupler, the members
@@ -38,6 +42,10 @@ public:
     /// Attaches (associates) @p part with this component: it is written last in the element
     /// <AttachedParts>.
     virtual void addAttachedPart(std::unique_ptr<BasePartDto> part) = 0;
+
+    /// The parts attached so far, in the order they are written in.
+    [[nodiscard]] virtual const std::vector<std::unique_ptr<BasePartDto>>& getAttachedParts()
+        const noexcept = 0;
 
 protected:
     AttachableParts() = default;

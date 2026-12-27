@@ -79,9 +79,9 @@ using QtRocket::Test::rktFieldNames;
 
 // Port of RockSimDocumentDTOTest.testDTO (RockSimDocumentDTOTest.java:56): a nose cone with a
 // base diameter and a CG in a stage, the stage as the design's Stage3, the design named "Test" in
-// a document, marshalled. Java's test checks nothing of the text ("TODO need checks here to
-// validation that correct things were done"): here the text is the one JAXB wrote for the same
-// tree, byte for byte.
+// a document, marshalled. Java's test checks nothing of the text (its comment says that the
+// checks are still to be written): here the text is the one JAXB wrote for the same tree, byte
+// for byte.
 TEST(RockSimDocumentDto, Dto)
 {
     RockSimExportContext context;

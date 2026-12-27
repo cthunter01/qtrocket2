@@ -22,6 +22,9 @@ class RockSimXmlWriter;
 ///
 /// A list without a simulation is the empty element, <SimulationResultsList/>, which OpenRocket
 /// writes for a design without a simulation.
+///
+/// Differences from Java: the design and the list are held by value; Java's getters, which
+/// nothing uses, are not ported.
 class RockSimDocumentDto final
 {
 public:

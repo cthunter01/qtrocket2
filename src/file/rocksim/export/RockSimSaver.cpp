@@ -5,10 +5,19 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "QtRocket/document/OpenRocketDocument.h"
+#include "QtRocket/file/GeneralRocketLoader.h"
+#include "QtRocket/file/openrocket/ComponentHandler.h"
+#include "QtRocket/file/openrocket/DocumentConfig.h"
 #include "QtRocket/file/openrocket/OpenRocketSaver.h"
+#include "QtRocket/file/rocksim/StageHandler.h"
+#include "QtRocket/file/rocksim/export/AttachableParts.h"
+#include "QtRocket/file/rocksim/export/BasePartDto.h"
+#include "QtRocket/file/rocksim/export/ParachuteDto.h"
+#include "QtRocket/file/rocksim/export/PodSetDto.h"
 #include "QtRocket/file/rocksim/export/RockSimDesignDto.h"
 #include "QtRocket/file/rocksim/export/RockSimDocumentDto.h"
 #include "QtRocket/file/rocksim/export/RockSimExportContext.h"
@@ -35,6 +44,11 @@ constexpr std::size_t kMaxStages = 3;
 constexpr int kStage3 = 3;
 constexpr int kStage2 = 2;
 constexpr int kStage1 = 1;
+
+// The stage counts from which a reader takes <Stage2Parts> and <Stage1Parts>
+// (RocketDesignHandler).
+constexpr int kStage2Count = 2;
+constexpr int kStage1Count = 3;
 
 /// The rocket's direct stages, in their order (Java: getAxialStages()).
 [[nodiscard]] std::vector<AxialStage*> axialStagesOf(Rocket& rocket)
@@ -97,12 +111,136 @@ constexpr int kStage1 = 1;
     return result;
 }
 
-/// Java: toRockSimDesignDTO().
-[[nodiscard]] RockSimDesignDto toRockSimDesignDto(Rocket& rocket, RockSimExportContext& context)
+/// What QtRocket's RockSim loader comes to while it reads an exported design, by the bounds it
+/// has on a rocket (BaseHandler::fitsLoaderBounds(), AttachedPartsHandler::isNestedTooDeeply()
+/// and BaseHandler::countWithinBound()): each counted as the loader counts it, in the order in
+/// which it reads the file, and by itself, as though it had no other bound (OpenRocketSaver's
+/// rule for an .ork file).
+struct LoaderLoad
+{
+    /// The components below the rocket and the stages, booster sets and pod sets among them
+    /// that the loader's tree holds at this point of the file.
+    std::size_t components{0};
+    std::size_t assemblies{0};
+    /// The most of each that the tree holds at any point.
+    std::size_t mostComponents{0};
+    std::size_t mostAssemblies{0};
+    /// The depth of the deepest part: 1 for a stage, 2 for a stage's part, one more for each
+    /// <AttachedParts> a part stands in.
+    int deepest{0};
+    /// The line counts of parachutes above DocumentConfig::kMaxCount, and the largest of them.
+    std::size_t countsAboveBound{0};
+    int         largestCount{0};
+
+    /// Takes @p made components, of which @p madeAssemblies are assemblies, into the tree at
+    /// the depth @p depth.
+    void attach(std::size_t made, std::size_t madeAssemblies, int depth) noexcept
+    {
+        components += made;
+        assemblies += madeAssemblies;
+        mostComponents = std::max(mostComponents, components);
+        mostAssemblies = std::max(mostAssemblies, assemblies);
+        deepest        = std::max(deepest, depth);
+    }
+};
+
+/// Reads @p part, which stands at the depth @p depth, and the parts attached to it into
+/// @p load, as the loader's handlers read the part's element.
+void readPart(const BasePartDto& part, int depth, LoaderLoad& load)
+{
+    // PodHandler makes a pod set and a parallel stage for an <ExternalPod> and attaches both
+    // before it reads the pod's parts; the one the pod is not leaves the tree when the element
+    // ends. Every other part is one component.
+    const bool        isPod = dynamic_cast<const PodSetDto*>(&part) != nullptr;
+    const std::size_t made  = isPod ? 2 : 1;
+    load.attach(made, isPod ? made : 0, depth);
+    if (const auto* const parachute = dynamic_cast<const ParachuteDto*>(&part);
+        parachute != nullptr && parachute->getShroudLineCount() > DocumentConfig::kMaxCount)
+    {
+        ++load.countsAboveBound;
+        load.largestCount = std::max(load.largestCount, parachute->getShroudLineCount());
+    }
+    if (const auto* const holder = dynamic_cast<const AttachableParts*>(&part))
+    {
+        for (const std::unique_ptr<BasePartDto>& attached : holder->getAttachedParts())
+        {
+            readPart(*attached, depth + 1, load);
+        }
+    }
+    if (isPod)
+    {
+        --load.components;
+        --load.assemblies;
+    }
+}
+
+/// Reads @p stage, a stage of the file, and its parts into @p load.
+void readStage(const StageDto& stage, LoaderLoad& load)
+{
+    load.attach(1, 1, StageHandler::kPartDepth - 1);
+    for (const std::unique_ptr<BasePartDto>& part : stage.getExternalPart())
+    {
+        readPart(*part, StageHandler::kPartDepth, load);
+    }
+}
+
+/// What the loader comes to while it reads @p design: RocketDesignHandler makes a stage for
+/// <Stage3Parts> always, for <Stage2Parts> when the stage count is at least 2 and for
+/// <Stage1Parts> when it is 3.
+[[nodiscard]] LoaderLoad loaderLoadOf(const RocketDesignDto& design)
+{
+    LoaderLoad load;
+    readStage(design.getStage3(), load);
+    if (design.getStageCount() >= kStage2Count)
+    {
+        readStage(design.getStage2(), load);
+    }
+    if (design.getStageCount() == kStage1Count)
+    {
+        readStage(design.getStage1(), load);
+    }
+    return load;
+}
+
+/// Java: toRockSimDesignDTO(). @p load is set to what QtRocket's loader would come to while it
+/// reads the design (QtRocket's own).
+[[nodiscard]] RockSimDesignDto toRockSimDesignDto(Rocket& rocket, RockSimExportContext& context,
+                                                  LoaderLoad& load)
 {
     RockSimDesignDto result;
-    result.setDesign(toRocketDesignDto(rocket, context));
+    RocketDesignDto  design = toRocketDesignDto(rocket, context);
+    load                    = loaderLoadOf(design);
+    result.setDesign(std::move(design));
     return result;
+}
+
+/// Adds the save warnings for the bounds of QtRocket's loader that a file of @p bytes bytes
+/// whose design comes to @p load exceeds, in OpenRocketSaver's order and with its texts (see
+/// the header).
+void addLoaderBoundWarnings(std::size_t bytes, const LoaderLoad& load, WarningSet& warnings)
+{
+    if (bytes > GeneralRocketLoader::kMaxDocumentBytes)
+    {
+        warnings.add(OpenRocketSaver::documentBeyondLoaderBound(bytes));
+    }
+    if (load.mostComponents > DocumentConfig::kMaxComponents)
+    {
+        warnings.add(OpenRocketSaver::componentsBeyondLoaderBound(load.mostComponents));
+    }
+    if (load.deepest > ComponentHandler::kMaxDepth)
+    {
+        warnings.add(
+            OpenRocketSaver::nestingBeyondLoaderBound(static_cast<std::size_t>(load.deepest)));
+    }
+    if (load.mostAssemblies > DocumentConfig::kMaxAssemblies)
+    {
+        warnings.add(OpenRocketSaver::assembliesBeyondLoaderBound(load.mostAssemblies));
+    }
+    if (load.countsAboveBound > 0)
+    {
+        warnings.add(
+            OpenRocketSaver::countsBeyondLoaderBound(load.countsAboveBound, load.largestCount));
+    }
 }
 
 }  // namespace
@@ -116,7 +254,8 @@ Result<std::string> RockSimSaver::marshalToRockSim(const OpenRocketDocument& doc
     const std::unique_ptr<Rocket> exportRocket = document.getRocket().copyRocketWithOriginalId();
     RockSimExportContext          context;
     RockSimDocumentDto            result;
-    result.setDesign(toRockSimDesignDto(*exportRocket, context));
+    LoaderLoad                    load;
+    result.setDesign(toRockSimDesignDto(*exportRocket, context, load));
     // The simulations are the document's own, whose rocket is not the copy: the context the
     // design has filled joins the two, by the components' ids.
     result.setSimulationResultsList(SimulationResultsListDto(document, context));
@@ -144,6 +283,9 @@ Result<std::string> RockSimSaver::marshalToRockSim(const OpenRocketDocument& doc
     {
         context.warnings().add(RockSimExportContext::kNonFiniteNumbers);
     }
+    // QtRocket's own (the user's answer of 2026-10-16 for the .ork save: a save warning for every
+    // bound of QtRocket's loader that the saved design exceeds). The file is written all the same.
+    addLoaderBoundWarnings(writer.text().size(), load, context.warnings());
     warnings.addAll(context.warnings());
     return writer.text();
 }

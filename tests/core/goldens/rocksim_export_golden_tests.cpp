@@ -2,13 +2,16 @@
 // tools/openrocket-interchange's family rocksim-export; GoldenRockSimExport.h): the tables as the
 // generator wrote them (RockSimExportGoldenTables), the comparison the export's tests use,
 // rockSimTextDifferences() (RockSimExportGoldenText), and QtRocket's export of each design against
-// its export.rkt (RockSimExportGolden): of the four synthetic designs so far, while the examples
-// are exported and not yet compared (RockSimExportGoldenGaps).
+// its export.rkt (RockSimExportGolden), over the twenty designs: the text, the warnings from a
+// table whose lines are checked against the design, and the file GeneralRocketSaver saves; and
+// QtRocket's RockSim import of each export.rkt against OpenRocket's own, which the goldens record
+// (RockSimExportGoldenReimport).
 
 #include <algorithm>
 #include <array>
 #include <cstddef>
 #include <format>
+#include <memory>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -18,16 +21,29 @@
 #include <gtest/gtest.h>
 
 #include "QtRocket/document/OpenRocketDocument.h"
+#include "QtRocket/document/StorageOptions.h"
+#include "QtRocket/file/GeneralRocketSaver.h"
 #include "QtRocket/file/LoadedDocument.h"
+#include "QtRocket/file/openrocket/DocumentConfig.h"
 #include "QtRocket/file/rocksim/export/RockSimExportContext.h"
 #include "QtRocket/file/rocksim/export/RockSimSaver.h"
 #include "QtRocket/logging/Warning.h"
 #include "QtRocket/logging/WarningSet.h"
+#include "QtRocket/motor/IgnitionEvent.h"
+#include "QtRocket/motor/Motor.h"
+#include "QtRocket/preferences/InMemoryPreferences.h"
+#include "QtRocket/rocket/LaunchLug.h"
+#include "QtRocket/rocket/MotorConfiguration.h"
+#include "QtRocket/rocket/MotorMount.h"
+#include "QtRocket/rocket/RailButton.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
+#include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/util/Error.h"
+#include "QtRocket/util/FileIo.h"
 #include "goldens/GoldenData.h"
 #include "goldens/GoldenExamples.h"
+#include "goldens/GoldenRockSim.h"
 #include "goldens/GoldenRockSimExport.h"
 
 namespace
@@ -932,23 +948,29 @@ TEST(RockSimExportGoldenText, EveryChangeOfASimulationIsReportedAndNothingWithin
 
 // ============================================================================== the export
 
-/// The designs whose export is compared with OpenRocket's so far, in the manifest's order: the
-/// four synthetic designs. The export writes every kind of part and the simulations; the 16
-/// examples join when their comparison is settled (RockSimExportGoldenGaps).
-constexpr std::array<std::string_view, 4> kPortedDesigns{
-    "synthetic-airframe", "synthetic-attachments", "synthetic-pods-and-boosters",
-    "synthetic-simulations"};
-
-/// The cases of kPortedDesigns.
-[[nodiscard]] std::vector<RockSimExportDesignCase> portedDesignCases()
+/// A warning of a simulation's motor, as the tables below hold it: the simulation's name, the
+/// name of the motor's mount, the motor's code, and the element Java files the motor under
+/// though the file's stage of that element does not hold its mount; without an element, a motor
+/// that never ignites and is left out of the file.
+struct MotorLine
 {
-    std::vector<RockSimExportDesignCase> cases;
-    cases.reserve(kPortedDesigns.size());
-    for (const std::string_view input : kPortedDesigns)
+    std::string_view simulation;
+    std::string_view mount;
+    std::string_view code;
+    std::string_view misfiledUnder;
+};
+
+/// The export's warning of @p line.
+[[nodiscard]] std::string warningOf(const MotorLine& line)
+{
+    using QtRocket::RockSimExportContext;
+    if (line.misfiledUnder.empty())
     {
-        cases.push_back({.input = std::string{input}});
+        return RockSimExportContext::motorLeftOut(line.code, line.mount, line.simulation,
+                                                  RockSimExportContext::kMotorNeverIgnites);
     }
-    return cases;
+    return RockSimExportContext::motorMisfiled(line.code, line.mount, line.simulation,
+                                               line.misfiledUnder);
 }
 
 /// What the export of one simulation of the design synthetic-simulations warns of. The design
@@ -993,62 +1015,112 @@ constexpr std::array<SimulationsFlight, 6> kSimulationsFlights{{
      .lower                     = "F52T"},
 }};
 
-/// The warnings of the design synthetic-simulations: for each simulation, in the order of its
-/// motors, the sustainer's motor that never ignites and is left out, the boosters' motor, which
-/// Java files under Stage2Engines though the boosters are parts of the file's first stage (one
-/// warning for the two boosters: equal texts), and the lower stage's, which Java files under
+/// The motor warnings of the design synthetic-simulations: for each simulation, in the order of
+/// its motors, the sustainer's motor that never ignites and is left out, the boosters' motor,
+/// which Java files under Stage2Engines though the boosters are parts of the file's first stage
+/// (one warning for the two boosters: equal texts), and the lower stage's, which Java files under
 /// Stage1Engines, a stage the file does not have.
-[[nodiscard]] std::vector<std::string> simulationsExportWarnings()
+[[nodiscard]] std::vector<MotorLine> simulationsMotorLines()
 {
-    using QtRocket::RockSimExportContext;
-    std::vector<std::string> warnings;
+    std::vector<MotorLine> lines;
     for (const SimulationsFlight& flight : kSimulationsFlights)
     {
         if (!flight.sustainerThatNeverIgnites.empty())
         {
-            warnings.push_back(RockSimExportContext::motorLeftOut(
-                flight.sustainerThatNeverIgnites, "Sustainer mount", flight.simulation,
-                RockSimExportContext::kMotorNeverIgnites));
+            lines.push_back({.simulation    = flight.simulation,
+                             .mount         = "Sustainer mount",
+                             .code          = flight.sustainerThatNeverIgnites,
+                             .misfiledUnder = ""});
         }
-        warnings.push_back(RockSimExportContext::motorMisfiled(flight.booster, "Booster mount",
-                                                               flight.simulation, "Stage2Engines"));
-        warnings.push_back(RockSimExportContext::motorMisfiled(flight.lower, "Lower mount",
-                                                               flight.simulation, "Stage1Engines"));
+        lines.push_back({.simulation    = flight.simulation,
+                         .mount         = "Booster mount",
+                         .code          = flight.booster,
+                         .misfiledUnder = "Stage2Engines"});
+        lines.push_back({.simulation    = flight.simulation,
+                         .mount         = "Lower mount",
+                         .code          = flight.lower,
+                         .misfiledUnder = "Stage1Engines"});
     }
-    return warnings;
+    return lines;
 }
 
-/// The warnings the export of the design @p input gives, in their order: the stage the
-/// airframe's file cannot hold, its fourth; of the attachments, in the order of the design, the
-/// launch lug of two instances, the rail button and the body tube whose mass override covers
-/// its subcomponents; none of the pods and boosters (the heavy pod's override covers no
-/// subcomponent); and of the simulations those of their engines (simulationsExportWarnings()).
-[[nodiscard]] std::vector<std::string> expectedExportWarnings(std::string_view input)
+/// The warnings of a design's export: those of its parts and stages, then those of its
+/// simulations' motors, each in the export's order.
+struct ExpectedWarnings
 {
-    if (input == "synthetic-simulations")
+    std::vector<std::string> ofTheDesign;
+    std::vector<MotorLine>   ofTheMotors;
+
+    /// The texts, in the export's order.
+    [[nodiscard]] std::vector<std::string> texts() const
     {
-        return simulationsExportWarnings();
+        std::vector<std::string> all = ofTheDesign;
+        for (const MotorLine& line : ofTheMotors)
+        {
+            all.push_back(warningOf(line));
+        }
+        return all;
+    }
+};
+
+/// The warnings the export of the design @p input gives, in their order; a design that is not
+/// named gives none (twelve of the examples and the pods and boosters, whose heavy pod's
+/// override covers no subcomponent).
+/// - Four examples hold rail buttons, which the format has no place for: Chute release, Dual
+///   parachute deployment and Parallel booster staging one, Two stage high power rocket two of
+///   one name, which are one warning (equal texts). Dual parachute deployment's override that
+///   covers subcomponents is its stage's, which the file's stage holds: no warning.
+/// - Parallel booster staging has one stage, whose body tube holds the boosters, a parallel
+///   stage: its stage number is 1, so Java files the boosters' motor under Stage2Engines, while
+///   the boosters are parts of the file's one stage, Stage3Parts (one warning for the two
+///   boosters: equal texts).
+/// - The airframe's fourth stage, which the file cannot hold.
+/// - Of the attachments, in the order of the design: the launch lug of two instances, the rail
+///   button and the body tube whose mass override covers its subcomponents.
+/// - Of the simulations those of their engines (simulationsMotorLines()).
+[[nodiscard]] ExpectedWarnings expectedExportWarnings(std::string_view input)
+{
+    using QtRocket::RockSimExportContext;
+    if (input == "example-chute-release" || input == "example-dual-parachute-deployment" ||
+        input == "example-two-stage-high-power-rocket")
+    {
+        return {.ofTheDesign = {RockSimExportContext::componentLeftOut("Rail Button")},
+                .ofTheMotors = {}};
+    }
+    if (input == "example-parallel-booster-staging")
+    {
+        return {.ofTheDesign = {RockSimExportContext::componentLeftOut("Rail Button")},
+                .ofTheMotors = {{.simulation    = "Simulation 1",
+                                 .mount         = "Booster Motor Tube",
+                                 .code          = "E12",
+                                 .misfiledUnder = "Stage2Engines"}}};
     }
     if (input == "synthetic-airframe")
     {
-        return {QtRocket::RockSimExportContext::stageLeftOut("Fourth")};
+        return {.ofTheDesign = {RockSimExportContext::stageLeftOut("Fourth")}, .ofTheMotors = {}};
     }
     if (input == "synthetic-attachments")
     {
-        return {
-            QtRocket::RockSimExportContext::launchLugInstances("Two lugs", 2),
-            QtRocket::RockSimExportContext::componentLeftOut("Rail buttons"),
-            QtRocket::RockSimExportContext::subcomponentOverride(
-                "Tube with a covering mass override"),
-        };
+        return {.ofTheDesign =
+                    {
+                        RockSimExportContext::launchLugInstances("Two lugs", 2),
+                        RockSimExportContext::componentLeftOut("Rail buttons"),
+                        RockSimExportContext::subcomponentOverride(
+                            "Tube with a covering mass override"),
+                    },
+                .ofTheMotors = {}};
+    }
+    if (input == "synthetic-simulations")
+    {
+        return {.ofTheDesign = {}, .ofTheMotors = simulationsMotorLines()};
     }
     return {};
 }
 
 /// The differences of the export of the design @p input from OpenRocket's that come from outside
 /// the export (another subsystem's number beyond the comparison's tolerance), pinned as
-/// rockSimTextDifferences() words them: none so far. A difference is pinned here with its cause,
-/// never met by a wider tolerance.
+/// rockSimTextDifferences() words them, each with the element, its cause and its OpenRocket bug:
+/// none. A difference is pinned here with its cause, never met by a wider tolerance.
 [[nodiscard]] std::vector<std::string> pinnedExportDifferences(std::string_view /*input*/)
 {
     return {};
@@ -1063,25 +1135,25 @@ struct DesignExport
     std::string              error;
 };
 
-/// RockSimSaver::marshalToRockSim() of the design @p input, loaded and settled as the generator
-/// exported it.
-[[nodiscard]] DesignExport exportOfDesign(std::string_view input)
+/// The texts of @p warnings, in their order.
+[[nodiscard]] std::vector<std::string> textsOf(const QtRocket::WarningSet& warnings)
 {
-    const QtRocket::Result<QtRocket::LoadedDocument> loaded =
-        QtRocket::Test::loadSettledGoldenRockSimExportDesign(rktCaseOrFail(input));
-    DesignExport exported;
-    if (!loaded)
-    {
-        exported.error = loaded.error().toString();
-        return exported;
-    }
-    QtRocket::WarningSet          warnings;
-    QtRocket::Result<std::string> text =
-        QtRocket::RockSimSaver::marshalToRockSim(*loaded->document, warnings);
+    std::vector<std::string> texts;
     for (const QtRocket::Warning& warning : warnings)
     {
-        exported.warnings.push_back(warning.toString());
+        texts.push_back(warning.toString());
     }
+    return texts;
+}
+
+/// RockSimSaver::marshalToRockSim() of @p document.
+[[nodiscard]] DesignExport exportOf(const QtRocket::OpenRocketDocument& document)
+{
+    QtRocket::WarningSet          warnings;
+    QtRocket::Result<std::string> text =
+        QtRocket::RockSimSaver::marshalToRockSim(document, warnings);
+    DesignExport exported;
+    exported.warnings = textsOf(warnings);
     if (!text)
     {
         exported.error = text.error().toString();
@@ -1091,72 +1163,406 @@ struct DesignExport
     return exported;
 }
 
+/// GeneralRocketSaver::saveToBytes() of @p document with storage options of the RockSim format:
+/// the file's bytes as a text, and the save's warnings.
+[[nodiscard]] DesignExport saveOf(QtRocket::OpenRocketDocument& document)
+{
+    const QtRocket::InMemoryPreferences preferences;
+    QtRocket::GeneralRocketSaver        saver(preferences);
+    QtRocket::StorageOptions            options;
+    options.setFileType(QtRocket::StorageOptions::FileType::ROCKSIM);
+    const QtRocket::Result<std::vector<std::byte>> bytes = saver.saveToBytes(document, options);
+    DesignExport                                   saved;
+    saved.warnings = textsOf(saver.getWarnings());
+    if (!bytes)
+    {
+        saved.error = bytes.error().toString();
+        return saved;
+    }
+    saved.text = QtRocket::bytesToString(*bytes);
+    return saved;
+}
+
 class RockSimExportGolden : public ::testing::TestWithParam<RockSimExportDesignCase>
-{ };
+{
+protected:
+    /// The design of the case, loaded and settled as the generator exported it; a failure of the
+    /// test and no document when it does not load.
+    [[nodiscard]] static QtRocket::Result<QtRocket::LoadedDocument> loadDesign()
+    {
+        QtRocket::Result<QtRocket::LoadedDocument> loaded =
+            QtRocket::Test::loadSettledGoldenRockSimExportDesign(rktCaseOrFail(GetParam().input));
+        if (!loaded)
+        {
+            ADD_FAILURE() << loaded.error().toString();
+        }
+        return loaded;
+    }
+};
 
 // QtRocket's export of a design is OpenRocket's with QtRocket's fixes, export.rkt: the same
 // lines, the doubles within the goldens' tolerance and everything else exactly; and its warnings
-// are exactly the expected ones.
+// are exactly the table's.
 TEST_P(RockSimExportGolden, TheExportIsOpenRocketsWithQtRocketsFixes)
 {
     const std::string& input    = GetParam().input;
     const std::string  expected = exportTextOrFail(input, "export.rkt");
     ASSERT_FALSE(expected.empty());
-    const DesignExport exported = exportOfDesign(input);
+    const QtRocket::Result<QtRocket::LoadedDocument> loaded = loadDesign();
+    ASSERT_TRUE(loaded.has_value());
+    const DesignExport exported = exportOf(*loaded->document);
     ASSERT_EQ(exported.error, "");
     EXPECT_EQ(QtRocket::Test::rockSimTextDifferences(exported.text, expected),
               pinnedExportDifferences(input));
-    EXPECT_EQ(exported.warnings, expectedExportWarnings(input));
+    EXPECT_EQ(exported.warnings, expectedExportWarnings(input).texts());
 }
 
-INSTANTIATE_TEST_SUITE_P(Ported, RockSimExportGolden, ::testing::ValuesIn(portedDesignCases()),
-                         QtRocket::Test::rockSimExportDesignCaseTestName);
-
-/// The ported designs that are no design case of the goldens.
-[[nodiscard]] std::vector<std::string> portedDesignsThatAreNoCase()
+// A save of the design in the RockSim format is that text and nothing else, byte for byte, with
+// the export's warnings.
+TEST_P(RockSimExportGolden, TheSavedRockSimFileIsTheExportsText)
 {
-    const std::vector<std::string> inputs = designCaseInputs();
-    std::vector<std::string>       unknown;
-    for (const std::string_view input : kPortedDesigns)
+    const QtRocket::Result<QtRocket::LoadedDocument> loaded = loadDesign();
+    ASSERT_TRUE(loaded.has_value());
+    const DesignExport exported = exportOf(*loaded->document);
+    ASSERT_EQ(exported.error, "");
+    const DesignExport saved = saveOf(*loaded->document);
+    ASSERT_EQ(saved.error, "");
+    EXPECT_TRUE(saved.text == exported.text) << "the saved file is not the export's text";
+    EXPECT_EQ(saved.warnings, exported.warnings);
+}
+
+/// The component of @p rocket that is a direct stage and holds @p component, or nullptr.
+[[nodiscard]] const QtRocket::RocketComponent* directStageOf(
+    const QtRocket::Rocket& rocket, const QtRocket::RocketComponent& component)
+{
+    const QtRocket::RocketComponent* top = &component;
+    while (top->getParent() != nullptr && top->getParent() != &rocket)
     {
-        if (std::ranges::find(inputs, std::string{input}) == inputs.end())
-        {
-            unknown.emplace_back(input);
-        }
+        top = top->getParent();
     }
-    return unknown;
+    return top->getParent() == &rocket ? top : nullptr;
 }
 
-/// The design cases outside kPortedDesigns whose export gives no text: each with its error.
-[[nodiscard]] std::vector<std::string> otherDesignsThatAreNotExported()
+/// Adds to @p lines the warnings that @p component, a component below one of the first three
+/// stages of a design, and the components below it call for by what they are, whatever the
+/// export does: a rail button, which the format has no place for; a launch lug of several
+/// instances, of which the file holds one; a component whose mass or CG override covers
+/// subcomponents it has.
+void addPartLines(const QtRocket::RocketComponent& component, std::vector<std::string>& lines)
 {
-    std::vector<std::string> notExported;
-    for (const std::string& input : designCaseInputs())
+    using QtRocket::RockSimExportContext;
+    if (dynamic_cast<const QtRocket::RailButton*>(&component) != nullptr)
     {
-        if (std::ranges::find(kPortedDesigns, std::string_view{input}) != kPortedDesigns.end())
+        lines.push_back(RockSimExportContext::componentLeftOut(component.getName()));
+    }
+    if (const auto* const lug = dynamic_cast<const QtRocket::LaunchLug*>(&component);
+        lug != nullptr && lug->getInstanceCount() > 1)
+    {
+        lines.push_back(
+            RockSimExportContext::launchLugInstances(lug->getName(), lug->getInstanceCount()));
+    }
+    const bool massCovers =
+        component.isMassOverridden() && component.isSubcomponentsOverriddenMass();
+    const bool cgCovers = component.isCGOverridden() && component.isSubcomponentsOverriddenCG();
+    if (component.getChildCount() > 0 && (massCovers || cgCovers))
+    {
+        lines.push_back(RockSimExportContext::subcomponentOverride(component.getName()));
+    }
+    for (const QtRocket::RocketComponent* const child : component.getChildren())
+    {
+        addPartLines(*child, lines);
+    }
+}
+
+/// The warnings the design @p rocket calls for by what it holds, sorted and each once: those of
+/// the parts of its first three stages (addPartLines()) and one for each stage beyond the third.
+[[nodiscard]] std::vector<std::string> designLinesOf(const QtRocket::Rocket& rocket)
+{
+    std::vector<std::string> lines;
+    std::size_t              stageIndex = 0;
+    for (const QtRocket::RocketComponent* const stage : rocket.getChildren())
+    {
+        if (stageIndex++ >= 3)
         {
+            lines.push_back(QtRocket::RockSimExportContext::stageLeftOut(stage->getName()));
             continue;
         }
-        const DesignExport exported = exportOfDesign(input);
-        if (!exported.error.empty() || !exported.text.starts_with("<RockSimDocument>\n") ||
-            !exported.text.ends_with("\n</RockSimDocument>"))
+        for (const QtRocket::RocketComponent* const part : stage->getChildren())
         {
-            notExported.push_back(exported.error.empty() ? input : input + ": " + exported.error);
+            addPartLines(*part, lines);
         }
     }
-    return notExported;
+    std::ranges::sort(lines);
+    const auto repeated = std::ranges::unique(lines);
+    lines.erase(repeated.begin(), repeated.end());
+    return lines;
 }
 
-TEST(RockSimExportGoldenGaps, ThePortedDesignsAreDesignCases)
+/// @p lines sorted.
+[[nodiscard]] std::vector<std::string> sorted(std::vector<std::string> lines)
 {
-    EXPECT_EQ(portedDesignsThatAreNoCase(), std::vector<std::string>{});
+    std::ranges::sort(lines);
+    return lines;
 }
 
-// The export writes every design: none of the designs that are not compared yet, the examples
-// with their pods, boosters and simulations, is refused.
-TEST(RockSimExportGoldenGaps, EveryOtherDesignIsExported)
+/// The first component named @p name below @p component, in pre-order, or nullptr.
+[[nodiscard]] const QtRocket::RocketComponent* findNamed(const QtRocket::RocketComponent& component,
+                                                         std::string_view                 name)
 {
-    EXPECT_EQ(otherDesignsThatAreNotExported(), std::vector<std::string>{});
+    for (const QtRocket::RocketComponent* const child : component.getChildren())
+    {
+        if (child->getName() == name)
+        {
+            return child;
+        }
+        if (const QtRocket::RocketComponent* const found = findNamed(*child, name))
+        {
+            return found;
+        }
+    }
+    return nullptr;
 }
+
+/// The element under which Java files the engines of a mount of the stage number @p stageNumber
+/// (SimulationResultsDTO), "?" beyond the third.
+[[nodiscard]] std::string_view engineElementOfStage(int stageNumber)
+{
+    constexpr std::array<std::string_view, 3> kElements{"Stage3Engines", "Stage2Engines",
+                                                        "Stage1Engines"};
+    return stageNumber >= 0 && stageNumber < 3 ? kElements.at(static_cast<std::size_t>(stageNumber))
+                                               : std::string_view{"?"};
+}
+
+/// The index of the direct stage of @p rocket that holds @p component, or -1.
+[[nodiscard]] int directStageIndexOf(const QtRocket::Rocket&          rocket,
+                                     const QtRocket::RocketComponent& component)
+{
+    const QtRocket::RocketComponent* const top   = directStageOf(rocket, component);
+    int                                    index = 0;
+    for (const QtRocket::RocketComponent* const stage : rocket.getChildren())
+    {
+        if (stage == top)
+        {
+            return index;
+        }
+        ++index;
+    }
+    return -1;
+}
+
+/// Why @p line is not a warning the design @p document calls for; empty when it is: the design
+/// has a simulation of the line's name, in whose flight configuration the motor mount of the
+/// line's name holds a motor of the line's code, which either never ignites (a motor left out)
+/// or stands in a stage whose number, which counts the parallel stages, is the line's element
+/// and not the direct stage's that holds the mount (a motor filed under another stage).
+[[nodiscard]] std::string motorLineProblem(const QtRocket::OpenRocketDocument& document,
+                                           const MotorLine&                    line)
+{
+    const std::vector<std::shared_ptr<QtRocket::Simulation>> simulations =
+        document.getSimulations();
+    const auto simulation = std::ranges::find_if(simulations, [&line](const auto& candidate) {
+        return candidate->getName() == line.simulation;
+    });
+    if (simulation == simulations.end())
+    {
+        return std::format("no simulation '{}'", line.simulation);
+    }
+    const QtRocket::Rocket&                rocket    = document.getRocket();
+    const QtRocket::RocketComponent* const component = findNamed(rocket, line.mount);
+    const auto* const mount = dynamic_cast<const QtRocket::MotorMount*>(component);
+    if (component == nullptr || mount == nullptr)
+    {
+        return std::format("no motor mount '{}'", line.mount);
+    }
+    const QtRocket::MotorConfiguration& configuration =
+        mount->getMotorConfig((*simulation)->getFlightConfigurationId());
+    const std::shared_ptr<const QtRocket::Motor> motor = configuration.getMotor();
+    if (motor == nullptr || (motor->getCode() != line.code && motor->getDesignation() != line.code))
+    {
+        return std::format("'{}' holds no motor {} in '{}'", line.mount, line.code,
+                           line.simulation);
+    }
+    const bool neverIgnites = configuration.getIgnitionEvent() == QtRocket::IgnitionEvent::NEVER;
+    if (line.misfiledUnder.empty())
+    {
+        return neverIgnites ? "" : std::format("the motor of '{}' ignites", line.mount);
+    }
+    const int stageNumber = component->getStageNumber();
+    if (neverIgnites || engineElementOfStage(stageNumber) != line.misfiledUnder ||
+        directStageIndexOf(rocket, *component) == stageNumber)
+    {
+        return std::format("the motor of '{}' is not misfiled under {}", line.mount,
+                           line.misfiledUnder);
+    }
+    return {};
+}
+
+/// motorLineProblem() of every line of @p lines that has one.
+[[nodiscard]] std::vector<std::string> motorLineProblems(
+    const QtRocket::OpenRocketDocument& document, const std::vector<MotorLine>& lines)
+{
+    std::vector<std::string> problems;
+    for (const MotorLine& line : lines)
+    {
+        if (std::string problem = motorLineProblem(document, line); !problem.empty())
+        {
+            problems.push_back(std::move(problem));
+        }
+    }
+    return problems;
+}
+
+// Each line of the table is a warning the design calls for, read from the design and not from the
+// export: the table's warnings of the parts and stages are exactly those of the rail buttons, the
+// launch lugs of several instances, the covering overrides and the stages beyond the third that
+// the design holds, and each of its motors stands in the design as the line says.
+TEST_P(RockSimExportGolden, TheTablesWarningsAreWhatTheDesignHolds)
+{
+    const QtRocket::Result<QtRocket::LoadedDocument> loaded = loadDesign();
+    ASSERT_TRUE(loaded.has_value());
+    const ExpectedWarnings expected = expectedExportWarnings(GetParam().input);
+    EXPECT_EQ(designLinesOf(loaded->document->getRocket()), sorted(expected.ofTheDesign));
+    EXPECT_EQ(motorLineProblems(*loaded->document, expected.ofTheMotors),
+              std::vector<std::string>{});
+}
+
+INSTANTIATE_TEST_SUITE_P(Designs, RockSimExportGolden,
+                         ::testing::ValuesIn(QtRocket::Test::rockSimExportDesignCases()),
+                         QtRocket::Test::rockSimExportDesignCaseTestName);
+
+// ============================================================================== the reimport
+
+/// A component of a tree as a line: its depth (0 for the rocket), its Java class and its name.
+[[nodiscard]] std::string treeLine(int depth, std::string_view javaClass, std::string_view name)
+{
+    return std::format("{} {} | {}", depth, javaClass, name);
+}
+
+/// Adds @p component, which stands at @p depth, and the components below it to @p lines, in
+/// pre-order.
+void addTreeLines(const QtRocket::RocketComponent& component, int depth,
+                  std::vector<std::string>& lines)
+{
+    lines.push_back(
+        treeLine(depth, QtRocket::DocumentConfig::javaClassName(component), component.getName()));
+    for (const QtRocket::RocketComponent* const child : component.getChildren())
+    {
+        addTreeLines(*child, depth + 1, lines);
+    }
+}
+
+/// What a loader made of an export: its tree, line by line, and its warnings; or why it did not
+/// load.
+struct Reimport
+{
+    std::vector<std::string> tree;
+    std::vector<std::string> warnings;
+    std::string              error;
+};
+
+/// What OpenRocket's loader made of @p exported, as its table records it.
+[[nodiscard]] Reimport openRocketsReimportOf(const GoldenRockSimExportFile& exported)
+{
+    Reimport reimport;
+    reimport.error    = exported.reimport.loads ? "" : exported.reimport.error.value_or("?");
+    reimport.warnings = exported.reimport.warnings;
+    for (const QtRocket::Test::GoldenRockSimReimportedComponent& component :
+         exported.reimport.components)
+    {
+        reimport.tree.push_back(treeLine(component.depth, component.javaClass, component.name));
+    }
+    return reimport;
+}
+
+/// What QtRocket's loader makes of the export @p text, read as a .rkt file is.
+[[nodiscard]] Reimport qtRocketsReimportOf(std::string_view text)
+{
+    const QtRocket::Result<QtRocket::Test::ImportedRockSim> imported =
+        QtRocket::Test::importRockSimBytes(QtRocket::stringToBytes(text));
+    Reimport reimport;
+    if (!imported)
+    {
+        reimport.error = imported.error().toString();
+        return reimport;
+    }
+    reimport.warnings = textsOf(imported->loaded.warnings);
+    addTreeLines(imported->loaded.document->getRocket(), 0, reimport.tree);
+    return reimport;
+}
+
+/// The line @p index of @p lines, or "(none)" beyond its last.
+[[nodiscard]] std::string lineAt(const std::vector<std::string>& lines, std::size_t index)
+{
+    return index < lines.size() ? lines[index] : "(none)";
+}
+
+/// How the tree @p actual is not @p expected, line by line: "line <n>: <actual> where <expected>
+/// is expected", with "(none)" for a line one of them lacks.
+[[nodiscard]] std::vector<std::string> treeDifferences(const std::vector<std::string>& actual,
+                                                       const std::vector<std::string>& expected)
+{
+    std::vector<std::string> differences;
+    for (std::size_t i = 0; i < std::max(actual.size(), expected.size()); ++i)
+    {
+        const std::string actualLine   = lineAt(actual, i);
+        const std::string expectedLine = lineAt(expected, i);
+        if (actualLine != expectedLine)
+        {
+            differences.push_back(
+                std::format("line {}: {} where {} is expected", i + 1, actualLine, expectedLine));
+        }
+    }
+    return differences;
+}
+
+/// The differences of QtRocket's reading of the export of the design @p input from OpenRocket's
+/// that the import causes, pinned as reimportDifferences() words them, each with its cause: none.
+/// QtRocket's RockSim import reads every export of the goldens into the tree OpenRocket's reads
+/// it into, without a warning, as OpenRocket's.
+[[nodiscard]] std::vector<std::string> pinnedReimportDifferences(std::string_view /*input*/)
+{
+    return {};
+}
+
+/// How the reading @p actual of an export is not the reading @p expected: treeDifferences() of
+/// the trees, then "warning: <text>" for each warning of @p actual that @p expected lacks.
+[[nodiscard]] std::vector<std::string> reimportDifferences(const Reimport& actual,
+                                                           const Reimport& expected)
+{
+    std::vector<std::string> differences = treeDifferences(actual.tree, expected.tree);
+    for (const std::string& warning : actual.warnings)
+    {
+        if (std::ranges::find(expected.warnings, warning) == expected.warnings.end())
+        {
+            differences.push_back("warning: " + warning);
+        }
+    }
+    return differences;
+}
+
+class RockSimExportGoldenReimport : public ::testing::TestWithParam<RockSimExportDesignCase>
+{ };
+
+// QtRocket's RockSim import reads a design's export.rkt into the tree OpenRocket's own import
+// read it into (export.json's reimport: every component's depth, class and name, in pre-order),
+// with OpenRocket's warnings, of which no design's export has one.
+TEST_P(RockSimExportGoldenReimport, QtRocketReadsTheExportAsOpenRocketDoes)
+{
+    const std::string&                   input    = GetParam().input;
+    const GoldenRockSimExportCase        golden   = rktCaseOrFail(input);
+    const GoldenRockSimExportFile* const exported = golden.findExport("export.rkt");
+    ASSERT_NE(exported, nullptr);
+    const Reimport expected = openRocketsReimportOf(*exported);
+    ASSERT_EQ(expected.error, "");
+    ASSERT_GT(expected.tree.size(), 1U);
+    const Reimport actual = qtRocketsReimportOf(exported->text);
+    ASSERT_EQ(actual.error, "");
+    EXPECT_EQ(reimportDifferences(actual, expected), pinnedReimportDifferences(input));
+    EXPECT_EQ(expected.warnings, std::vector<std::string>{});
+}
+
+INSTANTIATE_TEST_SUITE_P(Designs, RockSimExportGoldenReimport,
+                         ::testing::ValuesIn(QtRocket::Test::rockSimExportDesignCases()),
+                         QtRocket::Test::rockSimExportDesignCaseTestName);
 
 }  // namespace

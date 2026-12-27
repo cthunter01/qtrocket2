@@ -16,6 +16,10 @@ class RockSimXmlWriter;
 /// ShoulderLen and ShoulderOD (the aft shoulder's length and diameter), in mm.
 ///
 /// A flipped nose cone (a tail cone) is not written as one: StageDto makes a TransitionDto of it.
+///
+/// Differences from Java: every constructor takes the export's context, which gives the serial
+/// number (BasePartDto), so Java's constructors without one are not ported; of the bean
+/// accessors only setBaseDia() is, which the port of RockSimDocumentDTOTest calls.
 class NoseConeDto final : public AbstractTransitionDto
 {
 public:

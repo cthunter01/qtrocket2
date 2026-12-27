@@ -89,6 +89,13 @@ public:
     /// Adds @p part to the end of the attached parts.
     void addAttachedPart(std::unique_ptr<BasePartDto> part) final;
 
+    /// The attached parts, in their order.
+    [[nodiscard]] const std::vector<std::unique_ptr<BasePartDto>>& getAttachedParts()
+        const noexcept final
+    {
+        return m_attachedParts;
+    }
+
 protected:
     /// Copy constructor: fully populates this instance with values taken from the
     /// single-instance pod set or parallel stage @p theORPodSet, and with the parts of its

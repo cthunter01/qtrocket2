@@ -15,6 +15,9 @@ class RockSimXmlWriter;
 ///
 /// write() writes the element <RocketDesign> with the design, and nothing without one (Java's
 /// null field); the element around it is RockSimDocumentDto's.
+///
+/// Differences from Java: the design is held by value; Java's getter, which nothing uses, is not
+/// ported.
 class RockSimDesignDto final
 {
 public:

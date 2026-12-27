@@ -20,6 +20,9 @@ class RockSimXmlWriter;
 /// those parts filled (RockSimSaver.java:110): see SimulationResultsDto.
 ///
 /// write() writes the records alone: the element around them is its owner's (RockSimDocumentDto).
+///
+/// Differences from Java: the records are held by value, and the list is read only (Java's
+/// getSimulations() hands out the list itself).
 class SimulationResultsListDto final
 {
 public:

@@ -587,6 +587,7 @@ add_executable(QtRocket_core_tests
     file/rocksim/export/ParachuteDtoTests.cpp
     file/rocksim/export/ParallelStageDtoTests.cpp
     file/rocksim/export/PodSetDtoTests.cpp
+    file/rocksim/export/rocksim_export_round_trip_tests.cpp
     file/rocksim/export/rocksim_simulation_export_tests.cpp
     file/rocksim/export/RockSimDocumentDtoTests.cpp
     file/rocksim/export/RockSimExportContextTests.cpp

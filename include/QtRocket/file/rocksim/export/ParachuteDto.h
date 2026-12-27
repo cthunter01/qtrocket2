@@ -24,13 +24,17 @@ class RockSimXmlWriter;
 /// name it.
 ///
 /// Differences from Java: the constructor takes the export's context, which is never null here
-/// (BasePartDto); Java's constructors without one and the bean accessors are not ported.
+/// (BasePartDto); Java's constructors without one and the bean accessors are not ported, but
+/// for getShroudLineCount(), which RockSimSaver reads for the bound QtRocket's loader has on it.
 class ParachuteDto final : public BasePartDto
 {
 public:
     /// Copy constructor. Fully populates this instance with values taken from the corresponding
     /// OR Parachute.
     ParachuteDto(const Parachute& theORParachute, RockSimExportContext& context);
+
+    /// ShroudLineCount, the parachute's line count.
+    [[nodiscard]] int getShroudLineCount() const noexcept { return m_shroudLineCount; }
 
 protected:
     /// "Parachute".

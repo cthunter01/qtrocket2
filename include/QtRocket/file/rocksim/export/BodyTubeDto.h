@@ -58,6 +58,13 @@ public:
     /// Adds @p part to the end of the attached parts.
     void addAttachedPart(std::unique_ptr<BasePartDto> part) final;
 
+    /// The attached parts, in their order.
+    [[nodiscard]] const std::vector<std::unique_ptr<BasePartDto>>& getAttachedParts()
+        const noexcept final
+    {
+        return m_attachedParts;
+    }
+
 protected:
     /// Copy constructor for the subclass of an inner tube (Java: BodyTubeDTO(InnerTube,
     /// RockSimExportContext), "used by subclasses"): the base part of @p theORInnerTube alone;

@@ -18,6 +18,10 @@ class Transition;
 ///
 /// A flipped nose cone (a tail cone) is written as one too (StageDto): its fore and aft values
 /// are those the flipped component gives, the tip aft.
+///
+/// Differences from Java: the constructor takes the export's context, which gives the serial
+/// number (BasePartDto); Java's constructors without one and the bean accessors, which nothing
+/// uses, are not ported.
 class TransitionDto final : public AbstractTransitionDto
 {
 public:

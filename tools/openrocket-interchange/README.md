@@ -14,7 +14,7 @@ writes it: each family records OpenRocket's commit in a manifest of its own.
 | Family | Files | Read by |
 |---|---|---|
 | `svg-export` | `tests/data/goldens/interchange/svg-export/`: `manifest.json` and a directory per input (16 examples, 2 synthetic designs) with `export.json` and its sheets `<options>.svg`, a synthetic design's `design.ork` too (59 files, about 1 MB) | `tests/core/goldens/svg_export_golden_tests.cpp` (`SvgExportGoldenTables`, `SvgExportGolden`, `SvgExportGoldenSynthetic`, `SvgExportGoldenMutation`) through `tests/core/goldens/GoldenSvgExport.h` (in `QtRocket_test_support`, so that the GUI's tests of the SVG export compare with the same sheets) |
-| `rocksim-export` | `tests/data/goldens/interchange/rocksim-export/`: `manifest.json` and a directory per input (16 examples, 4 synthetic designs, `text-rules`) with `export.json` and its export `export.rkt` (`text-rules`: `hand-made.rkt` and `texts.rkt`), a synthetic design's `design.ork` too (48 files, about 1.4 MB) | `tests/core/goldens/rocksim_export_golden_tests.cpp` (`RockSimExportGoldenTables`, `RockSimExportGoldenText`, and the suite `RockSimExportGolden` of the export itself) and `tests/core/file/rocksim/export/RockSimXmlWriterTests.cpp` through `tests/core/goldens/GoldenRockSimExport.h` (in `QtRocket_test_support`) |
+| `rocksim-export` | `tests/data/goldens/interchange/rocksim-export/`: `manifest.json` and a directory per input (16 examples, 4 synthetic designs, `text-rules`) with `export.json` and its export `export.rkt` (`text-rules`: `hand-made.rkt` and `texts.rkt`), a synthetic design's `design.ork` too (48 files, about 1.4 MB) | `tests/core/goldens/rocksim_export_golden_tests.cpp` (`RockSimExportGoldenTables`, `RockSimExportGoldenText`, the suite `RockSimExportGolden` of the export itself and `RockSimExportGoldenReimport` of QtRocket's import of the exports) and `tests/core/file/rocksim/export/RockSimXmlWriterTests.cpp` through `tests/core/goldens/GoldenRockSimExport.h` (in `QtRocket_test_support`) |
 
 Each family is a directory beside this README with its program (`svg-export/SvgExportGoldens.java`,
 `rocksim-export/RockSimExportGoldens.java`, and their helpers).
@@ -273,7 +273,11 @@ doubles (one, or several between commas or bars) in an element that is not a tex
 ShroudLineMaterial, Comments, SimulationName, EngineCode, EngineMfg) compared number by number within a relative 1e-9
 (the masses, CGs and angles come from libm, whose last bits differ between Java, glibc, Apple's libm and the UCRT),
 every other line exactly. `RockSimXmlWriterTests` writes `hand-made.rkt` and `texts.rkt` call by call, byte for byte.
-`RockSimExportGolden` compares QtRocket's export of each design with its `export.rkt`.
+`RockSimExportGolden` compares QtRocket's export of each of the 20 designs with its `export.rkt` (no difference is
+pinned), its warnings with a table whose lines are checked against the design, and the file `GeneralRocketSaver` saves
+in the RockSim format with that text, byte for byte. `RockSimExportGoldenReimport` reads each `export.rkt` with
+QtRocket's own RockSim import and compares the tree (each component's depth, class and name) and the warnings with the
+recorded reimport of OpenRocket's (no difference is pinned).
 
 ## Running
 

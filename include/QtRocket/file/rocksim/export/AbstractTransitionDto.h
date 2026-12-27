@@ -44,6 +44,13 @@ public:
     /// Adds @p part to the end of the attached parts.
     void addAttachedPart(std::unique_ptr<BasePartDto> part) final;
 
+    /// The attached parts, in their order.
+    [[nodiscard]] const std::vector<std::unique_ptr<BasePartDto>>& getAttachedParts()
+        const noexcept final
+    {
+        return m_attachedParts;
+    }
+
 protected:
     /// A transition with Java's defaults (AbstractTransitionDTO.java:36-43): ShapeCode 1,
     /// ConstructionType 1, no wall thickness, no shape parameter, nothing attached.

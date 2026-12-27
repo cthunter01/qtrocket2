@@ -50,6 +50,12 @@ public:
     /// Adds @p theExternalPartDto to the end of the stage's parts.
     void addExternalPart(std::unique_ptr<BasePartDto> theExternalPartDto);
 
+    /// The stage's parts, in their order (Java: getExternalPart()).
+    [[nodiscard]] const std::vector<std::unique_ptr<BasePartDto>>& getExternalPart() const noexcept
+    {
+        return m_externalPart;
+    }
+
     /// Writes the stage's parts, in their order, into the element that is open.
     void write(RockSimXmlWriter& writer) const;
 

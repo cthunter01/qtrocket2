@@ -3,7 +3,7 @@
 // The inner tube of the RockSim export, rule by rule (OpenRocket's InnerBodyTubeDTO.java:59-141):
 // a body tube inside a tube, and a cluster as one tube for each of its members. With the cluster
 // half of the port of RockSimDocumentDTOTest.testInstancedComponentsExportPreservesMiddleOffsets()
-// (its pod half comes with the pods); the other expectations are the Java source's.
+// (PodSetDtoTests.cpp has the test whole); the other expectations are the Java source's.
 
 #include <cmath>
 #include <cstddef>
