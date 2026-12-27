@@ -44,7 +44,10 @@ import javax.swing.tree.TreePath;
  * can open with, the design's first stage (a click on the stage in the window's tree before the item is chosen) and
  * none, each with the SVG preferences at their defaults (the eight keys removed from the store) and with the option
  * set "crosshair" of the SVG export goldens stored (tests/data/goldens/interchange/svg-export/manifest.json: every
- * option another than its default; the generator checks the values below against that file). For each case:
+ * option another than its default; the generator checks the values below against that file); and, with nothing
+ * selected, two stores whose three numbers lie outside the bounds of their fields, all above ("above-bounds") and all
+ * below them ("below-bounds"), the crosshair drawn so that its fields are enabled: what the fields then show and what
+ * the dialog then answers. For each case:
  * <ol>
  * <li>the eight SVG preferences as the store answers them;</li>
  * <li>the dialog: its title, modality, whether it is resizable, its default button (none), whether Escape is bound
@@ -69,9 +72,9 @@ import javax.swing.tree.TreePath;
  * <ul>
  * <li>DESIGN {"file", "rocket": the rocket's name, "components": their count}</li>
  * <li>MESSAGE {"title", "message"}</li>
- * <li>CASE {"name", "preferences": "defaults" or "crosshair", "selection": [paths]}, then PREFERENCES, DIALOG, WALK
- * (the entries up to ENDWALK {"entries": count}), OPTIONS, three TREE records ("opened", "selectAll", "selectNone"),
- * END {"name"}</li>
+ * <li>CASE {"name", "preferences": "defaults", "crosshair", "above-bounds" or "below-bounds" (Stored's names),
+ * "selection": [paths]}, then PREFERENCES, DIALOG, WALK (the entries up to ENDWALK {"entries": count}), OPTIONS, three
+ * TREE records ("opened", "selectAll", "selectNone"), END {"name"}</li>
  * <li>PREFERENCES and OPTIONS {"strokeColor": [r, g, b], "strokeWidthMm", "drawCrosshair", "crosshairColor",
  * "crosshairSizeMm", "showLabels", "labelColor", "partSpacingM"}: every number Java's Double.toString()</li>
  * <li>DIALOG {"title", "modality", "resizable", "defaultButton": its text or null, "escape": whether the root pane
@@ -94,6 +97,24 @@ public final class SvgOptionsDialogProbe {
 			ApplicationPreferences.SVG_SHOW_LABELS, ApplicationPreferences.SVG_LABEL_COLOR,
 			ApplicationPreferences.SVG_PART_SPACING);
 
+	/** What a case's store holds. */
+	enum Stored {
+		/** Nothing: every SVG preference at its default. */
+		DEFAULTS("defaults"),
+		/** The goldens' option set "crosshair". */
+		CROSSHAIR("crosshair"),
+		/** The defaults with the crosshair drawn and the three numbers above their fields' bounds. */
+		ABOVE_BOUNDS("above-bounds"),
+		/** The defaults with the crosshair drawn and the three numbers below their fields' bounds. */
+		BELOW_BOUNDS("below-bounds");
+
+		final String text;
+
+		Stored(String text) {
+			this.text = text;
+		}
+	}
+
 	/** The dialogs' owner: a window that is never shown. */
 	static JFrame owner;
 
@@ -111,10 +132,13 @@ public final class SvgOptionsDialogProbe {
 				owner = new JFrame();
 				design(example);
 				message();
-				for (boolean crosshair : new boolean[] { false, true }) {
+				for (Stored stored : new Stored[] { Stored.DEFAULTS, Stored.CROSSHAIR }) {
 					for (boolean stage : new boolean[] { true, false }) {
-						dialog(example, crosshair, stage);
+						dialog(example, stored, stage);
 					}
+				}
+				for (Stored stored : new Stored[] { Stored.ABOVE_BOUNDS, Stored.BELOW_BOUNDS }) {
+					dialog(example, stored, false);
 				}
 			});
 		} catch (Throwable e) {
@@ -171,13 +195,17 @@ public final class SvgOptionsDialogProbe {
 
 	/**
 	 * The SVG preferences at their defaults (the eight keys removed: SwingPreferences.clearPreferences() would remove
-	 * the node other instances hold), or the goldens' option set "crosshair" stored through the setters.
+	 * the node other instances hold), and what {@code stored} holds besides, stored through the setters: they take any
+	 * number.
 	 */
-	static void store(ApplicationPreferences preferences, boolean crosshair) {
+	static void store(ApplicationPreferences preferences, Stored stored) {
 		for (String key : SVG_KEYS) {
 			preferences.putString(key, null);
 		}
-		if (crosshair) {
+		switch (stored) {
+		case DEFAULTS -> {
+		}
+		case CROSSHAIR -> {
 			preferences.setSVGStrokeColor(new Color(255, 0, 0));
 			preferences.setSVGStrokeWidth(0.25);
 			preferences.setSVGDrawCrosshair(true);
@@ -187,20 +215,35 @@ public final class SvgOptionsDialogProbe {
 			preferences.setSVGLabelColor(new Color(0, 128, 0));
 			preferences.setSVGPartSpacing(0.0);
 		}
+		// SVGOptionPanel's bounds: the stroke width 0.001 to 10 mm (:69), the crosshair's size 0.1 to 100 mm (:95), the
+		// part spacing 0 to 1 m (:141).
+		case ABOVE_BOUNDS -> {
+			preferences.setSVGDrawCrosshair(true);
+			preferences.setSVGStrokeWidth(20.0);
+			preferences.setSVGCrosshairSize(200.0);
+			preferences.setSVGPartSpacing(2.0);
+		}
+		case BELOW_BOUNDS -> {
+			preferences.setSVGDrawCrosshair(true);
+			preferences.setSVGStrokeWidth(0.0001);
+			preferences.setSVGCrosshairSize(0.01);
+			preferences.setSVGPartSpacing(-1.0);
+		}
+		}
 	}
 
-	static void dialog(File example, boolean crosshair, boolean stage) throws Exception {
+	static void dialog(File example, Stored stored, boolean stage) throws Exception {
 		ApplicationPreferences preferences = Application.getPreferences();
-		store(preferences, crosshair);
+		store(preferences, stored);
 		OpenRocketDocument document = OptimizerEnvironment.loadSettled(example);
 		List<RocketComponent> selection = new ArrayList<>();
 		if (stage) {
 			selection.add(document.getRocket().getChild(0));
 		}
-		String name = (crosshair ? "crosshair" : "defaults") + (stage ? "-stage-selected" : "-nothing-selected");
+		String name = stored.text + (stage ? "-stage-selected" : "-nothing-selected");
 		Map<String, Object> start = CanonicalJson.object();
 		start.put("name", name);
-		start.put("preferences", crosshair ? "crosshair" : "defaults");
+		start.put("preferences", stored.text);
 		start.put("selection", paths(selection));
 		OptimizerEnvironment.line("CASE", CanonicalJson.write(start));
 		OptimizerEnvironment.line("PREFERENCES",
@@ -234,7 +277,7 @@ public final class SvgOptionsDialogProbe {
 		OptimizerEnvironment.line("END", CanonicalJson.write(end));
 		dialog.dispose();
 		// The next case starts from the defaults again, and so does whatever runs after the probe's last case.
-		store(preferences, false);
+		store(preferences, Stored.DEFAULTS);
 	}
 
 	/** A double as Java's Double.toString() writes it. */

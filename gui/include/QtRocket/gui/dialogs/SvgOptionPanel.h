@@ -79,7 +79,9 @@ class UserPrompts;
 ///   0.001 to 10 mm Java's spinner keeps the constructor's clamp as its text (SVGOptionPanel.java:
 ///   69-70) while the export takes the stored value (SvgOptionsDialog.java:202 sets the field
 ///   without an event: a stored 20 mm is exported as 20 mm beside the text "10"). Here the field
-///   shows 20 mm, and options() gives it until the field is edited.
+///   shows 20 mm, and options() gives it until the field is edited. The text is the unit's, as
+///   everywhere: a stored 0.0001 mm reads "0" (Unit::toString(): nothing under 0.0005), where
+///   Java's text is the bound "0.001".
 /// - The colour buttons are no default buttons of a dialog (Java's buttons are none either: a
 ///   QPushButton in a QDialog would be pressed by Return).
 /// - A unit selector keeps its own width, the row's other width empty at its right. Java's is a

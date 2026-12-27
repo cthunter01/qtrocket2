@@ -487,10 +487,10 @@ TEST_F(SvgOptionPanelTest, AStoredStrokeWidthOutsideItsBoundsIsShownAndGivenAsIt
     // The constructor's dm.setValue(prefs.getSVGStrokeWidth()) clamps (SVGOptionPanel.java:70),
     // but SvgOptionsDialog.setFromPreferences() then sets the field past the model
     // (setStrokeWidth(), SvgOptionsDialog.java:202 and SVGOptionPanel.java:164-166): the export
-    // takes the stored value. The probe of OpenRocket's panel: a stored 20 mm gives
-    // getStrokeWidth() 20.0 beside the spinner's text "10", a stored 0.0001 mm gives 0.0001
-    // beside "0.001". QtRocket's field shows the value the export takes (a deviation, said at
-    // SvgOptionPanel).
+    // takes the stored value. OpenRocket's dialog (SvgOptionsDialogPins.h, the cases outside the
+    // bounds): a stored 20 mm gives getStrokeWidth() 20.0 beside the spinner's text "10", a stored
+    // 0.0001 mm gives 0.0001 beside "0.001". QtRocket's field shows the value the export takes (a
+    // deviation, said at SvgOptionPanel).
     ScriptedUserPrompts prompts;
     SvgOptionPanel      large(defaultOptions().withStrokeWidth(20.0), prompts, nullptr);
     EXPECT_EQ(large.options().getStrokeWidthMm(), 20.0);
@@ -506,6 +506,8 @@ TEST_F(SvgOptionPanelTest, AStoredStrokeWidthOutsideItsBoundsIsShownAndGivenAsIt
     const SvgOptionPanel small(defaultOptions().withStrokeWidth(0.0001), prompts, nullptr);
     EXPECT_EQ(small.options().getStrokeWidthMm(), 0.0001);
     EXPECT_EQ(small.strokeWidth()->value(), 0.0001);
+    // As the unit writes so small a number (Unit::toString()).
+    EXPECT_EQ(small.strokeWidthSpinner().text(), QStringLiteral("0"));
 }
 
 TEST_F(SvgOptionPanelTest, AColourIsChosenThroughThePrompts)

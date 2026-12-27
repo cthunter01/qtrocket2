@@ -1637,17 +1637,20 @@ QtRocket's `dialogs/SvgOptionsDialog`. One JSON document,
 
 The probe loads the example "A simple model rocket" and settles it, anew for each case, and makes the dialog as
 `BasicFrame.exportSvgProfilesAction()` makes it (`new SvgOptionsDialog(frame, document, components)`, then
-`setFromPreferences(preferences)`). Four cases: the components the dialog is made with are the design's first stage (a
-click on the stage in the window's tree before File > Export as > SVG) or none, and the SVG preferences are at their
-defaults (the eight keys removed from the store) or hold the option set "crosshair" of the SVG export goldens
+`setFromPreferences(preferences)`). Six cases. In four, the components the dialog is made with are the design's first
+stage (a click on the stage in the window's tree before File > Export as > SVG) or none, and the SVG preferences are at
+their defaults (the eight keys removed from the store) or hold the option set "crosshair" of the SVG export goldens
 (`tests/data/goldens/interchange/svg-export/manifest.json`: every option another than its default: a red stroke of
-0.25 mm, a blue crosshair of 5 mm, green labels, no part spacing), stored through `ApplicationPreferences`' setters.
+0.25 mm, a blue crosshair of 5 mm, green labels, no part spacing), stored through `ApplicationPreferences`' setters. In
+the other two nothing is selected, the crosshair is drawn and the three numbers lie outside the bounds of their fields:
+"above-bounds" (a stroke of 20 mm, a crosshair of 200 mm, parts 2 m apart) and "below-bounds" (0.0001 mm, 0.01 mm and
+-1 m), which the store's setters and getters take as they are.
 
 `svg-options-dialog.json` holds "design" (the example's file, its rocket's name and the number of its components),
 "noSelection" (the title and the text of the message that OK shows with no component selected, `SVGOptionPanel.
 noSelection.title` and `.message`; the probe never opens it) and "cases", per case:
-- "name", "preferences" ("defaults" or "crosshair") and "selection" (the components the dialog was made with, each by
-  its golden path: "/" the rocket, "/0/1/3" the child indices from the rocket down);
+- "name", "preferences" ("defaults", "crosshair", "above-bounds" or "below-bounds") and "selection" (the components the
+  dialog was made with, each by its golden path: "/" the rocket, "/0/1/3" the child indices from the rocket down);
 - "stored": the eight SVG preferences as the store answers them (the colours as [r, g, b], the numbers Java's
   `Double.toString()`);
 - "dialog": its title ("SVG Export Options", a literal of the Java source), modality, whether it is resizable, its
@@ -1660,9 +1663,11 @@ noSelection.title` and `.message`; the probe never opens it) and "cases", per ca
   box, with its tool tip, enabled state and MigLayout constraints), the tab "Components", the tree and the buttons in
   order: Select All, Select None, Cancel, OK;
 - "options": what OK would answer for the fields as they open (`getExportOptions()`), in the form of "stored". With
-  the defaults and with "crosshair" it is "stored" (both lie within the fields' bounds; a stored stroke width outside
-  0.001 to 10 mm, where Java's field and its answer differ, is no case: `dialogs/SvgOptionPanel.h` says what QtRocket
-  shows there);
+  the defaults and with "crosshair" it is "stored" (both lie within the fields' bounds). Outside the bounds the
+  crosshair's size and the part spacing are clamped (`DoubleModel.setValue()` in the panel's constructor: 100 mm and
+  1 m, 0.1 mm and 0 m), and the stroke width is the stored one, while the field's text in the walk is the clamped one
+  ("10" and "0.001"; `setFromPreferences()` sets the width past its model): `dialogs/SvgOptionPanel.h` says what
+  QtRocket shows there;
 - "tree": its "rows" (every row is shown: the tree is expanded), each with its golden path, depth, name, Java class
   and "offered" (drawn enabled by `SelectableComponentTreeRenderer` and selectable in `ToggleTreeSelectionModel`, which
   the generator checks to agree), and the components selected, by golden path in the order OK would answer them
@@ -1671,10 +1676,11 @@ noSelection.title` and `.message`; the probe never opens it) and "cases", per ca
 
 The generator checks the records against each other and against the SVG export goldens (`tools/openrocket-interchange`,
 family `svg-export`): the preferences a case stored are the goldens' option set ("dialog", the defaults, or
-"crosshair"); the rows are the design's components, the same in the case's three states; the offered rows are the
-components the goldens' export of the example offers (`example-a-simple-model-rocket/export.json`'s "offered": golden
-path, Java class and name, in order); the three selections are those above; and the walk holds one tree, one tab and
-the four buttons in order. It writes no value of its own.
+"crosshair") or the numbers outside the bounds above; the options are the stored ones by the rule above; the rows are
+the design's components, the same in the case's three states; the offered rows are the components the goldens' export of
+the example offers (`example-a-simple-model-rocket/export.json`'s "offered": golden path, Java class and name, in
+order); the three selections are those above; and the walk holds one tree, one tab and the four buttons in order. It
+writes no value of its own.
 
 `SvgOptionsDialogGolden` (`tests/gui/dialogs/svg_options_dialog_golden_tests.cpp`, through `SvgOptionsDialogPins.h`)
 makes QtRocket's dialog over the same design, settled, with each case's stored options and selection, and compares it
@@ -1683,10 +1689,12 @@ default button, the selection), with no line left out: its texts, tool tips, col
 rows are OpenRocket's; then the components' golden paths and Java classes, the options OK answers and the selections of
 Select All and Select None. It does not compare the texts' keys, the MigLayout constraints and the dialog's size in
 pixels. What differs is named in the test (each documented where it is made, and in `docs/gui-differences.md`, "SVG
-export"): the title and the Cancel and OK buttons go through `tr()` (the table's entries of the two buttons have no key:
-literals of the Java source) and Escape closes the dialog (`dialogs/SvgOptionsDialog.h`); a change of the dialog's width
-is shared by the split's sides in proportion to their widths, not 40 % to the options; and the tree's deviations are
-`tree/SelectableComponentTreeView.h`'s (no drag and drop, bug 134; Shift and the arrow keys), which no row shows.
+export"): a stroke width stored outside its field's bounds is shown as it is, the width the export takes
+(`dialogs/SvgOptionPanel.h`); the title and the Cancel and OK buttons go through `tr()` (the table's entries of the two
+buttons have no key: literals of the Java source) and Escape closes the dialog (`dialogs/SvgOptionsDialog.h`); a change
+of the dialog's width is shared by the split's sides in proportion to their widths, not 40 % to the options; and the
+tree's deviations are `tree/SelectableComponentTreeView.h`'s (no drag and drop, bug 134; Shift and the arrow keys),
+which no row shows.
 
 ## Regenerating
 
@@ -2104,7 +2112,8 @@ QtRocket's fixes of OpenRocket bugs 136, 139 and 140 applied by the generator. T
 
 Milestone 8's run 2, part G5, added `svg-options-dialog` (OpenRocket's SVG Export Options dialog over "A simple model
 rocket", with and without a component selected, with the default options and with another set stored), checked against
-the SVG export goldens of `tools/openrocket-interchange`. Two runs of `--check` gave the same table.
+the SVG export goldens of `tools/openrocket-interchange`; the run's review added the two cases whose stored numbers lie
+outside the fields' bounds. Two runs of `--check` gave the same table.
 
 The other generators of GUI-related tables: `tools/openrocket-panel-pins` (the configuration panels' pins),
 `tools/openrocket-goldens/figure-pins` (the core's figure shapes), `tools/openrocket-component-factory`,

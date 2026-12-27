@@ -108,8 +108,9 @@
 #   svg-options-dialog tests/data/goldens/gui/svg-options-dialog/svg-options-dialog.json (OpenRocket's SVG Export Options
 #                      dialog over the example "A simple model rocket", made with the first stage and with nothing
 #                      selected, with the SVG preferences at their defaults and with the option set "crosshair" of the SVG
-#                      export goldens stored: its options' rows, tab, tree and buttons, and the rows selected after Select
-#                      All and Select None; the probe runs under xvfb-run)
+#                      export goldens stored, and with numbers stored outside their fields' bounds: its options' rows, tab,
+#                      tree and buttons, the options it answers, and the rows selected after Select All and Select None;
+#                      the probe runs under xvfb-run)
 #
 # Every table is written into the work directory first (a spliced test file into a copy of the committed
 # one) and compared with the committed file byte for byte: an equal table leaves the committed file as it
@@ -859,10 +860,10 @@ for family in "${families[@]}"; do
         # OpenRocket's SVG Export Options dialog over the example "A simple model rocket" (a JDialog, which a headless AWT
         # refuses to make; it is never shown), made as File > Export as > SVG makes it with the first stage and with
         # nothing selected, with the SVG preferences at their defaults and with the option set "crosshair" of the SVG
-        # export goldens stored. The probe loads the design in the family optimizer's environment (its
-        # OptimizerEnvironment); the generator checks the stored options and the offered components against the SVG
-        # export goldens (tools/openrocket-interchange, family svg-export). A JSON document, written whole (nothing to
-        # copy first).
+        # export goldens stored, and with nothing selected with the three numbers stored above and below their fields'
+        # bounds. The probe loads the design in the family optimizer's environment (its OptimizerEnvironment); the
+        # generator checks the stored options and the offered components against the SVG export goldens
+        # (tools/openrocket-interchange, family svg-export). A JSON document, written whole (nothing to copy first).
         probe_sources=("${here}/optimizer/probe/OptimizerEnvironment.java")
         run_probe "${family}" SvgOptionsDialogProbe xvfb "${repo}" "${repo}/data/components"
         probe_sources=()

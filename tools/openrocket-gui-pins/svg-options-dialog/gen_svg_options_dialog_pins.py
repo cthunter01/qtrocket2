@@ -7,23 +7,28 @@ SelectableComponentTree) shows over the example "A simple model rocket":
 - "design": the example's file, its rocket's name and the number of its components;
 - "noSelection": the title and the text of the message that OK shows with no component selected;
 - "cases": the dialog made with the first stage or nothing selected, with the SVG preferences at their defaults or with
-  the option set "crosshair" of the SVG export goldens stored; per case its name, "preferences" ("defaults" or
-  "crosshair"), "selection" (the components the dialog was made with, by golden path), "stored" (the eight SVG
-  preferences as the store answers them), "dialog" (title, modality, whether it is resizable, the default button's
-  text or null, whether Escape is bound, its width and height, the split pane's divider location and resize weight),
-  "walk" (SwingFacts' format: the options' rows, the tab, the tree and the buttons), "options" (what OK would answer
-  for the fields as they open, getExportOptions()) and "tree": its "rows" (golden path, depth, name, Java class and
-  "offered": drawn enabled and selectable) and the components selected, by golden path in the order OK would answer
-  them, as the dialog opens ("opened"), after Select All ("selectAll") and after Select None ("selectNone").
+  the option set "crosshair" of the SVG export goldens stored, and with nothing selected with the three numbers stored
+  above and below the bounds of their fields; per case its name, "preferences" ("defaults", "crosshair",
+  "above-bounds" or "below-bounds"), "selection" (the components the dialog was made with, by golden path), "stored"
+  (the eight SVG preferences as the store answers them), "dialog" (title, modality, whether it is resizable, the
+  default button's text or null, whether Escape is bound, its width and height, the split pane's divider location and
+  resize weight), "walk" (SwingFacts' format: the options' rows, the tab, the tree and the buttons), "options" (what
+  OK would answer for the fields as they open, getExportOptions()) and "tree": its "rows" (golden path, depth, name,
+  Java class and "offered": drawn enabled and selectable) and the components selected, by golden path in the order OK
+  would answer them, as the dialog opens ("opened"), after Select All ("selectAll") and after Select None
+  ("selectNone").
 
 The generator checks the records against each other and against the SVG export goldens
 (tests/data/goldens/interchange/svg-export, tools/openrocket-interchange): the preferences stored are the goldens'
-option set of the case ("dialog" for the defaults, "crosshair"); every row is drawn enabled exactly when it can be
-selected; the rows are the design's components and the same in the case's three states; the offered rows are the
-components the goldens' export of the example offers (golden path, Java class and name, in order); the dialog opens
-with the offered ones of its selection selected, Select All selects the offered rows in their order and Select None
-none; and the walk holds one tree, one tab and the four buttons in the order Select All, Select None, Cancel, OK. It
-writes no value of its own: every number is Java's text.
+option set of the case ("dialog" for the defaults, "crosshair") or the numbers outside the bounds below; the options
+the dialog answers are the stored ones, the crosshair size and the part spacing clamped to their fields' bounds and the
+stroke width as it is stored (SVGOptionPanel's constructor, then SvgOptionsDialog.setFromPreferences(), which sets the
+stroke width past its model); every row is drawn enabled exactly when it can be selected; the rows are the design's
+components and the same in the case's three states; the offered rows are the components the goldens' export of the
+example offers (golden path, Java class and name, in order); the dialog opens with the offered ones of its selection
+selected, Select All selects the offered rows in their order and Select None none; and the walk holds one tree, one tab
+and the four buttons in the order Select All, Select None, Cancel, OK. It writes no value of its own: every number is
+Java's text.
 
 usage: gen_svg_options_dialog_pins.py TRANSCRIPT GOLDENS OUTPUT COMMIT
 """
@@ -49,9 +54,19 @@ CASES = [
     ("defaults-nothing-selected", "defaults"),
     ("crosshair-stage-selected", "crosshair"),
     ("crosshair-nothing-selected", "crosshair"),
+    ("above-bounds-nothing-selected", "above-bounds"),
+    ("below-bounds-nothing-selected", "below-bounds"),
 ]
 # The goldens' option set of a case's preferences.
 OPTION_SETS = {"defaults": "dialog", "crosshair": "crosshair"}
+# The preferences outside the fields' bounds: what the probe stores besides the defaults (its Stored).
+OUTSIDE_BOUNDS = {
+    "above-bounds": {"drawCrosshair": True, "strokeWidthMm": 20.0, "crosshairSizeMm": 200.0, "partSpacingM": 2.0},
+    "below-bounds": {"drawCrosshair": True, "strokeWidthMm": 0.0001, "crosshairSizeMm": 0.01, "partSpacingM": -1.0},
+}
+# The bounds of the fields whose models clamp what the dialog answers, in metres (SVGOptionPanel.java:95 and :141).
+CROSSHAIR_SIZE_BOUNDS_M = (0.0001, 0.1)
+PART_SPACING_BOUNDS_M = (0.0, 1.0)
 
 OPTION_MEMBERS = {"strokeColor", "strokeWidthMm", "drawCrosshair", "crosshairColor", "crosshairSizeMm", "showLabels",
                   "labelColor", "partSpacingM"}
@@ -104,6 +119,18 @@ def same_options(probe, golden):
         elif float(ours) != float(theirs):
             return False
     return True
+
+
+def clamp(value, bounds):
+    return min(max(value, bounds[0]), bounds[1])
+
+
+def answered_options(stored):
+    """What the dialog answers for fields nobody edits over the preferences @p stored (Java's arithmetic in doubles)."""
+    answered = dict(stored)
+    answered["crosshairSizeMm"] = clamp(float(stored["crosshairSizeMm"]) / 1000.0, CROSSHAIR_SIZE_BOUNDS_M) * 1000.0
+    answered["partSpacingM"] = clamp(float(stored["partSpacingM"]), PART_SPACING_BOUNDS_M)
+    return answered
 
 
 def check_rows(case, tree, design, offered, where):
@@ -190,9 +217,8 @@ def read_transcript(path, option_sets, offered):
             fail("%s: %s outside a case" % (where, kind))
         elif kind == "PREFERENCES":
             require_members(value, OPTION_MEMBERS, where)
-            if not same_options(value, option_sets[OPTION_SETS[case["preferences"]]]):
-                fail("%s: the preferences of %s are not the goldens' option set %s"
-                     % (where, case["name"], OPTION_SETS[case["preferences"]]))
+            if not same_options(value, option_sets[case["preferences"]]):
+                fail("%s: the preferences of %s are not the options %s" % (where, case["name"], case["preferences"]))
             case["stored"] = value
         elif kind == "DIALOG":
             require_members(value, DIALOG_MEMBERS, where)
@@ -207,6 +233,9 @@ def read_transcript(path, option_sets, offered):
             walk = None
         elif kind == "OPTIONS":
             require_members(value, OPTION_MEMBERS, where)
+            if not same_options(value, answered_options(case["stored"])):
+                fail("%s: %s does not answer the options stored, clamped to their fields' bounds"
+                     % (where, case["name"]))
             case["options"] = value
         elif kind == "TREE":
             require_members(value, {"when", "rows", "selected"}, where)
@@ -234,14 +263,19 @@ def read_transcript(path, option_sets, offered):
 
 
 def read_goldens(goldens):
-    """The SVG export goldens' option sets by name, and the components their export of the example offers."""
+    """The options a case's preferences hold, by the preferences' name (the SVG export goldens' sets, and those outside
+    the bounds over the goldens' defaults), and the components the goldens' export of the example offers."""
     directory = pathlib.Path(goldens)
     with open(directory / "manifest.json", encoding="utf-8") as manifest_file:
         manifest = json.load(manifest_file)
-    option_sets = {entry["name"]: entry for entry in manifest["options"]}
-    for name in OPTION_SETS.values():
-        if name not in option_sets or not OPTION_MEMBERS <= set(option_sets[name]):
+    golden_sets = {entry["name"]: entry for entry in manifest["options"]}
+    option_sets = {}
+    for preferences, name in OPTION_SETS.items():
+        if name not in golden_sets or not OPTION_MEMBERS <= set(golden_sets[name]):
             fail("%s: no option set %s with the eight options" % (directory / "manifest.json", name))
+        option_sets[preferences] = golden_sets[name]
+    for preferences, values in OUTSIDE_BOUNDS.items():
+        option_sets[preferences] = {**option_sets["defaults"], **values}
     with open(directory / EXAMPLE_INPUT / "export.json", encoding="utf-8") as export_file:
         export = json.load(export_file)
     if pathlib.PurePosixPath(export["source"]).name != EXAMPLE_FILE:

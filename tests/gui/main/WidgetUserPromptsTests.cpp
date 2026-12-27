@@ -84,6 +84,7 @@
 #include "QtRocket/gui/dialogs/simulation/CsvOptionsDialog.h"
 #include "QtRocket/gui/settings/CsvOptionPreferences.h"
 #include "QtRocket/gui/util/CsvOptionValues.h"
+#include "QtRocket/gui/util/FileNames.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/gui/util/QtStrings.h"
@@ -1718,6 +1719,51 @@ TEST_F(WidgetFileDialogTest, ASaveAnswersTheNameFilterChosenAndKeepsItWhenAskedA
         prompts.askSaveFile(nullptr, plain);
     ASSERT_TRUE(unfiltered.has_value());
     EXPECT_TRUE(nameFilterOf(unfiltered).isEmpty());
+}
+
+/// The SVG export's request (SvgExport::exportParts(), step d; SvgExportTests reads it) in
+/// @p directory, with the name of a component proposed.
+[[nodiscard]] UserPrompts::SaveFileRequest svgExportRequest(const std::filesystem::path& directory)
+{
+    UserPrompts::SaveFileRequest request;
+    request.nameFilters        = {FileNames::svgFilter(), FileNames::allFilesFilter()};
+    request.directory          = directory;
+    request.fileName           = QStringLiteral("Body tube-profile.svg");
+    request.refuseIllegalNames = false;
+    return request;
+}
+
+TEST_F(WidgetFileDialogTest, TheSvgExportsFileIsAskedForWithItsFilterAndTakenAsItIs)
+{
+    // BasicFrame.exportSvgProfilesAction()'s plain JFileChooser: FileHelper.SVG_FILTER chosen
+    // beside the accept-all filter, the proposed file in the default directory, no title of its
+    // own, no question about a file that exists (the export asks it, FileHelper.confirmWrite())
+    // and no refusal of a name: the file comes back as it was typed, its extension still to be
+    // forced (FileHelper.forceExtension()).
+    WidgetUserPrompts                          prompts;
+    FileDialogSeen                             seen;
+    const UserPrompts::SaveFileRequest         request = svgExportRequest(directory().path());
+    std::optional<UserPrompts::SaveFileAnswer> answer;
+    {
+        const Gui::Test::NextModalDialog choose(ChooseFile{.file = path("x|y"), .seen = &seen});
+        answer = prompts.askSaveFile(nullptr, request);
+    }
+    EXPECT_EQ(seen.acceptMode, QFileDialog::AcceptSave);
+    EXPECT_EQ(seen.fileMode, QFileDialog::AnyFile);
+    EXPECT_EQ(seen.nameFilters,
+              (QStringList{QStringLiteral("SVG files (*.svg)"), QStringLiteral("All Files (*)")}));
+    EXPECT_EQ(seen.selectedFilter, QStringLiteral("SVG files (*.svg)"));
+    EXPECT_FALSE(seen.confirmsOverwrite);
+    EXPECT_TRUE(isDirectory(seen.directory, directory().path()));
+    ASSERT_EQ(seen.proposed.size(), 1);
+    EXPECT_EQ(QtStrings::toPath(seen.proposed.front()).filename(), "Body tube-profile.svg");
+    EXPECT_EQ(savedFileOf(answer).filename(), "x|y");
+    EXPECT_TRUE(isSamePath(savedDirectoryOf(answer), directory().path()));
+    EXPECT_EQ(nameFilterOf(answer), QStringLiteral("SVG files (*.svg)"));
+
+    // Cancel gives no file.
+    const Gui::Test::NextModalDialog cancel(ChooseFile{.file = QString(), .seen = nullptr});
+    EXPECT_EQ(prompts.askSaveFile(nullptr, request), std::nullopt);
 }
 
 TEST_F(WidgetUserPromptsTest, TheIllegalNameTextPutsInTheNameAsItIs)

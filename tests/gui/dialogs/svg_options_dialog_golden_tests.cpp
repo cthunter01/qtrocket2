@@ -2,7 +2,8 @@
 // tree tree/SelectableComponentTreeView) against OpenRocket's own, as the gui-pins family
 // svg-options-dialog walked it (SvgOptionsDialogPins.h): over the example "A simple model rocket"
 // with the first stage and with nothing selected in the window's tree, with the SVG preferences at
-// their defaults and with the goldens' option set "crosshair" stored. Compared: the title, the
+// their defaults and with the goldens' option set "crosshair" stored; and with nothing selected and
+// the three numbers stored outside their fields' bounds, above and below. Compared: the title, the
 // modality, every row of the options (texts, tool tips, colours, values, units, enabled or not),
 // the tab, every row of the tree (its component, its Java class, offered or not, selected or not),
 // the buttons in their order, the default button (none), the options and the components OK
@@ -12,9 +13,13 @@
 //
 // Where QtRocket's dialog differs, on purpose (dialogs/SvgOptionsDialog.h; no line of the walk is
 // left out for it):
-// - Escape closes it, and its title and its buttons Cancel and OK go through tr(), where
-//   OpenRocket binds no key and writes the three as literals:
-//   ClosesOnEscapeAndTranslatesWhatOpenRocketHoldsAsLiterals.
+// - Escape closes it, where OpenRocket binds no key, and its title and its buttons Cancel and OK go
+//   through tr(), where OpenRocket writes the three as literals:
+//   ClosesOnEscapeWhereOpenRocketBindsNoKeyAndHoldsLiterals, and for the tr() half
+//   SvgOptionsDialogTest.TheTitleAndTheButtonsAreTranslatableTexts (SvgOptionsDialogTests.cpp).
+// - The stroke width's field shows the value the export takes, also outside the field's bounds,
+//   where OpenRocket's shows the value clamped to them (dialogs/SvgOptionPanel.h):
+//   kStrokeWidthTexts.
 // - A change of the dialog's width is shared by the split's sides in proportion to their widths,
 //   where OpenRocket gives the options 40 % of it (the table's resize weight): the test of the
 //   split's values compares what the two have in common.
@@ -85,9 +90,27 @@ using QtRocket::Test::SwingEntryPin;
 using Lines = std::vector<std::string>;
 
 /// The table's cases, in its order.
-constexpr std::array<std::string_view, 4> kCaseNames{
-    "defaults-stage-selected", "defaults-nothing-selected", "crosshair-stage-selected",
-    "crosshair-nothing-selected"};
+constexpr std::array<std::string_view, 6> kCaseNames{
+    "defaults-stage-selected",    "defaults-nothing-selected",     "crosshair-stage-selected",
+    "crosshair-nothing-selected", "above-bounds-nothing-selected", "below-bounds-nothing-selected"};
+
+/// The stroke width's field of a case whose stored width lies outside its bounds.
+struct StrokeWidthText
+{
+    std::string_view caseName;
+    /// OpenRocket's: the stored width clamped to 0.001 and 10 mm (SVGOptionPanel.java:69-70; the
+    /// export takes the stored one all the same, SvgOptionsDialog.java:202).
+    std::string_view openRocket;
+    /// QtRocket's: the stored width, which its export takes too, as the unit writes it (Unit::
+    /// toString(): a number under 0.0005 is "0").
+    std::string_view qtRocket;
+};
+
+/// The one text of the walks in which QtRocket's dialog differs (SvgOptionPanel's deviation).
+constexpr std::array<StrokeWidthText, 2> kStrokeWidthTexts{{
+    {.caseName = "above-bounds-nothing-selected", .openRocket = "10", .qtRocket = "20"},
+    {.caseName = "below-bounds-nothing-selected", .openRocket = "0.001", .qtRocket = "0"},
+}};
 
 /// The parameter of a case's tests: its name in the table.
 struct DialogCase
@@ -186,6 +209,27 @@ void PrintTo(const DialogCase& dialogCase, std::ostream* out)
     return line + " selected=" + std::to_string(walk[tabs].selectedTab.value_or(-1));
 }
 
+/// The text of the spinner @p entry of @p pin's walk as QtRocket's field shows it: the entry's, but
+/// for the stroke width of the cases of kStrokeWidthTexts.
+[[nodiscard]] std::string spinnerTextOf(const SvgOptionsDialogCasePin& pin,
+                                        const SwingEntryPin&           entry)
+{
+    std::string text(entry.textOrEmpty());
+    if (entry.name != "StrokeWidth")
+    {
+        return text;
+    }
+    for (const StrokeWidthText& changed : kStrokeWidthTexts)
+    {
+        if (changed.caseName == pin.name)
+        {
+            EXPECT_EQ(text, changed.openRocket) << pin.name;
+            text = changed.qtRocket;
+        }
+    }
+    return text;
+}
+
 /// The lines svgOptionsDialogLines() is to give for the entry @p index of @p pin's walk.
 [[nodiscard]] Lines entryLinesOf(const SvgOptionsDialogCasePin& pin, std::size_t index)
 {
@@ -194,8 +238,9 @@ void PrintTo(const DialogCase& dialogCase, std::ostream* out)
     const std::string    text(entry.textOrEmpty());
     switch (entry.kind)
     {
-        case SwingEntryKind::LABEL:
         case SwingEntryKind::SPINNER:
+            return {kind + " " + spinnerTextOf(pin, entry) + stateOf(entry)};
+        case SwingEntryKind::LABEL:
         case SwingEntryKind::UNIT:
         case SwingEntryKind::BUTTON:
             return {kind + " " + text + stateOf(entry)};
@@ -451,7 +496,8 @@ TEST_P(SvgOptionsDialogGolden, AnswersWhatOpenRocketsDialogWouldAnswer)
 
 INSTANTIATE_TEST_SUITE_P(Cases, SvgOptionsDialogGolden,
                          ::testing::Values(DialogCase{kCaseNames[0]}, DialogCase{kCaseNames[1]},
-                                           DialogCase{kCaseNames[2]}, DialogCase{kCaseNames[3]}),
+                                           DialogCase{kCaseNames[2]}, DialogCase{kCaseNames[3]},
+                                           DialogCase{kCaseNames[4]}, DialogCase{kCaseNames[5]}),
                          [](const ::testing::TestParamInfo<DialogCase>& dialogCase) {
                              std::string name(dialogCase.param.name);
                              for (char& c : name)
@@ -482,20 +528,37 @@ using SvgOptionsDialogGoldenTable = PinnedDialog;
     return buttons;
 }
 
-/// Whether the options @p entry stored are the option set of @p manifest its preferences name: the
-/// dialog's defaults ("dialog") or "crosshair".
-[[nodiscard]] bool storesAGoldenOptionSet(const SvgOptionsDialogCasePin&                 entry,
-                                          const QtRocket::Test::GoldenSvgExportManifest& manifest)
+/// Whether the options @p entry stored are those its preferences name: an option set of @p manifest
+/// ("dialog", the dialog's defaults, or "crosshair"), or for the preferences outside the fields'
+/// bounds the defaults with the crosshair drawn and three numbers no field takes.
+[[nodiscard]] bool storesTheOptionsItNames(const SvgOptionsDialogCasePin&                 entry,
+                                           const QtRocket::Test::GoldenSvgExportManifest& manifest)
 {
     const QtRocket::Test::GoldenSvgOptionSet* const options =
-        manifest.findOptions(entry.preferences == "defaults" ? "dialog" : entry.preferences);
-    return options != nullptr && entry.stored == options->options;
+        manifest.findOptions(entry.preferences == "crosshair" ? "crosshair" : "dialog");
+    if (options == nullptr)
+    {
+        return false;
+    }
+    const SvgExportOptions crosshairDrawn = options->options.withDrawCrosshair(true);
+    if (entry.preferences == "above-bounds")
+    {
+        return entry.stored ==
+               crosshairDrawn.withStrokeWidth(20.0).withCrosshairSize(200.0).withPartSpacing(2.0);
+    }
+    if (entry.preferences == "below-bounds")
+    {
+        return entry.stored ==
+               crosshairDrawn.withStrokeWidth(0.0001).withCrosshairSize(0.01).withPartSpacing(-1.0);
+    }
+    return entry.stored == options->options;
 }
 
-TEST_F(SvgOptionsDialogGoldenTable, HoldsTheFourCasesOverTheGoldensOptionSets)
+TEST_F(SvgOptionsDialogGoldenTable, HoldsTheSixCasesOverTheGoldensOptionSetsAndOutsideTheBounds)
 {
-    // The table is of the OpenRocket the SVG export goldens are of, and its cases store their
-    // option sets: the dialog's defaults and "crosshair".
+    // The table is of the OpenRocket the SVG export goldens are of. Four of its cases store their
+    // option sets, the dialog's defaults and "crosshair"; the other two store numbers outside the
+    // fields' bounds.
     const Result<QtRocket::Test::GoldenSvgExportManifest>& manifest =
         QtRocket::Test::goldenSvgExportManifest();
     ASSERT_TRUE(manifest.has_value()) << manifest.error().toString();
@@ -506,9 +569,25 @@ TEST_F(SvgOptionsDialogGoldenTable, HoldsTheFourCasesOverTheGoldensOptionSets)
     for (const SvgOptionsDialogCasePin& entry : pins().cases)
     {
         names.push_back(entry.name);
-        EXPECT_TRUE(storesAGoldenOptionSet(entry, *manifest)) << entry.name;
+        EXPECT_TRUE(storesTheOptionsItNames(entry, *manifest)) << entry.name;
     }
     EXPECT_EQ(names, Lines(kCaseNames.begin(), kCaseNames.end()));
+}
+
+TEST_F(SvgOptionsDialogGoldenTable, AnswersNumbersOutsideTheBoundsAsOpenRocketsFieldsLeaveThem)
+{
+    // OpenRocket's own answers, which AnswersWhatOpenRocketsDialogWouldAnswer compares with
+    // QtRocket's: the crosshair's size and the part spacing clamped to their fields' bounds
+    // (DoubleModel.setValue() in the panel's constructor), the stroke width as it is stored
+    // (setFromPreferences() sets it past its model).
+    const SvgOptionsDialogCasePin* const above = findCase(pins(), "above-bounds-nothing-selected");
+    const SvgOptionsDialogCasePin* const below = findCase(pins(), "below-bounds-nothing-selected");
+    ASSERT_NE(above, nullptr);
+    ASSERT_NE(below, nullptr);
+    EXPECT_TRUE(above->options == above->stored.withCrosshairSize(100.0).withPartSpacing(1.0));
+    EXPECT_TRUE(below->options == below->stored.withCrosshairSize(0.1).withPartSpacing(0.0));
+    EXPECT_EQ(above->options.getStrokeWidthMm(), 20.0);
+    EXPECT_EQ(below->options.getStrokeWidthMm(), 0.0001);
 }
 
 TEST_F(SvgOptionsDialogGoldenTable, HoldsTheMessageOfOkWithNothingSelected)
@@ -521,20 +600,19 @@ TEST_F(SvgOptionsDialogGoldenTable, HoldsTheMessageOfOkWithNothingSelected)
 
 // OpenRocket bug (to be numbered): SvgOptionsDialog's title and buttons are hard-coded English; no
 // Escape.
-TEST_F(SvgOptionsDialogGoldenTable, ClosesOnEscapeAndTranslatesWhatOpenRocketHoldsAsLiterals)
+TEST_F(SvgOptionsDialogGoldenTable, ClosesOnEscapeWhereOpenRocketBindsNoKeyAndHoldsLiterals)
 {
     const SvgOptionsDialogCasePin* const pin = findCase(pins(), kCaseNames.front());
     ASSERT_NE(pin, nullptr);
     const std::unique_ptr<SvgOptionsDialog> dialog = makeDialog(*pin);
 
     // OpenRocket's buttons in the walk: Select All and Select None are texts of
-    // messages.properties (one key each), Cancel and OK are not (no key); nor is the title.
-    EXPECT_EQ(buttonsOf(*pin), (std::vector<std::pair<std::string, bool>>{
-                                   {"Select All", true},
-                                   {"Select None", true},
-                                   {QtStrings::toUtf8(SvgOptionsDialog::tr("Cancel")), false},
-                                   {QtStrings::toUtf8(SvgOptionsDialog::tr("OK")), false}}));
-    EXPECT_EQ(pin->dialog.title, QtStrings::toUtf8(SvgOptionsDialog::tr("SVG Export Options")));
+    // messages.properties (one key each), Cancel and OK are not (no key); nor is the title. That
+    // the three reach a translator in QtRocket is SvgOptionsDialogTest's.
+    EXPECT_EQ(buttonsOf(*pin),
+              (std::vector<std::pair<std::string, bool>>{
+                  {"Select All", true}, {"Select None", true}, {"Cancel", false}, {"OK", false}}));
+    EXPECT_EQ(pin->dialog.title, "SVG Export Options");
 
     // OpenRocket's root pane binds no Escape; QtRocket's dialog closes without an answer.
     EXPECT_FALSE(pin->dialog.escape);

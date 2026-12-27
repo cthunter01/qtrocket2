@@ -7,7 +7,8 @@
 // svg-options-dialog; its README.md and the probe's class comment say what each value is). The
 // dialog over the example "A simple model rocket", settled, made as File > Export as > SVG makes it
 // with the first stage and with nothing selected, with the SVG preferences at their defaults and
-// with the option set "crosshair" of the SVG export goldens stored: four cases, each with the
+// with the option set "crosshair" of the SVG export goldens stored, and with nothing selected with
+// the three numbers stored above and below the bounds of their fields: six cases, each with the
 // dialog's own values, the walk of its widgets, the options and the components OK would answer,
 // and the components selected after "Select All" and after "Select None"; and once, the texts of
 // the message of OK with nothing selected. Read once per test process.
@@ -76,7 +77,8 @@ struct SvgOptionsDialogCasePin
 {
     /// "defaults-stage-selected", "crosshair-nothing-selected", ...
     std::string name;
-    /// What the store holds: "defaults" or "crosshair".
+    /// What the store holds: "defaults", "crosshair", "above-bounds" or "below-bounds" (the stroke
+    /// width, the crosshair's size and the part spacing outside the bounds of their fields).
     std::string preferences;
     /// The components the dialog was made with, by golden path.
     std::vector<std::string> selection;

@@ -229,6 +229,34 @@ public:
         return changedRockSimDesign(name, "file=()", std::format("file=({})", image), as);
     }
 
+    /// The design @p design, a file of this directory, and the image @p image of the decal
+    /// fixtures packed into the zip archive @p as in the directory, the design first; an empty
+    /// path, with a test failure, when it cannot be.
+    [[nodiscard]] std::filesystem::path zipWithImage(const std::filesystem::path& design,
+                                                     std::string_view             image,
+                                                     std::string_view             as) const
+    {
+        const Result<std::vector<std::byte>> document = readFile(design);
+        const Result<std::vector<std::byte>> pixels =
+            readFile(QtRocket::Test::testDataDir() / "decals" / pathFromUtf8(image));
+        std::filesystem::path target = file(as);
+        if (!document || !pixels)
+        {
+            ADD_FAILURE() << "no design or no image for " << as;
+            return {};
+        }
+        ZipWriter writer;
+        writer.add(pathToUtf8(design.filename()), *document);
+        writer.add(image, *pixels);
+        const Result<std::vector<std::byte>> packed = writer.finish();
+        if (!packed || !writeFile(target, *packed))
+        {
+            ADD_FAILURE() << as << " could not be packed";
+            target.clear();
+        }
+        return target;
+    }
+
     /// Opens @p file as from no window (the command line, a recent file); null when it did not
     /// open.
     [[nodiscard]] MainWindow* open(const std::filesystem::path& file) const
@@ -865,6 +893,53 @@ TEST_F(RockSimImport, TheImageOfATextureBesideTheDesignIsItsDecalAndIsSavedWithI
     ASSERT_TRUE(bytes.has_value());
     EXPECT_EQ(*saved, *bytes);
     EXPECT_EQ(window->document().getDefaultStorageOptions().getFileType(), FileType::OPENROCKET);
+}
+
+TEST_F(RockSimImport, ARockSimDesignInAnArchiveOpensWithTheImageTheArchiveHolds)
+{
+    // A zip whose first entry is a .rkt is that design (GeneralRocketLoader.java, loadStep1():
+    // "Check for ZIP (for future compatibility)"), here with the image its texture names beside
+    // it in the archive, chosen through "All Files". QtRocket takes the image from the archive
+    // (OpenRocket bug 178, RockSimAttachmentFactory.h); OpenRocket looks for it in the current
+    // directory of the process alone (RockSimAppearanceBuilder.java:74), and the design loses it.
+    ImportWindows               windows;
+    const std::filesystem::path rkt =
+        windows.rockSimDesignWithTexture("TubeFins1.rkt", "small.png", "TubeFins1.rkt");
+    ASSERT_FALSE(rkt.empty());
+    const std::filesystem::path packed = windows.zipWithImage(rkt, "small.png", "packed.zip");
+    ASSERT_FALSE(packed.empty());
+    // The archive alone: nothing else gives the image, nor the design.
+    ASSERT_TRUE(std::filesystem::remove(rkt));
+    ASSERT_EQ(entryCount(windows.directory()), 1);
+
+    const MainWindow& start = windows.manager().newDesign();
+    windows.chooseFiles({packed});
+    start.menus().importRockSimAction()->trigger();
+    ImportWindows::deleteLaterNow();
+    ASSERT_EQ(windows.manager().windowCount(), 1U);
+    MainWindow* const window = windows.manager().windows().front();
+    expectAnImportOf(*window, packed);
+    EXPECT_EQ(window->windowTitle(), QStringLiteral("[*]Airplane Look-A-Like Design (packed.zip)"));
+    // The file question, and no warning.
+    ASSERT_EQ(windows.asked().size(), 1U);
+    EXPECT_EQ(windows.asked().front().kind, PromptKind::OPEN_FILES);
+    EXPECT_EQ(window->document().getDecalImageCount(), 1U);
+    EXPECT_NE(window->document().findDecalImage("small.png"), nullptr);
+
+    // Save is Save as, which writes the image into the design's own archive.
+    windows.chooseSaveFile("unpacked.ork");
+    EXPECT_TRUE(windows.operations().save(*window));
+    EXPECT_EQ(window->document().getDefaultStorageOptions().getFileType(), FileType::OPENROCKET);
+    const Result<ZipArchive> archive = Gui::Test::savedArchiveOf(windows.file("unpacked.ork"));
+    ASSERT_TRUE(archive.has_value()) << archive.error().toString();
+    EXPECT_EQ(Gui::Test::archiveEntryNames(*archive),
+              Gui::Test::withSavedPreviewEntry({"rocket.ork", "small.png"}));
+    const std::vector<std::byte>* const saved = archive->find("small.png");
+    ASSERT_NE(saved, nullptr);
+    const Result<std::vector<std::byte>> pixels =
+        readFile(QtRocket::Test::testDataDir() / "decals" / "small.png");
+    ASSERT_TRUE(pixels.has_value());
+    EXPECT_EQ(*saved, *pixels);
 }
 
 TEST_F(RockSimImport, AnImageOutsideTheDesignsDirectoryIsRefusedWithAWarning)

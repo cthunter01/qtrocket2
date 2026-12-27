@@ -27,11 +27,13 @@
 #include <QObject>
 #include <QPoint>
 #include <QPushButton>
+#include <QSize>
 #include <QSplitter>
 #include <QString>
 #include <QStringList>
 #include <QTabWidget>
 #include <QTest>
+#include <QTranslator>
 #include <QWidget>
 #include <Qt>
 
@@ -334,21 +336,104 @@ TEST_F(SvgOptionsDialogTest, ShowsJavasDialogFromTheTitleToTheButtons)
     Gui::Test::expectSameLines(Gui::Test::svgOptionsDialogLines(dialog), expected);
 }
 
+/// A translation of the dialog and of its options' panel: every text of their two contexts becomes
+/// "<text>", so that a test sees which texts a translator is asked for. A text that does not go
+/// through tr() stays as it is.
+class BracketTranslator final : public QTranslator
+{
+public:
+    [[nodiscard]] QString translate(const char* context, const char* sourceText,
+                                    const char* /*disambiguation*/, int /*n*/) const override
+    {
+        const QString asked = QString::fromUtf8(context);
+        if (asked != QString::fromUtf8(SvgOptionsDialog::staticMetaObject.className()) &&
+            asked != QString::fromUtf8(SvgOptionPanel::staticMetaObject.className()))
+        {
+            return {};
+        }
+        return QStringLiteral("<") + QString::fromUtf8(sourceText) + QStringLiteral(">");
+    }
+
+    [[nodiscard]] bool isEmpty() const override { return false; }
+};
+
+/// Installs a BracketTranslator for as long as it lives. It is made before the dialogs it
+/// translates and goes after them.
+class InstalledBracketTranslator
+{
+public:
+    InstalledBracketTranslator() { QCoreApplication::installTranslator(&m_translator); }
+    ~InstalledBracketTranslator() { QCoreApplication::removeTranslator(&m_translator); }
+    InstalledBracketTranslator(const InstalledBracketTranslator&)            = delete;
+    InstalledBracketTranslator& operator=(const InstalledBracketTranslator&) = delete;
+    InstalledBracketTranslator(InstalledBracketTranslator&&)                 = delete;
+    InstalledBracketTranslator& operator=(InstalledBracketTranslator&&)      = delete;
+
+private:
+    BracketTranslator m_translator;
+};
+
 // OpenRocket bug (to be numbered): SvgOptionsDialog's title and buttons are hard-coded English; no
 // Escape.
 TEST_F(SvgOptionsDialogTest, TheTitleAndTheButtonsAreTranslatableTexts)
 {
     // Java: super(owner, "SVG Export Options", true) (SvgOptionsDialog.java:50), new
-    // JButton("Cancel") and new JButton("OK") (:106-107), literals. Here they are tr() texts of
-    // the dialog's own context, which a translation reaches: the source texts are Java's.
-    ScriptedUserPrompts    prompts;
-    const SvgOptionsDialog dialog(request({}), prompts);
-    EXPECT_EQ(dialog.windowTitle(), SvgOptionsDialog::tr("SVG Export Options"));
-    EXPECT_EQ(dialog.cancelButton().text(), SvgOptionsDialog::tr("Cancel"));
-    EXPECT_EQ(dialog.okButton().text(), SvgOptionsDialog::tr("OK"));
-    EXPECT_EQ(dialog.windowTitle(), QStringLiteral("SVG Export Options"));
-    EXPECT_EQ(dialog.cancelButton().text(), QStringLiteral("Cancel"));
-    EXPECT_EQ(dialog.okButton().text(), QStringLiteral("OK"));
+    // JButton("Cancel") and new JButton("OK") (:106-107), literals. Here they are tr() texts,
+    // whose source texts are Java's and which a translation reaches.
+    ScriptedUserPrompts prompts;
+    {
+        const SvgOptionsDialog dialog(request({}), prompts);
+        EXPECT_EQ(dialog.windowTitle(), QStringLiteral("SVG Export Options"));
+        EXPECT_EQ(dialog.cancelButton().text(), QStringLiteral("Cancel"));
+        EXPECT_EQ(dialog.okButton().text(), QStringLiteral("OK"));
+    }
+    const InstalledBracketTranslator translation;
+    const SvgOptionsDialog           translated(request({}), prompts);
+    EXPECT_EQ(translated.windowTitle(), QStringLiteral("<SVG Export Options>"));
+    EXPECT_EQ(translated.cancelButton().text(), QStringLiteral("<Cancel>"));
+    EXPECT_EQ(translated.okButton().text(), QStringLiteral("<OK>"));
+}
+
+TEST_F(SvgOptionsDialogTest, EveryOtherTextIsTranslatableTooAsOpenRocketsAre)
+{
+    // The texts Java takes from messages.properties (SVGOptionPanel.*: SVGOptionPanel.java:55-147,
+    // SvgOptionsDialog.java:84-85, :94 and :122-128): each goes through tr() here. The numbers and
+    // the units are none of the dialog's texts.
+    ScriptedUserPrompts              prompts;
+    const InstalledBracketTranslator translation;
+    const SvgOptionsDialog           dialog(request({}), prompts);
+    // NOLINTBEGIN(bugprone-suspicious-missing-comma): clang-format splits the long lines
+    const Lines expected{
+        "LABEL <Stroke color:> tip=<The color of the lines in the SVG image.>",
+        "COLOR 0,0,0,255 tip=<The color of the lines in the SVG image.>",
+        "LABEL <Stroke width:> tip=<The width of the lines in the SVG image in millimeters.>",
+        "SPINNER 0.1 tip=<The width of the lines in the SVG image in millimeters.>",
+        "UNIT mm",
+        "CHECK <Draw center crosshair> selected=false tip=<Toggle whether exported SVGs include "
+        "crosshair guides for alignment.>",
+        "LABEL <Crosshair color:> disabled tip=<Color used for the center crosshair guide.>",
+        "COLOR 128,128,128,255 disabled tip=<Color used for the center crosshair guide.>",
+        "LABEL <Crosshair size:> disabled tip=<The length of one full crosshair line in "
+        "millimeters.>",
+        "SPINNER 0.2 disabled tip=<The length of one full crosshair line in millimeters.>",
+        "UNIT cm disabled",
+        "CHECK <Show component names> selected=true tip=<Toggle whether exported SVGs include text "
+        "labels identifying each component.>",
+        "LABEL <Label color:> tip=<The color of the component name labels.>",
+        "COLOR 0,0,0,255 tip=<The color of the component name labels.>",
+        "LABEL <Part spacing:> tip=<Spacing between parts in the exported SVG.>",
+        "SPINNER 1 tip=<Spacing between parts in the exported SVG.>",
+        "UNIT cm",
+    };
+    // NOLINTEND(bugprone-suspicious-missing-comma)
+    Gui::Test::expectSameLines(Gui::Test::svgOptionPanelLines(dialog.optionsPanel()), expected);
+    EXPECT_EQ(dialog.tabbedPane().tabText(0), QStringLiteral("<Components>"));
+    EXPECT_EQ(dialog.selectAllButton().text(), QStringLiteral("<Select All>"));
+    EXPECT_EQ(dialog.selectNoneButton().text(), QStringLiteral("<Select None>"));
+    const UserPrompts::Message message = SvgOptionsDialog::noSelectionMessage();
+    EXPECT_EQ(message.title, QStringLiteral("<No Components Selected>"));
+    EXPECT_EQ(message.lines,
+              QStringList{QStringLiteral("<Please select at least one component to export.>")});
 }
 
 TEST_F(SvgOptionsDialogTest, NamesItsWidgetsAfterJavasFieldsAndVariables)
@@ -423,6 +508,39 @@ TEST_F(SvgOptionsDialogTest, PutsTheOptionsLeftOfTheTabsAndCancelBeforeOk)
     EXPECT_EQ(ok.x() - (cancel.x() + dialog.cancelButton().width()), SvgOptionsDialog::kButtonGap);
     EXPECT_EQ(dialog.width() - (ok.x() + dialog.okButton().width()), SvgOptionsDialog::kButtonGap);
     EXPECT_GT(cancel.x(), selectNone.x());
+    dialog.close();
+}
+
+TEST_F(SvgOptionsDialogTest, AChangeOfItsWidthIsSharedInProportionToTheSidesWidths)
+{
+    // setResizeWeight(0.4) (SvgOptionsDialog.java:100): Java gives the options 40 % of a change of
+    // the dialog's width, 80 pixels of 200, wherever the divider is. A QSplitter whose sizes were
+    // set shares the change by them, whatever the stretch factors: the dialog's deviation. The
+    // divider is put where both sides are wider than they need to be in any style.
+    constexpr int       kLeft   = 600;
+    constexpr int       kChange = 200;
+    ScriptedUserPrompts prompts;
+    SvgOptionsDialog    dialog(request({}), prompts);
+    ASSERT_TRUE(Gui::Test::showActive(dialog));
+    const QSize wide(1000, dialog.height());
+    dialog.resize(wide);
+    QCoreApplication::processEvents();
+    QSplitter& split = dialog.splitPane();
+    const int  total = split.sizes().value(0) + split.sizes().value(1);
+    ASSERT_GT(total, kLeft);
+    split.setSizes({kLeft, total - kLeft});
+    ASSERT_EQ(split.sizes(), (QList<int>{kLeft, total - kLeft}));
+
+    dialog.resize(wide.width() + kChange, wide.height());
+    QCoreApplication::processEvents();
+    EXPECT_EQ(split.sizes().value(0) + split.sizes().value(1), total + kChange);
+    EXPECT_NEAR(split.sizes().value(0), kLeft + (static_cast<double>(kLeft * kChange) / total),
+                1.0);
+
+    // The way back takes from each side what it was given.
+    dialog.resize(wide);
+    QCoreApplication::processEvents();
+    EXPECT_EQ(split.sizes(), (QList<int>{kLeft, total - kLeft}));
     dialog.close();
 }
 
