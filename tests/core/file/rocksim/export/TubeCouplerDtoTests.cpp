@@ -339,8 +339,9 @@ TEST(TubeCouplerDto, AChildOfACouplerInAClusterIsPlacedFromTheTipOfTheNose)
 
 // OpenRocket bug 259 (fixed), however the parts are placed: in a clustered tube placed from its
 // parent's end, a coupler with a mass in its middle, a coupler in it with a mass at its end, and
-// a cluster in that one whose own coupler holds a mass. Every tube of a cluster has the same
-// places, from the tip of the nose.
+// a cluster in that one whose own coupler holds a mass, and beside the first coupler a single tube
+// whose coupler holds a mass. Every tube of a cluster has the same places, from the tip of the
+// nose.
 TEST(TubeCouplerDto, ThePartsOfNestedCouplersInAClusterArePlacedFromTheTipOfTheNose)
 {
     const std::unique_ptr<OpenRocketDocument> document = QtRocket::Test::rktDocumentOfATube();
@@ -376,6 +377,15 @@ TEST(TubeCouplerDto, ThePartsOfNestedCouplersInAClusterArePlacedFromTheTipOfTheN
     placed(nestedCoupler, AxialMethod::TOP, 0.005);
     auto& deepest = rktAddNamed<QtRocket::MassComponent>(nestedCoupler, "Deepest");
     placed(deepest, AxialMethod::TOP, 0.006);
+    auto& sleeve = rktAddNamed<QtRocket::InnerTube>(outer, "Sleeve");
+    sleeve.setLength(0.05);
+    sleeve.setOuterRadius(0.003);
+    placed(sleeve, AxialMethod::TOP, 0.007);
+    auto& sleeveCoupler = rktAddNamed<TubeCoupler>(sleeve, "Sleeve coupler");
+    sleeveCoupler.setLength(0.03);
+    placed(sleeveCoupler, AxialMethod::TOP, 0.008);
+    auto& sleeved = rktAddNamed<QtRocket::MassComponent>(sleeveCoupler, "Sleeved");
+    placed(sleeved, AxialMethod::TOP, 0.009);
     const auto fromTheTip = [](const RocketComponent& component) {
         return component.getComponentLocations().front().x * 1000.0;
     };
@@ -384,6 +394,7 @@ TEST(TubeCouplerDto, ThePartsOfNestedCouplersInAClusterArePlacedFromTheTipOfTheN
     const double endX     = fromTheTip(end);
     const double nestedX  = fromTheTip(nested);
     const double deepestX = fromTheTip(deepest);
+    const double sleevedX = fromTheTip(sleeved);
 
     const RktExport exported = rktExportOf(*document);
     ASSERT_EQ(exported.error, "");
@@ -402,6 +413,7 @@ TEST(TubeCouplerDto, ThePartsOfNestedCouplersInAClusterArePlacedFromTheTipOfTheN
     expectEach("BodyTube", "Nested #1", 2, nestedX);
     expectEach("BodyTube", "Nested #2", 2, nestedX);
     expectEach("MassObject", "Deepest", 4, deepestX);
+    expectEach("MassObject", "Sleeved", 2, sleevedX);
 }
 
 /// What the part named @p name of @p xml is: its element's name, with the usage code of a ring

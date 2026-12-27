@@ -7,6 +7,7 @@
 // cluster half alone); the other expectations are the Java source's.
 
 #include <cstddef>
+#include <limits>
 #include <memory>
 #include <numbers>
 #include <string>
@@ -630,6 +631,52 @@ TEST(PodSetDto, TheLugsOfFourPodsAreAQuarterOfATurnApart)
     EXPECT_EQ(lugAnglesOf(exported.text),
               (std::vector<std::string>{"3.141592653589793", "-1.5707963267948966", "0.0",
                                         "1.5707963267948966"}));
+}
+
+/// The angle of a launch lug on a pod in an export and after a reimport of it; NaN for one that is
+/// missing.
+struct LugAngles
+{
+    double written{std::numeric_limits<double>::quiet_NaN()};
+    double readBack{std::numeric_limits<double>::quiet_NaN()};
+};
+
+/// The angles of a launch lug set to @p lugAngle on a pod at @p podAngle.
+[[nodiscard]] LugAngles lugAnglesThroughTheFile(double lugAngle, double podAngle)
+{
+    const TubeWithAPod design;
+    design.pod->setAngleOffset(podAngle);
+    rktAddNamed<QtRocket::LaunchLug>(*design.podTube, "Lug").setAngleOffset(lugAngle);
+    const RktExport exported = rktExportOf(*design.document);
+    LugAngles       angles;
+    angles.written = rktElementNumber(rktPartNamed(exported.text, "Lug"), "RadialAngle");
+    const QtRocket::Result<QtRocket::Test::ImportedRockSim> imported =
+        QtRocket::Test::rktReimport(exported.text);
+    if (imported)
+    {
+        const auto* const lug = dynamic_cast<const QtRocket::LaunchLug*>(
+            QtRocket::Test::rktComponentNamed(imported->loaded.document->getRocket(), "Lug"));
+        angles.readBack = lug != nullptr ? lug->getAngleOffset() : angles.readBack;
+    }
+    return angles;
+}
+
+// A lug's angle and its pod's that make up half a turn, but for a rounding to a little more, are
+// written as half a turn of the same sign. The import subtracts the pod's angle and clamps the
+// difference to [-pi, pi]: so the lug comes back at its own angle, and not at half a turn.
+TEST(PodSetDto, ALugsAngleOfHalfATurnButForRoundingKeepsItsSign)
+{
+    constexpr double kDegree = std::numbers::pi / 180.0;
+    constexpr double kLug    = 172.0 * kDegree;
+    constexpr double kPod    = 8.0 * kDegree;
+    static_assert(kLug + kPod > std::numbers::pi);
+
+    const LugAngles positive = lugAnglesThroughTheFile(kLug, kPod);
+    EXPECT_EQ(positive.written, std::numbers::pi);
+    EXPECT_NEAR(positive.readBack, kLug, 1e-9);
+    const LugAngles negative = lugAnglesThroughTheFile(-kLug, -kPod);
+    EXPECT_EQ(negative.written, -std::numbers::pi);
+    EXPECT_NEAR(negative.readBack, -kLug, 1e-9);
 }
 
 // A component assembly below a pod takes the pod's angle itself, and what is below that assembly

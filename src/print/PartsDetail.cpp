@@ -337,8 +337,7 @@ private:
     {
         // OpenRocket's handleFins() draws the fin set (PrintableFinSet.createImage()), makes an
         // iText image of the drawing and adds it to a cell that it never adds to the grid: the
-        // work of a template for nothing. Not ported; the cell that is added in its place is
-        // empty.
+        // work of a template for nothing. Not ported; the cell that is added in its place is empty.
         m_grid.addCell(iconCell(finSet.kind()));
         m_grid.addCell(
             nameCell(std::format("{} ({})", finSet.getName(), finSet.getFinCount()), nullptr));

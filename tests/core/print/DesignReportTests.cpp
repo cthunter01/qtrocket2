@@ -636,8 +636,7 @@ TEST(DesignReport, AnEmptyDesignHasItsLinesAndNoFigure)
     EXPECT_FALSE(report->hasMotors());
 }
 
-// OpenRocket's labels are English constants without message keys; here the texts are the
-// caller's.
+// OpenRocket's labels are English constants without message keys; here the texts are the caller's.
 TEST(DesignReport, PrintsTheTextsItIsGiven)
 {
     const std::array<std::string, 25> english = allOf(DesignReportTexts{});

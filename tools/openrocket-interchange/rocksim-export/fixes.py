@@ -11,7 +11,9 @@ left out alone and QtRocket's (every switch on) in one run. The edit is the rule
 
 The other defects of the export that QtRocket fixes change no exported text (a save warning for what the format
 cannot hold: rail buttons, a launch lug's instances, an override that covers subcomponents, the engines' filing, the
-motors left out, numbers that are no numbers): they have no switch here.
+motors left out, numbers that are no numbers, the components inside a mass component, a mass override of the rocket
+itself, a stage's override that does not cover its subcomponents: bugs 210, 215, 216, 218-220 and 255-257): they have
+no switch here.
 
 Run as a script, it copies the 30 sources of core/src/main/java/info/openrocket/core/file/rocksim/export into OUT_DIR
 under their own names, changes only their package line (to interchange.rocksimexport, so that they compile against
@@ -128,7 +130,7 @@ FIXES = [
                 "a sum beyond half a turn, as of the default lug (at pi) on every pod with an angle above 0, is "
                 "written as pi or -pi.",
         "qtrocket": "The sum is reduced to the same angle within half a turn (MathUtil.reducePi()), as fin sets and "
-                    "tube fin sets reduce theirs.",
+                    "tube fin sets reduce theirs; a sum that is half a turn but for rounding keeps its sign.",
     },
 ]
 
@@ -261,9 +263,11 @@ POD_EDITS = [
      "                anglePositionable.setAngleOffset(anglePositionable.getAngleOffset() + angleOffset);\n",
      "                double childAngle = anglePositionable.getAngleOffset() + angleOffset;\n"
      "                if (" + ON.format("launch-lug-angle") + "\n"
-     "                        && child instanceof info.openrocket.core.rocketcomponent.LaunchLug) {\n"
+     "                        && child instanceof info.openrocket.core.rocketcomponent.LaunchLug\n"
+     "                        && !info.openrocket.core.util.MathUtil.equals(Math.abs(childAngle), Math.PI)) {\n"
      "                    // QtRocket's fix of OpenRocket bug 260 (launch-lug-angle): the same angle within half a\n"
-     "                    // turn, which the lug does not clamp.\n"
+     "                    // turn, which the lug does not clamp. A sum that is half a turn but for rounding is left\n"
+     "                    // to the lug's clamp, which keeps its sign.\n"
      "                    childAngle = info.openrocket.core.util.MathUtil.reducePi(childAngle);\n"
      "                }\n"
      "                anglePositionable.setAngleOffset(childAngle);\n"),
