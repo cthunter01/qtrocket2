@@ -12,6 +12,8 @@
 
 #include <cstddef>
 #include <format>
+#include <functional>
+#include <limits>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -556,6 +558,34 @@ TEST(SimulationResultsDto, ARodPointedIntoTheWindHasTheWindsDirection)
     EXPECT_EQ(flight.results().getLaunchGuideAzimuth(), 2.0 * 57.29577951308232);
 }
 
+/// Gives @p options a multi-level wind without deviations, its altitudes above @p reference: 5
+/// m/s from 0.5 rad at 0 m and from 1.25 rad at 350 m.
+void setTurningWind(SimulationOptions& options, AltitudeReference reference)
+{
+    options.setWindModelType(QtRocket::WindModelType::MULTI_LEVEL);
+    QtRocket::MultiLevelPinkNoiseWindModel& wind = options.getMultiLevelWindModel();
+    wind.clearLevels();
+    wind.setAltitudeReference(reference);
+    EXPECT_TRUE(wind.addWindLevel(0.0, 5.0, 0.5, 0.0).has_value());
+    EXPECT_TRUE(wind.addWindLevel(350.0, 5.0, 1.25, 0.0).has_value());
+}
+
+// A launch into a multi-level wind takes the wind at the launch site: from a site at 350 m, with
+// levels above sea level, the wind at 350 m, as in Java; with levels above the ground the wind at
+// the ground, where Java takes the one 350 m above it (OpenRocket bug 39, which
+// SimulationOptions::getLaunchRodDirection() fixes).
+TEST(SimulationResultsDto, ARodPointedIntoAMultiLevelWindHasTheDirectionAtTheLaunchSite)
+{
+    Flight             flight(1);
+    SimulationOptions& options = flight.options();
+    options.setLaunchIntoWind(true);
+    options.setLaunchAltitude(350.0);
+    setTurningWind(options, AltitudeReference::MSL);
+    EXPECT_NEAR(flight.results().getLaunchGuideAzimuth(), 1.25 * 57.29577951308232, 0.0001);
+    setTurningWind(options, AltitudeReference::AGL);
+    EXPECT_NEAR(flight.results().getLaunchGuideAzimuth(), 0.5 * 57.29577951308232, 0.0001);
+}
+
 // ============================================================================== the wind
 
 // An average wind is RockSim's custom range from the average to the average: its deviation and
@@ -707,6 +737,66 @@ TEST(SimulationResultsDto, TheTwentySixthLevelIsLeftOut)
     EXPECT_EQ(aboveGround.getLaunchWindTableSize(), 25);
     EXPECT_EQ(aboveGround.getLaunchWindAltitudeTable(), windTableOf(levelAltitudes(25, 350.0)));
     EXPECT_FALSE(aboveGround.getLaunchWindAltitudeTable().contains("610.0"));
+}
+
+/// What the record of a wind of two levels above sea level says of its numbers, its second level
+/// changed by @p change: the three tables' second numbers, "altitude, speed, direction", and
+/// whether the record's writer knows of one that is none.
+[[nodiscard]] std::string secondLevelWith(
+    const std::function<void(QtRocket::MultiLevelPinkNoiseWindModel::LevelWindModel&)>& change)
+{
+    Flight             flight(1);
+    SimulationOptions& options = flight.options();
+    setWindLevels(options, 2, AltitudeReference::MSL);
+    change(*options.getMultiLevelWindModel().getLevels().at(1));
+    const SimulationResultsDto results = flight.results();
+    QtRocket::RockSimXmlWriter writer;
+    results.write(writer);
+    // The second number of a table whose first and later numbers are @p first and 0.0.
+    const auto second = [&writer](std::string_view element, std::string_view first) {
+        const std::string table = rktElementText(writer.text(), element).value_or("?");
+        EXPECT_TRUE(table.starts_with(std::format("{},", first))) << table;
+        const std::size_t from = first.size() + 1;
+        return table.substr(from, table.find(',', from) - from);
+    };
+    return std::format("{}, {}, {}: {}", second("LaunchWindAltTable", "10.0"),
+                       second("LaunchWindSpeedTable", "1.0"),
+                       second("LaunchWindDirectionTable", "0.5729577951308232"),
+                       writer.wroteNonFinite() ? "not finite" : "finite");
+}
+
+// A number of a wind table that is NaN or an infinity (the wind editor's CSV import reads
+// "Infinity") is written as Java writes it into its own text, "NaN" or "Infinity", and the writer
+// knows of it, for the export's warning.
+TEST(SimulationResultsDto, ANumberOfAWindTableThatIsNoneIsTold)
+{
+    using Level                = QtRocket::MultiLevelPinkNoiseWindModel::LevelWindModel;
+    constexpr double kInfinity = std::numeric_limits<double>::infinity();
+    constexpr double kNaN      = std::numeric_limits<double>::quiet_NaN();
+    EXPECT_EQ(secondLevelWith([](Level&) { }), "20.0, 2.0, 1.1459155902616465: finite");
+    EXPECT_EQ(secondLevelWith([](Level& level) { level.setAltitude(kInfinity); }),
+              "Infinity, 2.0, 1.1459155902616465: not finite");
+    EXPECT_EQ(secondLevelWith([](Level& level) { level.setAltitude(kNaN); }),
+              "NaN, 2.0, 1.1459155902616465: not finite");
+    EXPECT_EQ(secondLevelWith([](Level& level) { level.setSpeed(kInfinity); }),
+              "20.0, Infinity, 1.1459155902616465: not finite");
+    EXPECT_EQ(secondLevelWith([](Level& level) { level.setDirection(kNaN); }),
+              "20.0, 2.0, NaN: not finite");
+}
+
+// The whole export of such a wind has the warning once.
+TEST(SimulationResultsDto, AWindTableThatIsNotFiniteGivesTheExportsWarning)
+{
+    const Flight flight(1);
+    setWindLevels(flight.options(), 2, AltitudeReference::MSL);
+    EXPECT_EQ(flight.exported().warnings, std::vector<std::string>{});
+    for (QtRocket::MultiLevelPinkNoiseWindModel::LevelWindModel* const level :
+         flight.options().getMultiLevelWindModel().getLevels())
+    {
+        level->setAltitude(std::numeric_limits<double>::infinity());
+    }
+    EXPECT_EQ(flight.exported().warnings,
+              std::vector<std::string>{std::string{RockSimExportContext::kNonFiniteNumbers}});
 }
 
 // ============================================================================== the engines

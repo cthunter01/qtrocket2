@@ -1,9 +1,9 @@
 #include "QtRocket/file/rocksim/export/SimulationResultsDto.h"
 
 #include <algorithm>
-#include <array>
 #include <cstddef>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -62,11 +62,8 @@ constexpr double kStandardTemperatureOffset = 273.15;
 constexpr double kPascalsPerMmHg            = 101325.0 / 760.0;
 constexpr double kPercent                   = 100.0;
 
-/// The values of one of RockSim's wind tables, zeros after the levels.
-using WindTable = std::array<double, SimulationResultsDto::kMaxWindLevels>;
-
 /// Java: formatWindTable(), the values as Double.toString() writes them, joined by commas.
-[[nodiscard]] std::string formatWindTable(const WindTable& values)
+[[nodiscard]] std::string formatWindTable(std::span<const double> values)
 {
     std::string result;
     for (const double value : values)
@@ -80,10 +77,11 @@ using WindTable = std::array<double, SimulationResultsDto::kMaxWindLevels>;
     return result;
 }
 
-/// Java: zeroWindTable().
-[[nodiscard]] std::string zeroWindTable()
+/// Writes the wind table @p values as the element @p name, and tells the writer its numbers.
+void writeWindTable(RockSimXmlWriter& writer, std::string_view name, std::span<const double> values)
 {
-    return formatWindTable(WindTable{});
+    writer.element(name, std::string_view{formatWindTable(values)});
+    writer.noteNumbers(values);
 }
 
 /// Java: getLowerActiveStage(), the active stage of @p configuration with the lowest stage
@@ -311,18 +309,10 @@ void writeEngines(RockSimXmlWriter& writer, std::string_view name,
 
 }  // namespace
 
-SimulationResultsDto::SimulationResultsDto()
-  : m_launchWindAltitudeTable(zeroWindTable()),
-    m_launchWindSpeedTable(zeroWindTable()),
-    m_launchWindDirectionTable(zeroWindTable())
-{
-}
-
 SimulationResultsDto::SimulationResultsDto(const Simulation&     simulation,
                                            RockSimExportContext& context)
-  : SimulationResultsDto()
+  : m_comments(simulation.getName())
 {
-    m_comments = simulation.getName();
     copyLaunchConditions(simulation.getOptions());
     copyMotors(simulation, context);
     copyRecoveryEvents(simulation, context);
@@ -377,9 +367,6 @@ void SimulationResultsDto::copyMultiLevelWind(const SimulationOptions& options)
         m_launchWindHighSpeed = levels.front()->getSpeed();
     }
 
-    WindTable altitudes{};
-    WindTable speeds{};
-    WindTable directions{};
     for (std::size_t i = 0; i < tableSize; ++i)
     {
         const MultiLevelPinkNoiseWindModel::LevelWindModel& level    = *levels[i];
@@ -389,16 +376,27 @@ void SimulationResultsDto::copyMultiLevelWind(const SimulationOptions& options)
             // RockSim wind-table altitudes are above sea level (ASL).
             altitude += options.getLaunchAltitude();
         }
-        altitudes.at(i) = altitude;
-        speeds.at(i)    = level.getSpeed();
+        m_launchWindAltitudes.at(i) = altitude;
+        m_launchWindSpeeds.at(i)    = level.getSpeed();
         // RockSim-written wind tables use compass degrees, despite older format documentation
         // describing this value as radians.
-        directions.at(i) = MathUtil::javaToDegrees(level.getDirection());
+        m_launchWindDirections.at(i) = MathUtil::javaToDegrees(level.getDirection());
     }
+}
 
-    m_launchWindAltitudeTable  = formatWindTable(altitudes);
-    m_launchWindSpeedTable     = formatWindTable(speeds);
-    m_launchWindDirectionTable = formatWindTable(directions);
+std::string SimulationResultsDto::getLaunchWindAltitudeTable() const
+{
+    return formatWindTable(m_launchWindAltitudes);
+}
+
+std::string SimulationResultsDto::getLaunchWindSpeedTable() const
+{
+    return formatWindTable(m_launchWindSpeeds);
+}
+
+std::string SimulationResultsDto::getLaunchWindDirectionTable() const
+{
+    return formatWindTable(m_launchWindDirections);
 }
 
 void SimulationResultsDto::copyMotors(const Simulation& simulation, RockSimExportContext& context)
@@ -518,12 +516,10 @@ void SimulationResultsDto::write(RockSimXmlWriter& writer) const
     writer.element(RockSimCommonConstants::kLaunchWindTurbulencePreset, kRockSimCustomPreset);
     writer.element(RockSimCommonConstants::kLaunchUseRandomConditions, kLaunchUseRandomConditions);
     writer.element(RockSimCommonConstants::kLaunchWindTableSize, m_launchWindTableSize);
-    writer.element(RockSimCommonConstants::kLaunchWindAltTable,
-                   std::string_view{m_launchWindAltitudeTable});
-    writer.element(RockSimCommonConstants::kLaunchWindSpeedTable,
-                   std::string_view{m_launchWindSpeedTable});
-    writer.element(RockSimCommonConstants::kLaunchWindDirectionTable,
-                   std::string_view{m_launchWindDirectionTable});
+    writeWindTable(writer, RockSimCommonConstants::kLaunchWindAltTable, m_launchWindAltitudes);
+    writeWindTable(writer, RockSimCommonConstants::kLaunchWindSpeedTable, m_launchWindSpeeds);
+    writeWindTable(writer, RockSimCommonConstants::kLaunchWindDirectionTable,
+                   m_launchWindDirections);
     writer.element(RockSimCommonConstants::kCnaMultiplier, kCnaMultiplier);
     writer.element(RockSimCommonConstants::kCdMultiplier, kCdMultiplier);
     writer.element(RockSimCommonConstants::kCpOffset, kCpOffset);

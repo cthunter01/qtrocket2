@@ -575,6 +575,38 @@ TEST(RockSimXmlWriter, TellsThatItWroteANumberThatIsNone)
     EXPECT_TRUE(writer.wroteNonFinite());
 }
 
+/// Whether a writer that was told the numbers @p values says that it wrote one that is none.
+[[nodiscard]] bool tellsNonFiniteOf(const std::vector<double>& values)
+{
+    RockSimXmlWriter writer;
+    writer.noteNumbers(values);
+    EXPECT_EQ(writer.text(), "");
+    return writer.wroteNonFinite();
+}
+
+// The numbers of a list are a text to the writer: noteNumbers() takes note of a NaN or an
+// infinity among them, wherever it stands, and writes nothing.
+TEST(RockSimXmlWriter, TakesNoteOfTheNumbersOfAList)
+{
+    constexpr double kInfinity = std::numeric_limits<double>::infinity();
+    constexpr double kNaN      = std::numeric_limits<double>::quiet_NaN();
+    EXPECT_FALSE(tellsNonFiniteOf({}));
+    EXPECT_FALSE(tellsNonFiniteOf({0.0, -0.0, std::numeric_limits<double>::max()}));
+    EXPECT_TRUE(tellsNonFiniteOf({kInfinity, 1.0, 2.0}));
+    EXPECT_TRUE(tellsNonFiniteOf({1.0, -kInfinity, 2.0}));
+    EXPECT_TRUE(tellsNonFiniteOf({1.0, 2.0, kNaN}));
+
+    // Finite numbers do not take back what was noted.
+    RockSimXmlWriter writer;
+    writer.element("PointList", "NaN,0.0|");
+    EXPECT_FALSE(writer.wroteNonFinite());
+    writer.noteNumbers(std::vector<double>{kNaN, 0.0});
+    EXPECT_TRUE(writer.wroteNonFinite());
+    writer.noteNumbers(std::vector<double>{1.0});
+    EXPECT_TRUE(writer.wroteNonFinite());
+    EXPECT_EQ(writer.text(), "<PointList>NaN,0.0|</PointList>");
+}
+
 // An int is its decimal digits, as Java's Integer.toString().
 TEST(RockSimXmlWriter, AnIntIsItsDecimalDigits)
 {

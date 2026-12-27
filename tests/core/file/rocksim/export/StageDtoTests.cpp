@@ -19,6 +19,7 @@
 #include "QtRocket/rocket/NoseCone.h"
 #include "QtRocket/rocket/Transition.h"
 #include "QtRocket/rocket/TransitionShape.h"
+#include "file/openrocket/HandlerTestSupport.h"
 #include "file/rocksim/export/RockSimExportTestSupport.h"
 
 namespace
@@ -171,6 +172,58 @@ TEST(StageDto, NoOverrideReachesTheCGsOfTheStagesTogether)
     EXPECT_EQ(rktTextsOfElements(designAfterAStage(3, true, true), together), zeros);
     EXPECT_EQ(rktTextsOfElements(designAfterAStage(2, true, true), together), zeros);
     EXPECT_EQ(rktTextsOfElements(designAfterAStage(1, true, true), together), zeros);
+}
+
+/// Which of a stage's overrides are set, and which of them cover its subcomponents.
+struct StageOverrides
+{
+    bool mass{false};
+    bool massCovers{false};
+    bool cg{false};
+    bool cgCovers{false};
+};
+
+/// The warnings of the conversion of the stage "Upper", which holds a body tube when
+/// @p withATube, with @p overrides.
+[[nodiscard]] std::vector<std::string> warningsOfAStage(const StageOverrides& overrides,
+                                                        bool                  withATube = true)
+{
+    AxialStage stage;
+    stage.setName("Upper");
+    if (withATube)
+    {
+        stage.addChild(std::make_unique<BodyTube>(0.3, 0.0125, 0.001)).setName("Tube");
+    }
+    stage.setMassOverridden(overrides.mass);
+    stage.setSubcomponentsOverriddenMass(overrides.massCovers);
+    stage.setCGOverridden(overrides.cg);
+    stage.setSubcomponentsOverriddenCG(overrides.cgCovers);
+    RocketDesignDto      design;
+    RockSimExportContext context;
+    const StageDto       converted(stage, design, 3, context);
+    return QtRocket::Test::warningTexts(context.warnings());
+}
+
+// QtRocket's fix: the file holds a stage's override as the mass or CG of the whole stage, so one
+// that does not cover what the stage holds gives a warning, one for both; one that covers it, a
+// stage without an override and a stage without a part give none.
+TEST(StageDto, AnOverrideThatDoesNotCoverTheStagesPartsGivesAWarning)
+{
+    const std::vector<std::string> none;
+    const std::vector<std::string> one{RockSimExportContext::stageOverride("Upper")};
+    EXPECT_EQ(warningsOfAStage({.mass = true}), one);
+    EXPECT_EQ(warningsOfAStage({.cg = true}), one);
+    EXPECT_EQ(warningsOfAStage({.mass = true, .cg = true}), one);
+    EXPECT_EQ(warningsOfAStage({.mass = true, .massCovers = true, .cg = true}), one);
+    EXPECT_EQ(warningsOfAStage({.mass = true, .cg = true, .cgCovers = true}), one);
+
+    EXPECT_EQ(warningsOfAStage({}), none);
+    EXPECT_EQ(warningsOfAStage({.massCovers = true, .cgCovers = true}), none);
+    EXPECT_EQ(warningsOfAStage({.mass = true, .massCovers = true}), none);
+    EXPECT_EQ(warningsOfAStage({.cg = true, .cgCovers = true}), none);
+    EXPECT_EQ(warningsOfAStage({.mass = true, .massCovers = true, .cg = true, .cgCovers = true}),
+              none);
+    EXPECT_EQ(warningsOfAStage({.mass = true, .cg = true}, false), none);
 }
 
 // A stage number that is none of RockSim's three writes no override (Java's three ifs).

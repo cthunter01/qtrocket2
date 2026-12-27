@@ -6,12 +6,14 @@
 
 #include <array>
 #include <cstddef>
+#include <limits>
 #include <string>
 #include <vector>
 
 #include <gtest/gtest.h>
 
 #include "QtRocket/file/rocksim/export/RockSimExportContext.h"
+#include "QtRocket/file/rocksim/export/RockSimXmlWriter.h"
 #include "QtRocket/rocket/FreeformFinSet.h"
 #include "QtRocket/util/Coordinate.h"
 #include "QtRocket/util/Strings.h"
@@ -111,6 +113,35 @@ TEST(CustomFinSetDto, TheNumbersAreWrittenAsJavaWritesDoubles)
     EXPECT_EQ(list, pointListOf(fins));
     EXPECT_TRUE(list.starts_with("60.0,0.0|50.0,1.25E-4|")) << list;
     EXPECT_TRUE(list.ends_with("|0.0,0.0|")) << list;
+}
+
+/// Whether the element of @p fins tells its writer of a number that is NaN or an infinity.
+[[nodiscard]] bool tellsNonFinite(const FreeformFinSet& fins)
+{
+    RockSimExportContext       context;
+    QtRocket::RockSimXmlWriter writer;
+    CustomFinSetDto(fins, context).write(writer);
+    return writer.wroteNonFinite();
+}
+
+// A point that is NaN is written as Java writes it into its own list, and the writer knows of
+// it, for the export's warning. (An infinite one is cut to the largest fin, 2.5 m; and a fin of
+// more points refuses a NaN as an outline that crosses itself, so this one is a triangle.)
+TEST(CustomFinSetDto, APointThatIsNoNumberIsTold)
+{
+    constexpr double kNaN      = std::numeric_limits<double>::quiet_NaN();
+    constexpr double kInfinity = std::numeric_limits<double>::infinity();
+    FreeformFinSet   fins;
+    fins.setPoints(std::array<Coordinate, 3>{
+        Coordinate{0.0, 0.0, 0.0}, Coordinate{0.02, kInfinity, 0.0}, Coordinate{0.06, 0.0, 0.0}});
+    EXPECT_EQ(rktElementText(customFinSetTextOf(fins), "PointList"),
+              "60.0,0.0|20.0,2500.0|0.0,0.0|");
+    EXPECT_FALSE(tellsNonFinite(fins));
+
+    fins.setPoints(std::array<Coordinate, 3>{Coordinate{0.0, 0.0, 0.0}, Coordinate{0.02, kNaN, 0.0},
+                                             Coordinate{0.06, 0.0, 0.0}});
+    EXPECT_EQ(rktElementText(customFinSetTextOf(fins), "PointList"), "60.0,0.0|20.0,NaN|0.0,0.0|");
+    EXPECT_TRUE(tellsNonFinite(fins));
 }
 
 }  // namespace

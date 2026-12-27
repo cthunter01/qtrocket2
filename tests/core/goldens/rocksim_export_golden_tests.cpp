@@ -3,14 +3,18 @@
 // generator wrote them (RockSimExportGoldenTables), the comparison the export's tests use,
 // rockSimTextDifferences() (RockSimExportGoldenText), and QtRocket's export of each design against
 // its export.rkt (RockSimExportGolden), over the twenty designs: the text, the warnings from a
-// table whose lines are checked against the design, and the file GeneralRocketSaver saves; and
-// QtRocket's RockSim import of each export.rkt against OpenRocket's own, which the goldens record
+// table whose lines are checked against the design, the file GeneralRocketSaver saves, and that the
+// design is as it was; and QtRocket's RockSim import of each export.rkt against OpenRocket's own,
+// which the goldens record, and the places of a design's parts after an export and its import
 // (RockSimExportGoldenReimport).
 
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <format>
+#include <limits>
+#include <map>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -25,22 +29,27 @@
 #include "QtRocket/file/GeneralRocketSaver.h"
 #include "QtRocket/file/LoadedDocument.h"
 #include "QtRocket/file/openrocket/DocumentConfig.h"
+#include "QtRocket/file/openrocket/OpenRocketSaver.h"
 #include "QtRocket/file/rocksim/export/RockSimExportContext.h"
 #include "QtRocket/file/rocksim/export/RockSimSaver.h"
+#include "QtRocket/logging/ErrorSet.h"
 #include "QtRocket/logging/Warning.h"
 #include "QtRocket/logging/WarningSet.h"
 #include "QtRocket/motor/IgnitionEvent.h"
 #include "QtRocket/motor/Motor.h"
 #include "QtRocket/preferences/InMemoryPreferences.h"
 #include "QtRocket/rocket/LaunchLug.h"
+#include "QtRocket/rocket/MassObject.h"
 #include "QtRocket/rocket/MotorConfiguration.h"
 #include "QtRocket/rocket/MotorMount.h"
 #include "QtRocket/rocket/RailButton.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/simulation/Simulation.h"
+#include "QtRocket/util/Coordinate.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/FileIo.h"
+#include "QtRocket/util/ModId.h"
 #include "goldens/GoldenData.h"
 #include "goldens/GoldenExamples.h"
 #include "goldens/GoldenRockSim.h"
@@ -909,8 +918,8 @@ TEST(RockSimExportGoldenText, EveryChangeOfAnExportIsReportedAndNothingWithinThe
     EXPECT_EQ(mutationCount(golden, ">59.99999999999999,7.5|", ">59.0,7.5|"), 1U);
     EXPECT_EQ(mutationCount(golden, ">59.99999999999999,7.5|", ">59.99999999999999,7.5,"), 1U);
     // An int and the texts exactly.
-    EXPECT_EQ(mutationCount(golden, "<LastSerialNumber>50<", "<LastSerialNumber>50.0<"), 1U);
-    EXPECT_EQ(mutationCount(golden, "<LastSerialNumber>50<", "<LastSerialNumber>51<"), 1U);
+    EXPECT_EQ(mutationCount(golden, "<LastSerialNumber>57<", "<LastSerialNumber>57.0<"), 1U);
+    EXPECT_EQ(mutationCount(golden, "<LastSerialNumber>57<", "<LastSerialNumber>58<"), 1U);
     EXPECT_EQ(mutationCount(golden, "Nose bulkhead", "Nose Bulkhead"), 1U);
     EXPECT_EQ(mutationCount(golden, R"(("birch"))", "(&quot;birch&quot;)"), 1U);
     EXPECT_EQ(mutationCount(golden, "Kevlar thread &lt;138&gt;", "Kevlar thread &lt;138.0&gt;"),
@@ -1074,9 +1083,12 @@ struct ExpectedWarnings
 ///   stage: its stage number is 1, so Java files the boosters' motor under Stage2Engines, while
 ///   the boosters are parts of the file's one stage, Stage3Parts (one warning for the two
 ///   boosters: equal texts).
-/// - The airframe's fourth stage, which the file cannot hold.
+/// - Of the airframe the rocket's own mass override, for which the format has no place, the
+///   overrides of the second and the third stage, which do not cover their parts and which the
+///   file holds as those of the whole stages, and the fourth stage, which it cannot hold.
 /// - Of the attachments, in the order of the design: the launch lug of two instances, the rail
-///   button and the body tube whose mass override covers its subcomponents.
+///   button, the three components inside the payload box, a mass component, and the body tube
+///   whose mass override covers its subcomponents.
 /// - Of the simulations those of their engines (simulationsMotorLines()).
 [[nodiscard]] ExpectedWarnings expectedExportWarnings(std::string_view input)
 {
@@ -1097,7 +1109,15 @@ struct ExpectedWarnings
     }
     if (input == "synthetic-airframe")
     {
-        return {.ofTheDesign = {RockSimExportContext::stageLeftOut("Fourth")}, .ofTheMotors = {}};
+        return {
+            .ofTheDesign =
+                {
+                    RockSimExportContext::rocketOverride(R"(Airframe: <four> stages & "shapes")"),
+                    RockSimExportContext::stageOverride("Second"),
+                    RockSimExportContext::stageOverride("Third"),
+                    RockSimExportContext::stageLeftOut("Fourth"),
+                },
+            .ofTheMotors = {}};
     }
     if (input == "synthetic-attachments")
     {
@@ -1105,6 +1125,9 @@ struct ExpectedWarnings
                     {
                         RockSimExportContext::launchLugInstances("Two lugs", 2),
                         RockSimExportContext::componentLeftOut("Rail buttons"),
+                        RockSimExportContext::componentLeftOut("Boxed parachute"),
+                        RockSimExportContext::componentLeftOut("Boxed tube"),
+                        RockSimExportContext::componentLeftOut("Boxed battery"),
                         RockSimExportContext::subcomponentOverride(
                             "Tube with a covering mass override"),
                     },
@@ -1231,6 +1254,48 @@ TEST_P(RockSimExportGolden, TheSavedRockSimFileIsTheExportsText)
     EXPECT_EQ(saved.warnings, exported.warnings);
 }
 
+/// The .ork save of @p document (without storage options of its own), or its error's text.
+[[nodiscard]] std::string orkTextOf(QtRocket::OpenRocketDocument& document)
+{
+    const QtRocket::InMemoryPreferences preferences;
+    QtRocket::WarningSet                warnings;
+    QtRocket::ErrorSet                  errors;
+    const QtRocket::Result<std::string> text =
+        QtRocket::OpenRocketSaver::save(document, preferences, warnings, errors);
+    return text ? *text : text.error().toString();
+}
+
+// An export changes nothing of the design: it splits the clusters and pods, moves the couplers'
+// children and turns the pods' parts in a copy of the rocket. The design's own .ork save, its
+// rocket's modification ids and its state of being saved are the same after three exports, whose
+// texts are one, and estimateFileSize() is that text's size.
+TEST_P(RockSimExportGolden, TheExportLeavesTheDesignAsItWas)
+{
+    const QtRocket::Result<QtRocket::LoadedDocument> loaded = loadDesign();
+    ASSERT_TRUE(loaded.has_value());
+    QtRocket::OpenRocketDocument& document = *loaded->document;
+    // A save stores the automatic dimensions it computes, as Java's getters do.
+    static_cast<void>(orkTextOf(document));
+    const std::string     before    = orkTextOf(document);
+    const QtRocket::ModId modId     = document.getRocket().getModId();
+    const QtRocket::ModId treeModId = document.getRocket().getTreeModId();
+    const bool            isSaved   = document.isSaved();
+    ASSERT_TRUE(before.contains("<openrocket"));
+
+    const DesignExport first = exportOf(document);
+    ASSERT_EQ(first.error, "");
+    EXPECT_EQ(QtRocket::RockSimSaver::estimateFileSize(document),
+              static_cast<std::int64_t>(first.text.size()));
+    const DesignExport second = exportOf(document);
+    EXPECT_TRUE(second.text == first.text) << "the second export differs from the first";
+    EXPECT_EQ(second.warnings, first.warnings);
+
+    EXPECT_TRUE(orkTextOf(document) == before) << "the export changed the design";
+    EXPECT_TRUE(document.getRocket().getModId() == modId);
+    EXPECT_TRUE(document.getRocket().getTreeModId() == treeModId);
+    EXPECT_EQ(document.isSaved(), isSaved);
+}
+
 /// The component of @p rocket that is a direct stage and holds @p component, or nullptr.
 [[nodiscard]] const QtRocket::RocketComponent* directStageOf(
     const QtRocket::Rocket& rocket, const QtRocket::RocketComponent& component)
@@ -1243,14 +1308,30 @@ TEST_P(RockSimExportGolden, TheSavedRockSimFileIsTheExportsText)
     return top->getParent() == &rocket ? top : nullptr;
 }
 
+/// Whether the mass or CG override of @p component covers subcomponents it has.
+[[nodiscard]] bool coversSubcomponents(const QtRocket::RocketComponent& component)
+{
+    const bool mass = component.isMassOverridden() && component.isSubcomponentsOverriddenMass();
+    const bool cg   = component.isCGOverridden() && component.isSubcomponentsOverriddenCG();
+    return component.getChildCount() > 0 && (mass || cg);
+}
+
 /// Adds to @p lines the warnings that @p component, a component below one of the first three
 /// stages of a design, and the components below it call for by what they are, whatever the
-/// export does: a rail button, which the format has no place for; a launch lug of several
-/// instances, of which the file holds one; a component whose mass or CG override covers
-/// subcomponents it has.
+/// export does: whatever is inside a mass component, which the file writes without its contents;
+/// a rail button, which the format has no place for; a launch lug of several instances, of which
+/// the file holds one; a component whose mass or CG override covers subcomponents it has.
 void addPartLines(const QtRocket::RocketComponent& component, std::vector<std::string>& lines)
 {
     using QtRocket::RockSimExportContext;
+    if (dynamic_cast<const QtRocket::MassObject*>(&component) != nullptr)
+    {
+        for (const QtRocket::RocketComponent* const inside : component.getAllChildren())
+        {
+            lines.push_back(RockSimExportContext::componentLeftOut(inside->getName()));
+        }
+        return;
+    }
     if (dynamic_cast<const QtRocket::RailButton*>(&component) != nullptr)
     {
         lines.push_back(RockSimExportContext::componentLeftOut(component.getName()));
@@ -1261,10 +1342,7 @@ void addPartLines(const QtRocket::RocketComponent& component, std::vector<std::s
         lines.push_back(
             RockSimExportContext::launchLugInstances(lug->getName(), lug->getInstanceCount()));
     }
-    const bool massCovers =
-        component.isMassOverridden() && component.isSubcomponentsOverriddenMass();
-    const bool cgCovers = component.isCGOverridden() && component.isSubcomponentsOverriddenCG();
-    if (component.getChildCount() > 0 && (massCovers || cgCovers))
+    if (coversSubcomponents(component))
     {
         lines.push_back(RockSimExportContext::subcomponentOverride(component.getName()));
     }
@@ -1274,18 +1352,49 @@ void addPartLines(const QtRocket::RocketComponent& component, std::vector<std::s
     }
 }
 
+/// Adds to @p lines the warnings that @p rocket itself calls for: of an override that covers its
+/// stages, and of a mass override that adds to their masses, neither of which has a place in the
+/// file.
+void addRocketLines(const QtRocket::Rocket& rocket, std::vector<std::string>& lines)
+{
+    using QtRocket::RockSimExportContext;
+    if (coversSubcomponents(rocket))
+    {
+        lines.push_back(RockSimExportContext::subcomponentOverride(rocket.getName()));
+    }
+    if (rocket.isMassOverridden() && !rocket.isSubcomponentsOverriddenMass())
+    {
+        lines.push_back(RockSimExportContext::rocketOverride(rocket.getName()));
+    }
+}
+
+/// Whether @p stage, a direct stage that holds parts, has a mass or CG override that does not
+/// cover them, which the file holds as that of the whole stage.
+[[nodiscard]] bool overridesOnlyItself(const QtRocket::RocketComponent& stage)
+{
+    const bool mass = stage.isMassOverridden() && !stage.isSubcomponentsOverriddenMass();
+    const bool cg   = stage.isCGOverridden() && !stage.isSubcomponentsOverriddenCG();
+    return stage.getChildCount() > 0 && (mass || cg);
+}
+
 /// The warnings the design @p rocket calls for by what it holds, sorted and each once: those of
-/// the parts of its first three stages (addPartLines()) and one for each stage beyond the third.
+/// the rocket's own overrides (addRocketLines()), of the overrides of its first three stages, of
+/// their parts (addPartLines()) and one for each stage beyond the third.
 [[nodiscard]] std::vector<std::string> designLinesOf(const QtRocket::Rocket& rocket)
 {
     std::vector<std::string> lines;
     std::size_t              stageIndex = 0;
+    addRocketLines(rocket, lines);
     for (const QtRocket::RocketComponent* const stage : rocket.getChildren())
     {
         if (stageIndex++ >= 3)
         {
             lines.push_back(QtRocket::RockSimExportContext::stageLeftOut(stage->getName()));
             continue;
+        }
+        if (overridesOnlyItself(*stage))
+        {
+            lines.push_back(QtRocket::RockSimExportContext::stageOverride(stage->getName()));
         }
         for (const QtRocket::RocketComponent* const part : stage->getChildren())
         {
@@ -1414,8 +1523,9 @@ void addPartLines(const QtRocket::RocketComponent& component, std::vector<std::s
 
 // Each line of the table is a warning the design calls for, read from the design and not from the
 // export: the table's warnings of the parts and stages are exactly those of the rail buttons, the
-// launch lugs of several instances, the covering overrides and the stages beyond the third that
-// the design holds, and each of its motors stands in the design as the line says.
+// contents of mass components, the launch lugs of several instances, the overrides of the rocket,
+// of the stages and of the parts and the stages beyond the third that the design holds, and each
+// of its motors stands in the design as the line says.
 TEST_P(RockSimExportGolden, TheTablesWarningsAreWhatTheDesignHolds)
 {
     const QtRocket::Result<QtRocket::LoadedDocument> loaded = loadDesign();
@@ -1559,6 +1669,179 @@ TEST_P(RockSimExportGoldenReimport, QtRocketReadsTheExportAsOpenRocketDoes)
     ASSERT_EQ(actual.error, "");
     EXPECT_EQ(reimportDifferences(actual, expected), pinnedReimportDifferences(input));
     EXPECT_EQ(expected.warnings, std::vector<std::string>{});
+}
+
+/// @p name without the number " #<n>" of a copy the export split off a cluster, a pod set or a
+/// parallel stage.
+[[nodiscard]] std::string nameWithoutTheCopysNumber(const std::string& name)
+{
+    const std::size_t numberSign = name.rfind(" #");
+    if (numberSign == std::string::npos || numberSign + 2 == name.size() ||
+        name.find_first_not_of("0123456789", numberSign + 2) != std::string::npos)
+    {
+        return name;
+    }
+    return name.substr(0, numberSign);
+}
+
+/// The places of the components of a design in the rocket's frame (every instance of each), by
+/// their names.
+using PlacesByName = std::map<std::string, std::vector<QtRocket::Coordinate>>;
+
+/// Adds the places of @p component and of the components below it to @p places, by their names
+/// without the numbers of copies.
+void addPlaces(const QtRocket::RocketComponent& component, PlacesByName& places)
+{
+    std::vector<QtRocket::Coordinate>& ofTheName =
+        places[nameWithoutTheCopysNumber(component.getName())];
+    for (const QtRocket::Coordinate& place : component.getComponentLocations())
+    {
+        ofTheName.push_back(place);
+    }
+    for (const QtRocket::RocketComponent* const child : component.getChildren())
+    {
+        addPlaces(*child, places);
+    }
+}
+
+/// The places of what the first three stages of @p rocket hold.
+[[nodiscard]] PlacesByName placesOf(const QtRocket::Rocket& rocket)
+{
+    PlacesByName places;
+    std::size_t  stageIndex = 0;
+    for (const QtRocket::RocketComponent* const stage : rocket.getChildren())
+    {
+        if (stageIndex++ < 3)
+        {
+            for (const QtRocket::RocketComponent* const part : stage->getChildren())
+            {
+                addPlaces(*part, places);
+            }
+        }
+    }
+    return places;
+}
+
+/// The distance of @p place from the nearest of @p places, in mm; infinity when there is none.
+[[nodiscard]] double distanceInMm(const QtRocket::Coordinate&              place,
+                                  const std::vector<QtRocket::Coordinate>& places)
+{
+    double nearest = std::numeric_limits<double>::infinity();
+    for (const QtRocket::Coordinate& candidate : places)
+    {
+        nearest = std::min(nearest, place.sub(candidate).length() * 1000);
+    }
+    return nearest;
+}
+
+/// How the places @p actual of the components of a design that came back differ from those of the
+/// design, @p expected, by more than a thousandth of a millimetre: a line for each name, "<name>:
+/// not in the file", "<name>: <n> places where <m> are expected" or "<name>: up to <d> mm off".
+[[nodiscard]] std::vector<std::string> placeDifferences(const PlacesByName& actual,
+                                                        const PlacesByName& expected)
+{
+    std::vector<std::string> differences;
+    for (const auto& [name, places] : expected)
+    {
+        const auto found = actual.find(name);
+        if (found == actual.end())
+        {
+            differences.push_back(name + ": not in the file");
+            continue;
+        }
+        if (found->second.size() != places.size())
+        {
+            differences.push_back(std::format("{}: {} places where {} are expected", name,
+                                              found->second.size(), places.size()));
+            continue;
+        }
+        double farthest = 0.0;
+        for (const QtRocket::Coordinate& place : places)
+        {
+            farthest = std::max(farthest, distanceInMm(place, found->second));
+        }
+        if (farthest > 0.001)
+        {
+            differences.push_back(std::format("{}: up to {:.2f} mm off", name, farthest));
+        }
+    }
+    return differences;
+}
+
+/// The components of the design @p input that do not come back at their places, as
+/// placeDifferences() words them, by their causes. The export writes OpenRocket's numbers for all
+/// of them.
+/// - Not in the file, or fewer than the design has, each with a save warning: a rail button,
+///   whatever is inside a mass component, a launch lug's second instance.
+/// - Read by the import, as by OpenRocket's, from what the file holds: a launch lug as 2 mm wider
+///   than its inside, so that its axis moves out; a canted fin set without its cant; the packed
+///   size of a parachute (approximated) and of a shock cord (a hundredth of the cord), whose
+///   fronts move when they are placed from the bottom.
+/// - Written at a wrong place, kept as OpenRocket writes them: the mass inside a tube coupler of
+///   a clustered inner tube (TubeCouplerDto), a cluster in a booster (InnerBodyTubeDto) and a
+///   launch lug in a booster at more than half a turn (PodSetDto).
+[[nodiscard]] std::vector<std::string> pinnedPlaceDifferences(std::string_view input)
+{
+    if (input == "example-chute-release" || input == "example-dual-parachute-deployment" ||
+        input == "example-parallel-booster-staging" ||
+        input == "example-two-stage-high-power-rocket")
+    {
+        return {"Rail Button: not in the file"};
+    }
+    if (input == "example-arc-payload-rocket")
+    {
+        return {R"(Elliptical 12-Gore 12" Parachute: up to 4.13 mm off)"};
+    }
+    if (input == "example-pods-airframes-and-winglets" || input == "example-tube-fin-rocket")
+    {
+        return {"Launch Lug: up to 0.78 mm off"};
+    }
+    if (input == "example-simulation-extensions")
+    {
+        return {"CONTROL: up to 1.74 mm off", "Main fin set: up to 4.32 mm off"};
+    }
+    if (input == "example-simulation-scripting")
+    {
+        return {"Main fin set: up to 4.32 mm off"};
+    }
+    if (input == "synthetic-attachments")
+    {
+        return {
+            "Boxed battery: not in the file",
+            "Boxed parachute: not in the file",
+            "Boxed tube: not in the file",
+            "Lug: up to 0.70 mm off",
+            "Mass in the cluster coupler: up to 480.00 mm off",
+            "Nose parachute: up to 18.75 mm off",
+            "Rail buttons: not in the file",
+            "Shock cord of 1.25 m: up to 17.50 mm off",
+            "Trapezoidal fins, tab & cant: up to 1.40 mm off",
+            "Two lugs: 1 places where 2 are expected",
+        };
+    }
+    if (input == "synthetic-pods-and-boosters")
+    {
+        return {"Booster cluster: up to 32.88 mm off", "Booster lug: up to 24.75 mm off"};
+    }
+    return {};
+}
+
+// The parts of a design come back at their places: each component's instances, in the rocket's
+// frame, after QtRocket's export and its import, but for those of the table.
+TEST_P(RockSimExportGoldenReimport, ThePartsComeBackAtTheirPlaces)
+{
+    const std::string&                               input = GetParam().input;
+    const QtRocket::Result<QtRocket::LoadedDocument> loaded =
+        QtRocket::Test::loadSettledGoldenRockSimExportDesign(rktCaseOrFail(input));
+    ASSERT_TRUE(loaded.has_value()) << loaded.error().toString();
+    const DesignExport exported = exportOf(*loaded->document);
+    ASSERT_EQ(exported.error, "");
+    const QtRocket::Result<QtRocket::Test::ImportedRockSim> imported =
+        QtRocket::Test::importRockSimBytes(QtRocket::stringToBytes(exported.text));
+    ASSERT_TRUE(imported.has_value()) << imported.error().toString();
+    EXPECT_EQ(placeDifferences(placesOf(imported->loaded.document->getRocket()),
+                               placesOf(loaded->document->getRocket())),
+              pinnedPlaceDifferences(input));
 }
 
 INSTANTIATE_TEST_SUITE_P(Designs, RockSimExportGoldenReimport,

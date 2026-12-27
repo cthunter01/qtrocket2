@@ -5,6 +5,8 @@
     <id>442a09ed-0d21-4f39-ab54-5300fa63c452</id>
     <axialoffset method="absolute">0.0</axialoffset>
     <position type="absolute">0.0</position>
+    <overridemass>1.1</overridemass>
+    <overridesubcomponentsmass>false</overridesubcomponentsmass>
     <designtype>original</designtype>
     <referencetype>maximum</referencetype>
 

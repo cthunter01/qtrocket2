@@ -8,6 +8,7 @@
 #include <string_view>
 #include <vector>
 
+#include "QtRocket/rocket/MassObject.h"
 #include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/util/Uuid.h"
 
@@ -102,7 +103,10 @@ std::string RockSimExportContext::launchLugInstances(std::string_view name, int 
 
 void RockSimExportContext::warnOfSubcomponentOverride(const RocketComponent& component)
 {
-    if (component.getChildCount() == 0)
+    // The components inside a mass component are left out of the file (MassObjectDto names each
+    // of them): they are not "exported with their own masses", and the file is right about the
+    // mass the override stands for.
+    if (component.getChildCount() == 0 || dynamic_cast<const MassObject*>(&component) != nullptr)
     {
         return;
     }
@@ -118,6 +122,22 @@ void RockSimExportContext::warnOfSubcomponentOverride(const RocketComponent& com
     {
         m_warnings.add(subcomponentOverride(component.getName()));
     }
+}
+
+std::string RockSimExportContext::rocketOverride(std::string_view name)
+{
+    return std::format(
+        "The mass override of the rocket '{}' was left out of the RockSim file: the format has no "
+        "place for it.",
+        name);
+}
+
+std::string RockSimExportContext::stageOverride(std::string_view name)
+{
+    return std::format(
+        "The override of the stage '{}' does not cover its subcomponents; the RockSim file holds "
+        "it as that of the whole stage.",
+        name);
 }
 
 std::string RockSimExportContext::motorMisfiled(std::string_view code, std::string_view mountName,

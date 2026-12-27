@@ -21,6 +21,9 @@ class RocketComponent;
 // OpenRocket bug (to be numbered): A launch lug of several instances is exported as one
 // OpenRocket bug (to be numbered): A simulation's engines are filed by a stage number that counts parallel stages
 // OpenRocket bug (to be numbered): The export leaves motors out without telling (a fourth stage, a motor that never ignites)
+// OpenRocket bug (to be numbered): The components inside a mass component are left out of the RockSim export without a word
+// OpenRocket bug (to be numbered): A mass override of the rocket itself is lost in the export
+// OpenRocket bug (to be numbered): A stage's override that does not cover its subcomponents is exported as that of the whole stage
 // clang-format on
 
 /// The state of one RockSim export (OpenRocket's file/rocksim/export/RockSimExportContext): what
@@ -50,7 +53,8 @@ class RockSimExportContext final
 {
 public:
     /// The save warning for an export in which a number is NaN or an infinity (RockSimXmlWriter::
-    /// wroteNonFinite()).
+    /// wroteNonFinite()). An element that holds one number writes an infinity as INF or -INF; the
+    /// lists of numbers, the wind tables and a fin's PointList, as Java's Infinity or -Infinity.
     static constexpr std::string_view kNonFiniteNumbers =
         "The RockSim file holds numbers that are not finite (NaN, INF or -INF); RockSim and "
         "QtRocket may not open it.";
@@ -116,8 +120,10 @@ public:
     /// place for it there." The first defect named above this class (fixed): Java's chains of
     /// instanceof tests end without an else, so a child of a kind they do not test for is left
     /// out without a word. In a design a user can make that is a rail button on a body tube
-    /// (every other parent admits only kinds its chain has a branch for); the final else of
-    /// every chain gives the warning.
+    /// (every other parent whose children the export takes admits only kinds its chain has a
+    /// branch for); the final else of every chain gives the warning. The sixth defect (fixed by
+    /// the same warning): the export takes no child of a mass component, which admits every
+    /// internal component; MassObjectDto gives the warning for each component below it.
     [[nodiscard]] static std::string componentLeftOut(std::string_view name);
 
     /// The save warning for a component, named @p name, whose mass or CG override covers its
@@ -141,10 +147,36 @@ public:
     /// Every chain that takes the children of a component calls this for each child before it
     /// makes the child's part: for the component of the design, before a cluster, a pod set or
     /// a parallel stage is split, so never for a split copy named "<name> #<n>" (the children
-    /// of the split copies keep their names, and a WarningSet keeps one of equal texts). The
-    /// rocket's direct stages are not asked: a stage's override is the design's known mass of
-    /// its stage, which the import reads as one that covers the stage's subcomponents.
+    /// of the split copies keep their names, and a WarningSet keeps one of equal texts).
+    /// RockSimSaver calls it for the rocket itself, whose Override tab a user can set too and
+    /// whose overrides have no element in the file at all.
+    ///
+    /// Not asked:
+    /// - the rocket's direct stages: a stage's override is the design's known mass or CG of its
+    ///   stage, which the import reads as one that covers the stage's subcomponents (one that
+    ///   does not cover them has a warning of its own, stageOverride());
+    /// - a mass object, for which this function gives no warning: the components inside a mass
+    ///   component are not in the file (componentLeftOut() names them), so none of them is
+    ///   exported with its own mass, and the known mass the file holds for the mass component is
+    ///   the one that stands for them.
     void warnOfSubcomponentOverride(const RocketComponent& component);
+
+    /// The save warning for a mass override of the rocket itself, named @p name, that does not
+    /// cover its subcomponents: "The mass override of the rocket '<name>' was left out of the
+    /// RockSim file: the format has no place for it." The seventh defect named above this class
+    /// (fixed by the warning): the design adds the override's mass to that of its parts, and Java
+    /// exports the parts alone, without a word. (One that covers its subcomponents gives
+    /// subcomponentOverride(), and so does a covering CG override. A CG override of the rocket
+    /// that does not cover them changes nothing in the design, as the rocket has no mass of its
+    /// own, and gives no warning.) RockSimSaver gives it.
+    [[nodiscard]] static std::string rocketOverride(std::string_view name);
+
+    /// The save warning for a direct stage of the rocket, named @p name, that holds parts and
+    /// has a mass or CG override that does not cover them: "The override of the stage '<name>'
+    /// does not cover its subcomponents; the RockSim file holds it as that of the whole stage."
+    /// The eighth defect named above this class (fixed by the warning; the file is Java's):
+    /// StageDto.
+    [[nodiscard]] static std::string stageOverride(std::string_view name);
 
     /// The save warning for a motor, of the code @p code in the mount named @p mountName, that a
     /// simulation named @p simulationName files under @p element (Stage3Engines, Stage2Engines or

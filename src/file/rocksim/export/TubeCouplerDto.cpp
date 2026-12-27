@@ -96,6 +96,9 @@ void TubeCouplerDto::attachTo(TubeCoupler& tc, AttachableParts& parent,
     for (RocketComponent* const component : children)
     {
         context.warnOfSubcomponentOverride(*component);
+        // Kept as OpenRocket has it: in a coupler of a clustered inner tube, whose tubes are
+        // copies in no tree, this place is measured from the front of the tube, not from the tip
+        // of the nose (see the class comment).
         component->setAxialMethod(AxialMethod::ABSOLUTE);
         attachCouplerChild(*component, parent, context);
     }

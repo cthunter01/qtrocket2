@@ -3,10 +3,10 @@
  "schemaVersion": 1,
  "input": "synthetic-attachments",
  "kind": "synthetic",
- "description": "one stage: a bulkhead, a mass component and a parachute in the nose cone; a freeform fin set, an inner tube and a centering ring on a transition; in a body tube a motor mount with an engine block and a ring, a cluster of three with an engine block, the tube couplers of RockSimDocumentDTOTest.makeTubeCouplerRocket() with their children, a ring, a bulkhead, an engine block, launch lugs of one and of two instances, a rail button, a parachute with a line material of RockSim's prefix, a streamer, a shock cord, mass components at each axial method, and trapezoidal (tab, cant), elliptical, freeform and tube fin sets; a second body tube whose mass override covers its subcomponents",
+ "description": "one stage: a bulkhead, a mass component and a parachute in the nose cone; a freeform fin set, an inner tube and a centering ring on a transition; in a body tube a motor mount with an engine block and a ring, a cluster of three with an engine block and a tube coupler that holds a mass component, the tube couplers of RockSimDocumentDTOTest.makeTubeCouplerRocket() with their children, a ring, a bulkhead, an engine block, launch lugs of one and of two instances, a rail button, a parachute with a line material of RockSim's prefix, a streamer, a shock cord, mass components at each axial method and one that holds a parachute and an inner tube with a mass component, and trapezoidal (tab, cant), elliptical, freeform and tube fin sets; a second body tube whose mass override covers its subcomponents",
  "source": "design.ork",
  "exports": [
-  {"file":"export.rkt","description":null,"size":74212,"sha256":"024df8e91268c51ca65cc6fbf42f0226c372d04cd8c5d19fe2d40aac469ea211","openRocket":{"size":74155,"sha256":"248ec3a68f5f9e51b4516dd8231e9b615f0d502ab5b1aaa77c4cda846d2263b4"}}
+  {"file":"export.rkt","description":null,"size":84423,"sha256":"af4169b26181f376495e9a07c16607178cefda1dab1a2ef4ad44a16eb741b8af","openRocket":{"size":84366,"sha256":"5296fef147ff0819759850ea5f3190c62ca2696256a2db46b0f1850735e8266f"}}
  ],
  "reimports": [
   {"file":"export.rkt","loads":true,"error":null,"warnings":[]}
@@ -28,10 +28,16 @@
   {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.CenteringRing","name":"Ring in the mount"},
   {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.InnerTube","name":"Cluster #1"},
   {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.EngineBlock","name":"Cluster block"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.TubeCoupler","name":"Cluster coupler"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.MassComponent","name":"Mass in the cluster coupler"},
   {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.InnerTube","name":"Cluster #2"},
   {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.EngineBlock","name":"Cluster block"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.TubeCoupler","name":"Cluster coupler"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.MassComponent","name":"Mass in the cluster coupler"},
   {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.InnerTube","name":"Cluster #3"},
   {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.EngineBlock","name":"Cluster block"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.TubeCoupler","name":"Cluster coupler"},
+  {"file":"export.rkt","depth":4,"class":"info.openrocket.core.rocketcomponent.MassComponent","name":"Mass in the cluster coupler"},
   {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.TubeCoupler","name":"Tube coupler 1"},
   {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.InnerTube","name":"Inner Tube"},
   {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.TubeCoupler","name":"Tube Coupler 2"},
@@ -56,6 +62,7 @@
   {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.MassComponent","name":"Mass from the middle"},
   {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.MassComponent","name":"Mass from the bottom"},
   {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.MassComponent","name":"Altimeter, absolute"},
+  {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.MassComponent","name":"Payload box"},
   {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.TrapezoidFinSet","name":"Trapezoidal fins, tab & cant"},
   {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.EllipticalFinSet","name":"Elliptical fins"},
   {"file":"export.rkt","depth":3,"class":"info.openrocket.core.rocketcomponent.FreeformFinSet","name":"Freeform fins"},

@@ -44,6 +44,9 @@ namespace
 /// added.
 void handleCluster(const InnerTube& it, AttachableParts& p, RockSimExportContext& context)
 {
+    // Kept as OpenRocket has it: these are places in the rocket's frame, which the copies take as
+    // places from the axis of the part that holds the cluster. They are the same only on the
+    // rocket's axis (see the class comment).
     const std::vector<Coordinate> coords = it.getComponentLocations();
 
     for (std::size_t x = 0; x < coords.size(); ++x)

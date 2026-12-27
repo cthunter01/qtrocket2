@@ -1,9 +1,11 @@
 #include "QtRocket/file/rocksim/export/MassObjectDto.h"
 
 // The mass object of the RockSim export, rule by rule (OpenRocket's MassObjectDTO.java:31-39),
-// with QtRocket's fixes of the two defects MassObjectDto.h names: the location mode and the shock
-// cord. OpenRocket's JUnit tests pin none of this: the expectations are the Java source's.
+// with QtRocket's fixes of the three defects MassObjectDto.h names: the location mode, the shock
+// cord and the components inside a mass component. OpenRocket's JUnit tests pin none of this: the
+// expectations are the Java source's.
 
+#include <algorithm>
 #include <limits>
 #include <memory>
 #include <string>
@@ -16,7 +18,10 @@
 #include "QtRocket/file/rocksim/export/RockSimExportContext.h"
 #include "QtRocket/material/Material.h"
 #include "QtRocket/rocket/BodyTube.h"
+#include "QtRocket/rocket/ClusterConfiguration.h"
+#include "QtRocket/rocket/InnerTube.h"
 #include "QtRocket/rocket/MassComponent.h"
+#include "QtRocket/rocket/Parachute.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/rocket/ShockCord.h"
@@ -32,10 +37,13 @@ namespace
 using QtRocket::AxialMethod;
 using QtRocket::BodyTube;
 using QtRocket::BodyTubeDto;
+using QtRocket::ClusterConfiguration;
+using QtRocket::InnerTube;
 using QtRocket::MassComponent;
 using QtRocket::MassObjectDto;
 using QtRocket::Material;
 using QtRocket::OpenRocketDocument;
+using QtRocket::Parachute;
 using QtRocket::RocketComponent;
 using QtRocket::RockSimExportContext;
 using QtRocket::ShockCord;
@@ -267,6 +275,88 @@ TEST(MassObjectDto, AShockCordComesBackAShockCordWithItsCordLength)
     ASSERT_NE(cord, nullptr);
     EXPECT_NEAR(cord->getCordLength(), 0.75, 0.0001);
     EXPECT_NE(dynamic_cast<const MassComponent*>(rktComponentNamed(rocket, "Top")), nullptr);
+}
+
+// ==================================================================== inside a mass component
+
+/// Gives the mass component @p mass, as a user can, a parachute "Chute" and an inner tube "Box
+/// tube" with the mass component "Battery" in it.
+void fillMassComponent(MassComponent& mass)
+{
+    rktAddNamed<Parachute>(mass, "Chute");
+    rktAddNamed<MassComponent>(rktAddNamed<InnerTube>(mass, "Box tube"), "Battery");
+}
+
+/// The warnings of the export of what fillMassComponent() adds: one for each component, in the
+/// tree's order.
+[[nodiscard]] std::vector<std::string> warningsOfAFilledMassComponent()
+{
+    return {RockSimExportContext::componentLeftOut("Chute"),
+            RockSimExportContext::componentLeftOut("Box tube"),
+            RockSimExportContext::componentLeftOut("Battery")};
+}
+
+/// Sets the mass and CG of @p mass, which hold whatever is inside it too.
+void overrideWithWhatIsInside(MassComponent& mass)
+{
+    mass.setMassOverridden(true);
+    mass.setOverrideMass(0.08);
+    mass.setSubcomponentsOverriddenMass(true);
+    mass.setCGOverridden(true);
+    mass.setOverrideCGX(0.012);
+    mass.setSubcomponentsOverriddenCG(true);
+}
+
+// The third fix: RockSim's mass object holds no parts and Java leaves the components inside a
+// mass component out without a word; the export names each of them, and the file is that of the
+// mass component without them.
+TEST(MassObjectDto, TheComponentsInsideAMassComponentAreLeftOutWithAWarningEach)
+{
+    const std::unique_ptr<OpenRocketDocument> document = QtRocket::Test::rktDocumentOfATube();
+    auto& mass = rktAddNamed<MassComponent>(QtRocket::Test::rktTubeOf(*document), "Box");
+    rktAddNamed<MassComponent>(QtRocket::Test::rktTubeOf(*document), "After the box");
+    const RktExport empty = rktExportOf(*document);
+    ASSERT_EQ(empty.error, "");
+    EXPECT_EQ(empty.warnings, std::vector<std::string>{});
+
+    fillMassComponent(mass);
+    const RktExport filled = rktExportOf(*document);
+    ASSERT_EQ(filled.error, "");
+    EXPECT_EQ(filled.warnings, warningsOfAFilledMassComponent());
+    EXPECT_EQ(filled.text, empty.text);
+}
+
+// A mass component whose override covers what is inside it: the file's known mass is right about
+// them, so the export only says that they are left out, not that they have masses of their own in
+// the file.
+TEST(MassObjectDto, ACoveringOverrideOfAMassComponentGivesNoWarningOfItsOwn)
+{
+    const std::unique_ptr<OpenRocketDocument> document = QtRocket::Test::rktDocumentOfATube();
+    auto& mass = rktAddNamed<MassComponent>(QtRocket::Test::rktTubeOf(*document), "Box");
+    fillMassComponent(mass);
+    overrideWithWhatIsInside(mass);
+    const RktExport exported = rktExportOf(*document);
+    ASSERT_EQ(exported.error, "");
+    EXPECT_EQ(exported.warnings, warningsOfAFilledMassComponent());
+    const std::string box = rktPartNamed(exported.text, "Box");
+    EXPECT_EQ(rktElementText(box, "KnownMass"), "80.0");
+}
+
+// The same mass component inside a cluster of two: each tube of the file has its "Box", and what
+// is inside it, which each copy repeats, is named once.
+TEST(MassObjectDto, TheComponentsInsideAClustersMassComponentAreNamedOnce)
+{
+    const std::unique_ptr<OpenRocketDocument> document = QtRocket::Test::rktDocumentOfATube();
+    auto& cluster = rktAddNamed<InnerTube>(QtRocket::Test::rktTubeOf(*document), "Cluster");
+    cluster.setOuterRadius(0.006);
+    cluster.setClusterConfiguration(ClusterConfiguration::configurations()[1]);
+    fillMassComponent(rktAddNamed<MassComponent>(cluster, "Box"));
+    const RktExport exported = rktExportOf(*document);
+    ASSERT_EQ(exported.error, "");
+    EXPECT_EQ(exported.warnings, warningsOfAFilledMassComponent());
+    const std::vector<std::string> names = QtRocket::Test::rktPartNames(exported.text);
+    EXPECT_EQ(std::ranges::count(names, "Box"), 2);
+    EXPECT_EQ(std::ranges::count(names, "Chute"), 0);
 }
 
 }  // namespace

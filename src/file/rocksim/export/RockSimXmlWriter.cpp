@@ -1,8 +1,10 @@
 #include "QtRocket/file/rocksim/export/RockSimXmlWriter.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <format>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -109,11 +111,16 @@ void RockSimXmlWriter::element(std::string_view name, std::string_view text)
 
 void RockSimXmlWriter::element(std::string_view name, double value)
 {
-    if (!std::isfinite(value))
+    noteNumbers({&value, 1});
+    elementText(name, doubleText(value));
+}
+
+void RockSimXmlWriter::noteNumbers(std::span<const double> values) noexcept
+{
+    if (!std::ranges::all_of(values, [](double value) { return std::isfinite(value); }))
     {
         m_wroteNonFinite = true;
     }
-    elementText(name, doubleText(value));
 }
 
 void RockSimXmlWriter::element(std::string_view name, int value)

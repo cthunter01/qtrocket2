@@ -45,6 +45,12 @@ class RocketComponent;
 /// not below a component assembly among them: when that assembly is converted to a pod of its
 /// own, its angle offset, which by then includes this pod's, is applied to its children.
 ///
+/// Kept as OpenRocket has it: a launch lug clamps its angle to [-pi, pi]
+/// (LaunchLug::setAngleOffset()), where a fin set reduces it to that range and a pod keeps the sum,
+/// the same place both ways. So a lug whose angle and its pod's add up to more than pi, or less
+/// than -pi, is written at pi or -pi, at a wrong place around the pod's tube. The default lug, at
+/// pi, is one, on every pod with an angle above 0. No warning is given: the number is Java's.
+///
 /// The children are taken in their order, each by the first of Java's instanceof tests it meets
 /// (:114-126): BodyTube, NoseCone (a flipped one as a TransitionDto), Transition. A pod set
 /// admits no other child (PodSet::isCompatible()), and a child of another kind would be left out

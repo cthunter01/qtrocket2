@@ -317,12 +317,14 @@ TEST(RockSimLoader, TheStageOverridesOfOpenRocketsOwnExports)
     return QtRocket::OpenRocketDocumentFactory::createDocumentFromRocket(std::move(rocket));
 }
 
-/// Overrides the CG of the stage @p n (from 1) of @p document's rocket at @p cg metres.
+/// Overrides the CG of the stage @p n (from 1) of @p document's rocket, with what it holds, at
+/// @p cg metres.
 void overrideStageCG(OpenRocketDocument& document, std::size_t n, double cg)
 {
     RocketComponent& stage = document.getRocket().getChild(n - 1);
     stage.setOverrideCGX(cg);
     stage.setCGOverridden(true);
+    stage.setSubcomponentsOverriddenCG(true);
 }
 
 /// What overrides the stages of the design that RockSimLoader reads from QtRocket's own RockSim
@@ -359,7 +361,8 @@ constexpr std::string_view kNoStageOverride = "mass none, cg none, subcomponents
 // RocketDesignDto): the export of a design of one stage without an override comes back without
 // one, where OpenRocket's comes back with the computed CG as a CG override of the stage (the
 // files above). With a CG override of the stage's own, the stage comes back with that CG, which
-// the import takes to cover the stage's subcomponents, as it takes every CG a file gives a stage.
+// covers the stage's subcomponents, as the import takes every CG a file gives a stage to do (the
+// export of one that does not cover them has a warning: RockSimSaverTests).
 TEST(RockSimLoader, AOneStageExportOfQtRocketsComesBackWithTheStagesOwnOverride)
 {
     const std::unique_ptr<OpenRocketDocument> design = designOfStages(1);

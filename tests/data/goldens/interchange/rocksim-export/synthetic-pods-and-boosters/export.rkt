@@ -17,7 +17,7 @@
             <ScrollPosYEdit>0</ScrollPosYEdit>
             <ThreeDFlags>0</ThreeDFlags>
             <ThreeDFlagsEdit>0</ThreeDFlagsEdit>
-            <LastSerialNumber>42</LastSerialNumber>
+            <LastSerialNumber>50</LastSerialNumber>
             <Stage3Mass>0.0</Stage3Mass>
             <Stage2Mass>0.0</Stage2Mass>
             <Stage1Mass>0.0</Stage1Mass>
@@ -1087,6 +1087,88 @@
                                             <IsInsideTube>1</IsInsideTube>
                                             <AttachedParts/>
                                         </BodyTube>
+                                        <BodyTube>
+                                            <KnownMass>0.49219960422322007</KnownMass>
+                                            <Density>680.0</Density>
+                                            <Material>Cardboard</Material>
+                                            <Name>Booster cluster #1</Name>
+                                            <KnownCG>30.0</KnownCG>
+                                            <UseKnownCG>0</UseKnownCG>
+                                            <Xb>20.0</Xb>
+                                            <CalcMass>0.49219960422322007</CalcMass>
+                                            <CalcCG>30.0</CalcCG>
+                                            <DensityType>0</DensityType>
+                                            <RadialLoc>32.50000000000001</RadialLoc>
+                                            <RadialAngle>1.5707963267948966</RadialAngle>
+                                            <Opacity>1.0</Opacity>
+                                            <DiffuseColor>rgb(170,0,100)</DiffuseColor>
+                                            <UseSingleColor>1</UseSingleColor>
+                                            <LocationMode>0</LocationMode>
+                                            <Len>60.0</Len>
+                                            <FinishCode>0</FinishCode>
+                                            <SerialNo>38</SerialNo>
+                                            <Color>rgb(170,0,100)</Color>
+                                            <OD>10.0</OD>
+                                            <ID>9.2</ID>
+                                            <IsMotorMount>0</IsMotorMount>
+                                            <MotorDia>9.2</MotorDia>
+                                            <EngineOverhang>0.0</EngineOverhang>
+                                            <IsInsideTube>1</IsInsideTube>
+                                            <AttachedParts/>
+                                        </BodyTube>
+                                        <BodyTube>
+                                            <KnownMass>0.49219960422322007</KnownMass>
+                                            <Density>680.0</Density>
+                                            <Material>Cardboard</Material>
+                                            <Name>Booster cluster #2</Name>
+                                            <KnownCG>30.0</KnownCG>
+                                            <UseKnownCG>0</UseKnownCG>
+                                            <Xb>20.0</Xb>
+                                            <CalcMass>0.49219960422322007</CalcMass>
+                                            <CalcCG>30.0</CalcCG>
+                                            <DensityType>0</DensityType>
+                                            <RadialLoc>42.5</RadialLoc>
+                                            <RadialAngle>1.5707963267948966</RadialAngle>
+                                            <Opacity>1.0</Opacity>
+                                            <DiffuseColor>rgb(170,0,100)</DiffuseColor>
+                                            <UseSingleColor>1</UseSingleColor>
+                                            <LocationMode>0</LocationMode>
+                                            <Len>60.0</Len>
+                                            <FinishCode>0</FinishCode>
+                                            <SerialNo>39</SerialNo>
+                                            <Color>rgb(170,0,100)</Color>
+                                            <OD>10.0</OD>
+                                            <ID>9.2</ID>
+                                            <IsMotorMount>0</IsMotorMount>
+                                            <MotorDia>9.2</MotorDia>
+                                            <EngineOverhang>0.0</EngineOverhang>
+                                            <IsInsideTube>1</IsInsideTube>
+                                            <AttachedParts/>
+                                        </BodyTube>
+                                        <LaunchLug>
+                                            <KnownMass>0.5767964111990862</KnownMass>
+                                            <Density>680.0</Density>
+                                            <Material>Cardboard</Material>
+                                            <Name>Booster lug</Name>
+                                            <KnownCG>15.0</KnownCG>
+                                            <UseKnownCG>0</UseKnownCG>
+                                            <Xb>50.0</Xb>
+                                            <CalcMass>0.5767964111990862</CalcMass>
+                                            <CalcCG>15.0</CalcCG>
+                                            <DensityType>0</DensityType>
+                                            <RadialLoc>0.0</RadialLoc>
+                                            <RadialAngle>3.141592653589793</RadialAngle>
+                                            <Opacity>1.0</Opacity>
+                                            <DiffuseColor>rgb(0,0,180)</DiffuseColor>
+                                            <UseSingleColor>1</UseSingleColor>
+                                            <LocationMode>0</LocationMode>
+                                            <Len>30.0</Len>
+                                            <FinishCode>2</FinishCode>
+                                            <SerialNo>40</SerialNo>
+                                            <Color>rgb(0,0,180)</Color>
+                                            <OD>10.0</OD>
+                                            <ID>8.0</ID>
+                                        </LaunchLug>
                                     </AttachedParts>
                                 </BodyTube>
                             </AttachedParts>
@@ -1110,7 +1192,7 @@
                             <LocationMode>0</LocationMode>
                             <Len>250.0</Len>
                             <FinishCode>0</FinishCode>
-                            <SerialNo>37</SerialNo>
+                            <SerialNo>41</SerialNo>
                             <Color>rgb(198,163,184)</Color>
                             <AutoCalcRadialDistance>0</AutoCalcRadialDistance>
                             <AutoCalcRadialAngle>0</AutoCalcRadialAngle>
@@ -1136,7 +1218,7 @@
                                     <LocationMode>0</LocationMode>
                                     <Len>50.0</Len>
                                     <FinishCode>2</FinishCode>
-                                    <SerialNo>38</SerialNo>
+                                    <SerialNo>42</SerialNo>
                                     <Color>rgb(0,0,240)</Color>
                                     <ShapeCode>1</ShapeCode>
                                     <ConstructionType>1</ConstructionType>
@@ -1166,7 +1248,7 @@
                                     <LocationMode>0</LocationMode>
                                     <Len>200.0</Len>
                                     <FinishCode>2</FinishCode>
-                                    <SerialNo>39</SerialNo>
+                                    <SerialNo>43</SerialNo>
                                     <Color>rgb(0,0,240)</Color>
                                     <OD>25.0</OD>
                                     <ID>24.0</ID>
@@ -1194,7 +1276,7 @@
                                             <LocationMode>2</LocationMode>
                                             <Len>70.0</Len>
                                             <FinishCode>0</FinishCode>
-                                            <SerialNo>40</SerialNo>
+                                            <SerialNo>44</SerialNo>
                                             <Color>rgb(170,0,100)</Color>
                                             <OD>19.0</OD>
                                             <ID>18.0</ID>
@@ -1204,6 +1286,88 @@
                                             <IsInsideTube>1</IsInsideTube>
                                             <AttachedParts/>
                                         </BodyTube>
+                                        <BodyTube>
+                                            <KnownMass>0.49219960422322007</KnownMass>
+                                            <Density>680.0</Density>
+                                            <Material>Cardboard</Material>
+                                            <Name>Booster cluster #1</Name>
+                                            <KnownCG>30.0</KnownCG>
+                                            <UseKnownCG>0</UseKnownCG>
+                                            <Xb>20.0</Xb>
+                                            <CalcMass>0.49219960422322007</CalcMass>
+                                            <CalcCG>30.0</CalcCG>
+                                            <DensityType>0</DensityType>
+                                            <RadialLoc>32.50000000000001</RadialLoc>
+                                            <RadialAngle>-1.5707963267948966</RadialAngle>
+                                            <Opacity>1.0</Opacity>
+                                            <DiffuseColor>rgb(170,0,100)</DiffuseColor>
+                                            <UseSingleColor>1</UseSingleColor>
+                                            <LocationMode>0</LocationMode>
+                                            <Len>60.0</Len>
+                                            <FinishCode>0</FinishCode>
+                                            <SerialNo>46</SerialNo>
+                                            <Color>rgb(170,0,100)</Color>
+                                            <OD>10.0</OD>
+                                            <ID>9.2</ID>
+                                            <IsMotorMount>0</IsMotorMount>
+                                            <MotorDia>9.2</MotorDia>
+                                            <EngineOverhang>0.0</EngineOverhang>
+                                            <IsInsideTube>1</IsInsideTube>
+                                            <AttachedParts/>
+                                        </BodyTube>
+                                        <BodyTube>
+                                            <KnownMass>0.49219960422322007</KnownMass>
+                                            <Density>680.0</Density>
+                                            <Material>Cardboard</Material>
+                                            <Name>Booster cluster #2</Name>
+                                            <KnownCG>30.0</KnownCG>
+                                            <UseKnownCG>0</UseKnownCG>
+                                            <Xb>20.0</Xb>
+                                            <CalcMass>0.49219960422322007</CalcMass>
+                                            <CalcCG>30.0</CalcCG>
+                                            <DensityType>0</DensityType>
+                                            <RadialLoc>42.5</RadialLoc>
+                                            <RadialAngle>-1.5707963267948966</RadialAngle>
+                                            <Opacity>1.0</Opacity>
+                                            <DiffuseColor>rgb(170,0,100)</DiffuseColor>
+                                            <UseSingleColor>1</UseSingleColor>
+                                            <LocationMode>0</LocationMode>
+                                            <Len>60.0</Len>
+                                            <FinishCode>0</FinishCode>
+                                            <SerialNo>47</SerialNo>
+                                            <Color>rgb(170,0,100)</Color>
+                                            <OD>10.0</OD>
+                                            <ID>9.2</ID>
+                                            <IsMotorMount>0</IsMotorMount>
+                                            <MotorDia>9.2</MotorDia>
+                                            <EngineOverhang>0.0</EngineOverhang>
+                                            <IsInsideTube>1</IsInsideTube>
+                                            <AttachedParts/>
+                                        </BodyTube>
+                                        <LaunchLug>
+                                            <KnownMass>0.5767964111990862</KnownMass>
+                                            <Density>680.0</Density>
+                                            <Material>Cardboard</Material>
+                                            <Name>Booster lug</Name>
+                                            <KnownCG>15.0</KnownCG>
+                                            <UseKnownCG>0</UseKnownCG>
+                                            <Xb>50.0</Xb>
+                                            <CalcMass>0.5767964111990862</CalcMass>
+                                            <CalcCG>15.0</CalcCG>
+                                            <DensityType>0</DensityType>
+                                            <RadialLoc>0.0</RadialLoc>
+                                            <RadialAngle>1.5707963267948966</RadialAngle>
+                                            <Opacity>1.0</Opacity>
+                                            <DiffuseColor>rgb(0,0,180)</DiffuseColor>
+                                            <UseSingleColor>1</UseSingleColor>
+                                            <LocationMode>0</LocationMode>
+                                            <Len>30.0</Len>
+                                            <FinishCode>2</FinishCode>
+                                            <SerialNo>48</SerialNo>
+                                            <Color>rgb(0,0,180)</Color>
+                                            <OD>10.0</OD>
+                                            <ID>8.0</ID>
+                                        </LaunchLug>
                                     </AttachedParts>
                                 </BodyTube>
                             </AttachedParts>
@@ -1231,7 +1395,7 @@
                     <LocationMode>0</LocationMode>
                     <Len>250.0</Len>
                     <FinishCode>2</FinishCode>
-                    <SerialNo>41</SerialNo>
+                    <SerialNo>49</SerialNo>
                     <Color>rgb(0,0,240)</Color>
                     <OD>50.0</OD>
                     <ID>48.0</ID>
@@ -1259,7 +1423,7 @@
                             <LocationMode>2</LocationMode>
                             <Len>0.0</Len>
                             <FinishCode>2</FinishCode>
-                            <SerialNo>42</SerialNo>
+                            <SerialNo>50</SerialNo>
                             <Color>rgb(0,0,200)</Color>
                             <FinCount>4</FinCount>
                             <RootChord>70.0</RootChord>

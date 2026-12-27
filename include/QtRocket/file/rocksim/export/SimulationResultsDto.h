@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <string>
 #include <vector>
 
@@ -58,7 +59,10 @@ class SimulationOptions;
 ///   (LaunchWindAltTable: the launch altitude is added to the altitude of a level above the
 ///   ground), its speed (LaunchWindSpeedTable) and its direction in compass degrees
 ///   (LaunchWindDirectionTable), each table 25 numbers as Double.toString() writes them, joined
-///   by commas, zeros after the levels. The levels beyond the 25th are left out.
+///   by commas, zeros after the levels. The levels beyond the 25th are left out. A number that is
+///   NaN or an infinity (the wind editor's CSV import takes "Infinity" for an altitude) stays
+///   Java's text and gives the export's warning (RockSimXmlWriter::noteNumbers(),
+///   RockSimExportContext::kNonFiniteNumbers).
 /// - SimulationName: the motor summary (formatMotorSummary(), :337-355): the display names of the
 ///   engines of Stage1Engines, then of Stage2Engines, then of Stage3Engines, each group as
 ///   "[a, b] " (with its final blank), an empty group as nothing. Comments: the simulation's name.
@@ -113,6 +117,14 @@ class SimulationOptions;
 /// instances give one warning.
 ///
 /// Differences from Java:
+/// - LaunchGuideAzimuth of a simulation that launches into a multi-level wind is not always
+///   OpenRocket's number: it is what SimulationOptions::getLaunchRodDirection() answers in each
+///   program. With levels above the ground QtRocket takes the wind at the launch site, the
+///   ground, where Java takes the one at the launch altitude above it (OpenRocket bug 39, fixed
+///   there); and with levels that have a standard deviation the wind at time 0 holds a draw of
+///   QtRocket's own random numbers (decision D12), so its direction differs from Java's in the
+///   first decimals. An average wind, and one of levels above sea level without a deviation, give
+///   Java's number.
 /// - write() writes the record's elements alone: the element around them is its owner's
 ///   (SimulationResultsListDto).
 /// - An active motor configuration without a motor, which Java's FlightConfiguration never
@@ -126,7 +138,7 @@ public:
 
     /// A record of no simulation: the fields' defaults, no engine and no event (Java: the
     /// constructor required by JAXB).
-    SimulationResultsDto();
+    SimulationResultsDto() = default;
 
     /// Converts the OpenRocket simulation @p simulation into inputs RockSim can recalculate;
     /// @p context is the component-to-serial mapping of this export, which the design has
@@ -157,18 +169,10 @@ public:
     [[nodiscard]] double getLaunchWindLowSpeed() const noexcept { return m_launchWindLowSpeed; }
     [[nodiscard]] double getLaunchWindHighSpeed() const noexcept { return m_launchWindHighSpeed; }
     [[nodiscard]] int    getLaunchWindTableSize() const noexcept { return m_launchWindTableSize; }
-    [[nodiscard]] const std::string& getLaunchWindAltitudeTable() const noexcept
-    {
-        return m_launchWindAltitudeTable;
-    }
-    [[nodiscard]] const std::string& getLaunchWindSpeedTable() const noexcept
-    {
-        return m_launchWindSpeedTable;
-    }
-    [[nodiscard]] const std::string& getLaunchWindDirectionTable() const noexcept
-    {
-        return m_launchWindDirectionTable;
-    }
+    /// The wind tables as the file holds them: 25 numbers joined by commas (made at each call).
+    [[nodiscard]] std::string                      getLaunchWindAltitudeTable() const;
+    [[nodiscard]] std::string                      getLaunchWindSpeedTable() const;
+    [[nodiscard]] std::string                      getLaunchWindDirectionTable() const;
     [[nodiscard]] const std::vector<EngineSetDto>& getStage1Engines() const noexcept
     {
         return m_stage1Engines;
@@ -186,6 +190,9 @@ public:
     void write(RockSimXmlWriter& writer) const;
 
 private:
+    /// The numbers of one of RockSim's wind tables, zeros after the levels.
+    using WindTable = std::array<double, kMaxWindLevels>;
+
     void copyLaunchConditions(const SimulationOptions& options);
     void copyAverageWind(const PinkNoiseWindModel& windModel);
     void copyMultiLevelWind(const SimulationOptions& options);
@@ -211,9 +218,9 @@ private:
     double                          m_launchWindLowSpeed{0.0};
     double                          m_launchWindHighSpeed{0.0};
     int                             m_launchWindTableSize{0};
-    std::string                     m_launchWindAltitudeTable;
-    std::string                     m_launchWindSpeedTable;
-    std::string                     m_launchWindDirectionTable;
+    WindTable                       m_launchWindAltitudes{};
+    WindTable                       m_launchWindSpeeds{};
+    WindTable                       m_launchWindDirections{};
     double                          m_maxSimulationTime{0.0};
     std::string                     m_simulationName;
     std::string                     m_comments;

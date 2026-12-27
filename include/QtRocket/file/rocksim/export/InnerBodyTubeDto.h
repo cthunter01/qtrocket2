@@ -37,6 +37,18 @@ class RocketComponent;
 /// is BasePartDto's for a part without a parent, and it lives no longer than the making of its
 /// part, which holds no component.
 ///
+/// Kept as OpenRocket has it, two places of a cluster that the file gets wrong (both without a
+/// warning: every number is one Java writes too):
+/// - A cluster off the rocket's axis, in a tube of a pod or a booster or in an inner tube off the
+///   axis of its body tube. getComponentLocations() are places in the rocket's frame, and
+///   makeIndividualClusterComponent() makes the copy's radial position and direction of them,
+///   while RadialLoc and RadialAngle are read, by RockSim as by the import, from the axis of the
+///   part that holds the tube. The distance of that part from the rocket's axis is counted twice:
+///   two tubes 6 mm to either side of the axis of a booster at 60 mm are written at 54 and 66 mm
+///   from the booster's axis. (On the rocket's axis the two frames are one. A getInstanceOffsets()
+///   in the place of getComponentLocations() would give the places from the part's axis.)
+/// - The parts inside a tube coupler of a cluster, which have an absolute place: TubeCouplerDto.
+///
 /// Whoever converts the children of a component attaches an inner tube with attachTo(), which
 /// makes the part and attaches it only when the tube is no cluster (Java: "Only add the inner
 /// tube if it is NOT a cluster", getInstanceCount() == 1, in each of the four chains).

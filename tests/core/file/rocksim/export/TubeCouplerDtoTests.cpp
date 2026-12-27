@@ -276,6 +276,46 @@ TEST(TubeCouplerDto, AMovedChildIsPlacedFromTheTipOfTheNose)
     EXPECT_EQ(rktElementText(rktPartNamed(exported.text, "Coupler"), "LocationMode"), "0");
 }
 
+/// The number Xb of the mass "Mass" in the export of rktDocumentOfATube()'s design with an inner
+/// tube 30 mm behind the tube's front, of the cluster configuration @p cluster (0 is a single
+/// tube, 1 two side by side), a tube coupler 50 mm behind the inner tube's front in it and the
+/// mass 10 mm behind the coupler's. The mass must have the location mode 1, from the tip of the
+/// nose.
+[[nodiscard]] double xbOfAMassInACouplerInTubes(std::size_t cluster)
+{
+    const std::unique_ptr<OpenRocketDocument> document = QtRocket::Test::rktDocumentOfATube();
+    auto& inner = rktAddNamed<QtRocket::InnerTube>(QtRocket::Test::rktTubeOf(*document), "Inner");
+    inner.setLength(0.2);
+    inner.setOuterRadius(0.01);
+    inner.setClusterConfiguration(QtRocket::ClusterConfiguration::configurations()[cluster]);
+    inner.setAxialMethod(AxialMethod::TOP);
+    inner.setAxialOffset(0.03);
+    auto& coupler = rktAddNamed<TubeCoupler>(inner, "Coupler");
+    coupler.setLength(0.1);
+    coupler.setAxialMethod(AxialMethod::TOP);
+    coupler.setAxialOffset(0.05);
+    auto& mass = rktAddNamed<QtRocket::MassComponent>(coupler, "Mass");
+    mass.setAxialMethod(AxialMethod::TOP);
+    mass.setAxialOffset(0.01);
+
+    const RktExport exported = rktExportOf(*document);
+    EXPECT_EQ(exported.error, "");
+    EXPECT_EQ(exported.warnings, std::vector<std::string>{});
+    const std::string text = rktPartNamed(exported.text, "Mass");
+    EXPECT_EQ(rktElementText(text, "LocationMode"), "1");
+    return rktElementNumber(text, "Xb");
+}
+
+// Kept as OpenRocket has it: a coupler in an inner tube. In a single tube its child's place is
+// from the tip of the nose, 100 + 30 + 50 + 10 mm; in a cluster each tube is exported from a copy
+// that stands in no tree, so the place is only from the tube's front, 50 + 10 mm, though the file
+// says from the tip of the nose. The numbers are those of OpenRocket's export of the same design.
+TEST(TubeCouplerDto, AChildOfACouplerInAClusterIsPlacedFromTheFrontOfItsTube)
+{
+    EXPECT_NEAR(xbOfAMassInACouplerInTubes(0), 190.0, 0.0001);
+    EXPECT_NEAR(xbOfAMassInACouplerInTubes(1), 60.0, 0.0001);
+}
+
 /// What the part named @p name of @p xml is: its element's name, with the usage code of a ring
 /// and the type code of a mass object ("Ring 4", "MassObject 1", "BodyTube").
 [[nodiscard]] std::string kindOfThePartNamed(const std::string& xml, const std::string& name)

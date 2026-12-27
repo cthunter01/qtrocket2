@@ -14,6 +14,12 @@ class RockSimXmlWriter;
 class RocketComponent;
 class RocketDesignDto;
 
+// The defect of OpenRocket's RockSim export that StageDto answers with a save warning, by its
+// marker until it has a number (the marker stays on one line):
+// clang-format off
+// OpenRocket bug (to be numbered): A stage's override that does not cover its subcomponents is exported as that of the whole stage
+// clang-format on
+
 /// Placeholder for a RockSim stage (OpenRocket's file/rocksim/export/StageDTO): the external
 /// parts of one stage, which RocketDesignDto writes into <Stage3Parts>, <Stage2Parts> or
 /// <Stage1Parts>.
@@ -29,7 +35,15 @@ class RocketDesignDto;
 /// RockSimExportContext::componentLeftOut(), where Java leaves it out without a word. Before a
 /// child's part is made the context is asked for the warning of an override that covers the
 /// child's subcomponents (RockSimExportContext::warnOfSubcomponentOverride()); the stage's own
-/// override is the design's known mass of the stage and gives none.
+/// override is the design's known mass or CG of the stage, which says just that, and gives none.
+///
+/// The defect named above this comment (fixed by a warning): Java writes a stage's override as
+/// the mass or CG of the whole stage (StageDTO.java:59-90) also when it does not cover the
+/// stage's subcomponents, as the check box is at first: in the design the override's mass is then
+/// added to the parts' masses, and its CG is that of this mass alone, while RockSim, as the import
+/// of either program, takes them in the place of the parts' mass and CG. The file is Java's, and
+/// the export gives RockSimExportContext::stageOverride() for a stage that holds parts and has
+/// such an override, before the warnings of its parts.
 ///
 /// write() writes the parts alone: the element around them is the design's.
 ///

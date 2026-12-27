@@ -17,7 +17,7 @@
             <ScrollPosYEdit>0</ScrollPosYEdit>
             <ThreeDFlags>0</ThreeDFlags>
             <ThreeDFlagsEdit>0</ThreeDFlagsEdit>
-            <LastSerialNumber>50</LastSerialNumber>
+            <LastSerialNumber>57</LastSerialNumber>
             <Stage3Mass>0.0</Stage3Mass>
             <Stage2Mass>0.0</Stage2Mass>
             <Stage1Mass>0.0</Stage1Mass>
@@ -429,6 +429,55 @@
                                     <UsageCode>2</UsageCode>
                                     <AutoSize>0</AutoSize>
                                 </Ring>
+                                <Ring>
+                                    <KnownMass>0.0</KnownMass>
+                                    <Density>680.0</Density>
+                                    <Material>Cardboard</Material>
+                                    <Name>Cluster coupler</Name>
+                                    <KnownCG>20.0</KnownCG>
+                                    <UseKnownCG>0</UseKnownCG>
+                                    <Xb>30.0</Xb>
+                                    <CalcMass>0.0</CalcMass>
+                                    <CalcCG>20.0</CalcCG>
+                                    <DensityType>0</DensityType>
+                                    <RadialLoc>0.0</RadialLoc>
+                                    <RadialAngle>0.0</RadialAngle>
+                                    <Opacity>1.0</Opacity>
+                                    <DiffuseColor>rgb(170,0,100)</DiffuseColor>
+                                    <UseSingleColor>1</UseSingleColor>
+                                    <LocationMode>0</LocationMode>
+                                    <Len>40.0</Len>
+                                    <FinishCode>0</FinishCode>
+                                    <SerialNo>16</SerialNo>
+                                    <Color>rgb(170,0,100)</Color>
+                                    <OD>11.999999999999998</OD>
+                                    <ID>11.999999999999998</ID>
+                                    <UsageCode>4</UsageCode>
+                                    <AutoSize>0</AutoSize>
+                                </Ring>
+                                <MassObject>
+                                    <KnownMass>3.0</KnownMass>
+                                    <Density>0.0</Density>
+                                    <Material></Material>
+                                    <Name>Mass in the cluster coupler</Name>
+                                    <KnownCG>40.0</KnownCG>
+                                    <UseKnownCG>1</UseKnownCG>
+                                    <Xb>40.0</Xb>
+                                    <CalcMass>0.0</CalcMass>
+                                    <CalcCG>0.0</CalcCG>
+                                    <DensityType>0</DensityType>
+                                    <RadialLoc>0.0</RadialLoc>
+                                    <RadialAngle>0.0</RadialAngle>
+                                    <Opacity>1.0</Opacity>
+                                    <DiffuseColor>rgb(170,0,100)</DiffuseColor>
+                                    <UseSingleColor>1</UseSingleColor>
+                                    <LocationMode>1</LocationMode>
+                                    <Len>10.0</Len>
+                                    <FinishCode>0</FinishCode>
+                                    <SerialNo>17</SerialNo>
+                                    <Color>rgb(170,0,100)</Color>
+                                    <TypeCode>0</TypeCode>
+                                </MassObject>
                             </AttachedParts>
                         </BodyTube>
                         <BodyTube>
@@ -444,62 +493,6 @@
                             <DensityType>0</DensityType>
                             <RadialLoc>7.505553499465135</RadialLoc>
                             <RadialAngle>-1.0471975511965976</RadialAngle>
-                            <Opacity>1.0</Opacity>
-                            <DiffuseColor>rgb(170,0,100)</DiffuseColor>
-                            <UseSingleColor>1</UseSingleColor>
-                            <LocationMode>0</LocationMode>
-                            <Len>100.0</Len>
-                            <FinishCode>0</FinishCode>
-                            <SerialNo>16</SerialNo>
-                            <Color>rgb(170,0,100)</Color>
-                            <OD>13.0</OD>
-                            <ID>11.999999999999998</ID>
-                            <IsMotorMount>1</IsMotorMount>
-                            <MotorDia>11.999999999999998</MotorDia>
-                            <EngineOverhang>2.0</EngineOverhang>
-                            <IsInsideTube>1</IsInsideTube>
-                            <AttachedParts>
-                                <Ring>
-                                    <KnownMass>0.0</KnownMass>
-                                    <Density>680.0</Density>
-                                    <Material>Cardboard</Material>
-                                    <Name>Cluster block</Name>
-                                    <KnownCG>2.0</KnownCG>
-                                    <UseKnownCG>0</UseKnownCG>
-                                    <Xb>5.0</Xb>
-                                    <CalcMass>0.0</CalcMass>
-                                    <CalcCG>2.0</CalcCG>
-                                    <DensityType>0</DensityType>
-                                    <RadialLoc>0.0</RadialLoc>
-                                    <RadialAngle>0.0</RadialAngle>
-                                    <Opacity>1.0</Opacity>
-                                    <DiffuseColor>rgb(170,0,100)</DiffuseColor>
-                                    <UseSingleColor>1</UseSingleColor>
-                                    <LocationMode>0</LocationMode>
-                                    <Len>4.0</Len>
-                                    <FinishCode>0</FinishCode>
-                                    <SerialNo>17</SerialNo>
-                                    <Color>rgb(170,0,100)</Color>
-                                    <OD>11.999999999999998</OD>
-                                    <ID>11.999999999999998</ID>
-                                    <UsageCode>2</UsageCode>
-                                    <AutoSize>0</AutoSize>
-                                </Ring>
-                            </AttachedParts>
-                        </BodyTube>
-                        <BodyTube>
-                            <KnownMass>1.335176877775663</KnownMass>
-                            <Density>680.0</Density>
-                            <Material>Cardboard</Material>
-                            <Name>Cluster #3</Name>
-                            <KnownCG>50.0</KnownCG>
-                            <UseKnownCG>0</UseKnownCG>
-                            <Xb>250.0</Xb>
-                            <CalcMass>1.335176877775663</CalcMass>
-                            <CalcCG>50.0</CalcCG>
-                            <DensityType>0</DensityType>
-                            <RadialLoc>7.505553499465136</RadialLoc>
-                            <RadialAngle>1.0471975511965979</RadialAngle>
                             <Opacity>1.0</Opacity>
                             <DiffuseColor>rgb(170,0,100)</DiffuseColor>
                             <UseSingleColor>1</UseSingleColor>
@@ -541,6 +534,160 @@
                                     <UsageCode>2</UsageCode>
                                     <AutoSize>0</AutoSize>
                                 </Ring>
+                                <Ring>
+                                    <KnownMass>0.0</KnownMass>
+                                    <Density>680.0</Density>
+                                    <Material>Cardboard</Material>
+                                    <Name>Cluster coupler</Name>
+                                    <KnownCG>20.0</KnownCG>
+                                    <UseKnownCG>0</UseKnownCG>
+                                    <Xb>30.0</Xb>
+                                    <CalcMass>0.0</CalcMass>
+                                    <CalcCG>20.0</CalcCG>
+                                    <DensityType>0</DensityType>
+                                    <RadialLoc>0.0</RadialLoc>
+                                    <RadialAngle>0.0</RadialAngle>
+                                    <Opacity>1.0</Opacity>
+                                    <DiffuseColor>rgb(170,0,100)</DiffuseColor>
+                                    <UseSingleColor>1</UseSingleColor>
+                                    <LocationMode>0</LocationMode>
+                                    <Len>40.0</Len>
+                                    <FinishCode>0</FinishCode>
+                                    <SerialNo>20</SerialNo>
+                                    <Color>rgb(170,0,100)</Color>
+                                    <OD>11.999999999999998</OD>
+                                    <ID>11.999999999999998</ID>
+                                    <UsageCode>4</UsageCode>
+                                    <AutoSize>0</AutoSize>
+                                </Ring>
+                                <MassObject>
+                                    <KnownMass>3.0</KnownMass>
+                                    <Density>0.0</Density>
+                                    <Material></Material>
+                                    <Name>Mass in the cluster coupler</Name>
+                                    <KnownCG>40.0</KnownCG>
+                                    <UseKnownCG>1</UseKnownCG>
+                                    <Xb>40.0</Xb>
+                                    <CalcMass>0.0</CalcMass>
+                                    <CalcCG>0.0</CalcCG>
+                                    <DensityType>0</DensityType>
+                                    <RadialLoc>0.0</RadialLoc>
+                                    <RadialAngle>0.0</RadialAngle>
+                                    <Opacity>1.0</Opacity>
+                                    <DiffuseColor>rgb(170,0,100)</DiffuseColor>
+                                    <UseSingleColor>1</UseSingleColor>
+                                    <LocationMode>1</LocationMode>
+                                    <Len>10.0</Len>
+                                    <FinishCode>0</FinishCode>
+                                    <SerialNo>21</SerialNo>
+                                    <Color>rgb(170,0,100)</Color>
+                                    <TypeCode>0</TypeCode>
+                                </MassObject>
+                            </AttachedParts>
+                        </BodyTube>
+                        <BodyTube>
+                            <KnownMass>1.335176877775663</KnownMass>
+                            <Density>680.0</Density>
+                            <Material>Cardboard</Material>
+                            <Name>Cluster #3</Name>
+                            <KnownCG>50.0</KnownCG>
+                            <UseKnownCG>0</UseKnownCG>
+                            <Xb>250.0</Xb>
+                            <CalcMass>1.335176877775663</CalcMass>
+                            <CalcCG>50.0</CalcCG>
+                            <DensityType>0</DensityType>
+                            <RadialLoc>7.505553499465136</RadialLoc>
+                            <RadialAngle>1.0471975511965979</RadialAngle>
+                            <Opacity>1.0</Opacity>
+                            <DiffuseColor>rgb(170,0,100)</DiffuseColor>
+                            <UseSingleColor>1</UseSingleColor>
+                            <LocationMode>0</LocationMode>
+                            <Len>100.0</Len>
+                            <FinishCode>0</FinishCode>
+                            <SerialNo>22</SerialNo>
+                            <Color>rgb(170,0,100)</Color>
+                            <OD>13.0</OD>
+                            <ID>11.999999999999998</ID>
+                            <IsMotorMount>1</IsMotorMount>
+                            <MotorDia>11.999999999999998</MotorDia>
+                            <EngineOverhang>2.0</EngineOverhang>
+                            <IsInsideTube>1</IsInsideTube>
+                            <AttachedParts>
+                                <Ring>
+                                    <KnownMass>0.0</KnownMass>
+                                    <Density>680.0</Density>
+                                    <Material>Cardboard</Material>
+                                    <Name>Cluster block</Name>
+                                    <KnownCG>2.0</KnownCG>
+                                    <UseKnownCG>0</UseKnownCG>
+                                    <Xb>5.0</Xb>
+                                    <CalcMass>0.0</CalcMass>
+                                    <CalcCG>2.0</CalcCG>
+                                    <DensityType>0</DensityType>
+                                    <RadialLoc>0.0</RadialLoc>
+                                    <RadialAngle>0.0</RadialAngle>
+                                    <Opacity>1.0</Opacity>
+                                    <DiffuseColor>rgb(170,0,100)</DiffuseColor>
+                                    <UseSingleColor>1</UseSingleColor>
+                                    <LocationMode>0</LocationMode>
+                                    <Len>4.0</Len>
+                                    <FinishCode>0</FinishCode>
+                                    <SerialNo>23</SerialNo>
+                                    <Color>rgb(170,0,100)</Color>
+                                    <OD>11.999999999999998</OD>
+                                    <ID>11.999999999999998</ID>
+                                    <UsageCode>2</UsageCode>
+                                    <AutoSize>0</AutoSize>
+                                </Ring>
+                                <Ring>
+                                    <KnownMass>0.0</KnownMass>
+                                    <Density>680.0</Density>
+                                    <Material>Cardboard</Material>
+                                    <Name>Cluster coupler</Name>
+                                    <KnownCG>20.0</KnownCG>
+                                    <UseKnownCG>0</UseKnownCG>
+                                    <Xb>30.0</Xb>
+                                    <CalcMass>0.0</CalcMass>
+                                    <CalcCG>20.0</CalcCG>
+                                    <DensityType>0</DensityType>
+                                    <RadialLoc>0.0</RadialLoc>
+                                    <RadialAngle>0.0</RadialAngle>
+                                    <Opacity>1.0</Opacity>
+                                    <DiffuseColor>rgb(170,0,100)</DiffuseColor>
+                                    <UseSingleColor>1</UseSingleColor>
+                                    <LocationMode>0</LocationMode>
+                                    <Len>40.0</Len>
+                                    <FinishCode>0</FinishCode>
+                                    <SerialNo>24</SerialNo>
+                                    <Color>rgb(170,0,100)</Color>
+                                    <OD>11.999999999999998</OD>
+                                    <ID>11.999999999999998</ID>
+                                    <UsageCode>4</UsageCode>
+                                    <AutoSize>0</AutoSize>
+                                </Ring>
+                                <MassObject>
+                                    <KnownMass>3.0</KnownMass>
+                                    <Density>0.0</Density>
+                                    <Material></Material>
+                                    <Name>Mass in the cluster coupler</Name>
+                                    <KnownCG>40.0</KnownCG>
+                                    <UseKnownCG>1</UseKnownCG>
+                                    <Xb>40.0</Xb>
+                                    <CalcMass>0.0</CalcMass>
+                                    <CalcCG>0.0</CalcCG>
+                                    <DensityType>0</DensityType>
+                                    <RadialLoc>0.0</RadialLoc>
+                                    <RadialAngle>0.0</RadialAngle>
+                                    <Opacity>1.0</Opacity>
+                                    <DiffuseColor>rgb(170,0,100)</DiffuseColor>
+                                    <UseSingleColor>1</UseSingleColor>
+                                    <LocationMode>1</LocationMode>
+                                    <Len>10.0</Len>
+                                    <FinishCode>0</FinishCode>
+                                    <SerialNo>25</SerialNo>
+                                    <Color>rgb(170,0,100)</Color>
+                                    <TypeCode>0</TypeCode>
+                                </MassObject>
                             </AttachedParts>
                         </BodyTube>
                         <Ring>
@@ -562,7 +709,7 @@
                             <LocationMode>0</LocationMode>
                             <Len>120.0</Len>
                             <FinishCode>0</FinishCode>
-                            <SerialNo>20</SerialNo>
+                            <SerialNo>26</SerialNo>
                             <Color>rgb(170,0,100)</Color>
                             <OD>78.0</OD>
                             <ID>78.0</ID>
@@ -588,7 +735,7 @@
                             <LocationMode>1</LocationMode>
                             <Len>70.0</Len>
                             <FinishCode>0</FinishCode>
-                            <SerialNo>21</SerialNo>
+                            <SerialNo>27</SerialNo>
                             <Color>rgb(170,0,100)</Color>
                             <OD>19.0</OD>
                             <ID>18.0</ID>
@@ -617,7 +764,7 @@
                             <LocationMode>1</LocationMode>
                             <Len>60.0</Len>
                             <FinishCode>0</FinishCode>
-                            <SerialNo>22</SerialNo>
+                            <SerialNo>28</SerialNo>
                             <Color>rgb(170,0,100)</Color>
                             <OD>78.0</OD>
                             <ID>78.0</ID>
@@ -643,7 +790,7 @@
                             <LocationMode>1</LocationMode>
                             <Len>2.0</Len>
                             <FinishCode>0</FinishCode>
-                            <SerialNo>23</SerialNo>
+                            <SerialNo>29</SerialNo>
                             <Color>rgb(170,0,100)</Color>
                             <OD>78.0</OD>
                             <ID>19.0</ID>
@@ -669,7 +816,7 @@
                             <LocationMode>1</LocationMode>
                             <Len>2.0</Len>
                             <FinishCode>0</FinishCode>
-                            <SerialNo>24</SerialNo>
+                            <SerialNo>30</SerialNo>
                             <Color>rgb(170,0,100)</Color>
                             <OD>78.0</OD>
                             <ID>0.0</ID>
@@ -695,7 +842,7 @@
                             <LocationMode>1</LocationMode>
                             <Len>5.0</Len>
                             <FinishCode>0</FinishCode>
-                            <SerialNo>25</SerialNo>
+                            <SerialNo>31</SerialNo>
                             <Color>rgb(170,0,100)</Color>
                             <OD>78.0</OD>
                             <ID>78.0</ID>
@@ -721,7 +868,7 @@
                             <LocationMode>1</LocationMode>
                             <Len>25.0</Len>
                             <FinishCode>0</FinishCode>
-                            <SerialNo>26</SerialNo>
+                            <SerialNo>32</SerialNo>
                             <Color>rgb(170,0,100)</Color>
                             <Dia>300.0</Dia>
                             <ShroudLineCount>6</ShroudLineCount>
@@ -751,7 +898,7 @@
                             <LocationMode>1</LocationMode>
                             <Len>500.0</Len>
                             <FinishCode>0</FinishCode>
-                            <SerialNo>27</SerialNo>
+                            <SerialNo>33</SerialNo>
                             <Color>rgb(170,0,100)</Color>
                             <Width>50.0</Width>
                             <DragCoefficient>0.08937142857142857</DragCoefficient>
@@ -775,7 +922,7 @@
                             <LocationMode>1</LocationMode>
                             <Len>3090.0</Len>
                             <FinishCode>0</FinishCode>
-                            <SerialNo>28</SerialNo>
+                            <SerialNo>34</SerialNo>
                             <Color>rgb(170,0,100)</Color>
                             <TypeCode>1</TypeCode>
                         </MassObject>
@@ -798,7 +945,7 @@
                             <LocationMode>1</LocationMode>
                             <Len>25.0</Len>
                             <FinishCode>0</FinishCode>
-                            <SerialNo>29</SerialNo>
+                            <SerialNo>35</SerialNo>
                             <Color>rgb(170,0,100)</Color>
                             <TypeCode>0</TypeCode>
                         </MassObject>
@@ -821,7 +968,7 @@
                             <LocationMode>0</LocationMode>
                             <Len>60.0</Len>
                             <FinishCode>0</FinishCode>
-                            <SerialNo>30</SerialNo>
+                            <SerialNo>36</SerialNo>
                             <Color>rgb(170,0,100)</Color>
                             <OD>78.0</OD>
                             <ID>78.0</ID>
@@ -847,7 +994,7 @@
                             <LocationMode>1</LocationMode>
                             <Len>25.0</Len>
                             <FinishCode>0</FinishCode>
-                            <SerialNo>31</SerialNo>
+                            <SerialNo>37</SerialNo>
                             <Color>rgb(170,0,100)</Color>
                             <Dia>300.0</Dia>
                             <ShroudLineCount>6</ShroudLineCount>
@@ -877,7 +1024,7 @@
                             <LocationMode>2</LocationMode>
                             <Len>6.0</Len>
                             <FinishCode>0</FinishCode>
-                            <SerialNo>32</SerialNo>
+                            <SerialNo>38</SerialNo>
                             <Color>rgb(170,0,100)</Color>
                             <OD>78.0</OD>
                             <ID>25.0</ID>
@@ -903,7 +1050,7 @@
                             <LocationMode>0</LocationMode>
                             <Len>4.0</Len>
                             <FinishCode>0</FinishCode>
-                            <SerialNo>33</SerialNo>
+                            <SerialNo>39</SerialNo>
                             <Color>rgb(170,0,100)</Color>
                             <OD>78.0</OD>
                             <ID>0.0</ID>
@@ -929,7 +1076,7 @@
                             <LocationMode>1</LocationMode>
                             <Len>6.0</Len>
                             <FinishCode>0</FinishCode>
-                            <SerialNo>34</SerialNo>
+                            <SerialNo>40</SerialNo>
                             <Color>rgb(170,0,100)</Color>
                             <OD>78.0</OD>
                             <ID>70.0</ID>
@@ -955,7 +1102,7 @@
                             <LocationMode>0</LocationMode>
                             <Len>40.0</Len>
                             <FinishCode>2</FinishCode>
-                            <SerialNo>35</SerialNo>
+                            <SerialNo>41</SerialNo>
                             <Color>rgb(0,0,180)</Color>
                             <OD>7.0</OD>
                             <ID>6.4</ID>
@@ -979,7 +1126,7 @@
                             <LocationMode>0</LocationMode>
                             <Len>20.0</Len>
                             <FinishCode>2</FinishCode>
-                            <SerialNo>36</SerialNo>
+                            <SerialNo>42</SerialNo>
                             <Color>rgb(0,0,180)</Color>
                             <OD>6.0</OD>
                             <ID>5.2</ID>
@@ -1003,7 +1150,7 @@
                             <LocationMode>0</LocationMode>
                             <Len>25.0</Len>
                             <FinishCode>0</FinishCode>
-                            <SerialNo>37</SerialNo>
+                            <SerialNo>43</SerialNo>
                             <Color>rgb(170,0,100)</Color>
                             <Dia>450.0</Dia>
                             <ShroudLineCount>8</ShroudLineCount>
@@ -1033,7 +1180,7 @@
                             <LocationMode>0</LocationMode>
                             <Len>900.0</Len>
                             <FinishCode>0</FinishCode>
-                            <SerialNo>38</SerialNo>
+                            <SerialNo>44</SerialNo>
                             <Color>rgb(170,0,100)</Color>
                             <Width>45.0</Width>
                             <DragCoefficient>0.4</DragCoefficient>
@@ -1057,7 +1204,7 @@
                             <LocationMode>2</LocationMode>
                             <Len>1250.0</Len>
                             <FinishCode>0</FinishCode>
-                            <SerialNo>39</SerialNo>
+                            <SerialNo>45</SerialNo>
                             <Color>rgb(170,0,100)</Color>
                             <TypeCode>1</TypeCode>
                         </MassObject>
@@ -1080,7 +1227,7 @@
                             <LocationMode>0</LocationMode>
                             <Len>30.0</Len>
                             <FinishCode>0</FinishCode>
-                            <SerialNo>40</SerialNo>
+                            <SerialNo>46</SerialNo>
                             <Color>rgb(170,0,100)</Color>
                             <TypeCode>0</TypeCode>
                         </MassObject>
@@ -1103,7 +1250,7 @@
                             <LocationMode>0</LocationMode>
                             <Len>40.0</Len>
                             <FinishCode>0</FinishCode>
-                            <SerialNo>41</SerialNo>
+                            <SerialNo>47</SerialNo>
                             <Color>rgb(170,0,100)</Color>
                             <TypeCode>0</TypeCode>
                         </MassObject>
@@ -1126,7 +1273,7 @@
                             <LocationMode>2</LocationMode>
                             <Len>50.0</Len>
                             <FinishCode>0</FinishCode>
-                            <SerialNo>42</SerialNo>
+                            <SerialNo>48</SerialNo>
                             <Color>rgb(170,0,100)</Color>
                             <TypeCode>0</TypeCode>
                         </MassObject>
@@ -1149,7 +1296,30 @@
                             <LocationMode>1</LocationMode>
                             <Len>20.0</Len>
                             <FinishCode>0</FinishCode>
-                            <SerialNo>43</SerialNo>
+                            <SerialNo>49</SerialNo>
+                            <Color>rgb(170,0,100)</Color>
+                            <TypeCode>0</TypeCode>
+                        </MassObject>
+                        <MassObject>
+                            <KnownMass>10.0</KnownMass>
+                            <Density>0.0</Density>
+                            <Material></Material>
+                            <Name>Payload box</Name>
+                            <KnownCG>400.0</KnownCG>
+                            <UseKnownCG>1</UseKnownCG>
+                            <Xb>400.0</Xb>
+                            <CalcMass>0.0</CalcMass>
+                            <CalcCG>0.0</CalcCG>
+                            <DensityType>0</DensityType>
+                            <RadialLoc>0.0</RadialLoc>
+                            <RadialAngle>0.0</RadialAngle>
+                            <Opacity>1.0</Opacity>
+                            <DiffuseColor>rgb(170,0,100)</DiffuseColor>
+                            <UseSingleColor>1</UseSingleColor>
+                            <LocationMode>0</LocationMode>
+                            <Len>80.0</Len>
+                            <FinishCode>0</FinishCode>
+                            <SerialNo>50</SerialNo>
                             <Color>rgb(170,0,100)</Color>
                             <TypeCode>0</TypeCode>
                         </MassObject>
@@ -1172,7 +1342,7 @@
                             <LocationMode>2</LocationMode>
                             <Len>0.0</Len>
                             <FinishCode>2</FinishCode>
-                            <SerialNo>44</SerialNo>
+                            <SerialNo>51</SerialNo>
                             <Color>rgb(0,0,200)</Color>
                             <FinCount>3</FinCount>
                             <RootChord>80.0</RootChord>
@@ -1207,7 +1377,7 @@
                             <LocationMode>0</LocationMode>
                             <Len>0.0</Len>
                             <FinishCode>2</FinishCode>
-                            <SerialNo>45</SerialNo>
+                            <SerialNo>52</SerialNo>
                             <Color>rgb(0,0,200)</Color>
                             <FinCount>4</FinCount>
                             <RootChord>55.0</RootChord>
@@ -1242,7 +1412,7 @@
                             <LocationMode>0</LocationMode>
                             <Len>0.0</Len>
                             <FinishCode>2</FinishCode>
-                            <SerialNo>46</SerialNo>
+                            <SerialNo>53</SerialNo>
                             <Color>rgb(0,0,200)</Color>
                             <FinCount>2</FinCount>
                             <RootChord>0.0</RootChord>
@@ -1278,7 +1448,7 @@
                             <LocationMode>2</LocationMode>
                             <Len>50.0</Len>
                             <FinishCode>2</FinishCode>
-                            <SerialNo>47</SerialNo>
+                            <SerialNo>54</SerialNo>
                             <Color>rgb(0,0,200)</Color>
                             <OD>16.0</OD>
                             <ID>15.0</ID>
@@ -1306,7 +1476,7 @@
                     <LocationMode>0</LocationMode>
                     <Len>200.0</Len>
                     <FinishCode>2</FinishCode>
-                    <SerialNo>48</SerialNo>
+                    <SerialNo>55</SerialNo>
                     <Color>rgb(0,0,240)</Color>
                     <OD>80.0</OD>
                     <ID>78.0</ID>
@@ -1334,7 +1504,7 @@
                             <LocationMode>0</LocationMode>
                             <Len>5.0</Len>
                             <FinishCode>0</FinishCode>
-                            <SerialNo>49</SerialNo>
+                            <SerialNo>56</SerialNo>
                             <Color>rgb(170,0,100)</Color>
                             <OD>78.0</OD>
                             <ID>0.0</ID>
@@ -1360,7 +1530,7 @@
                             <LocationMode>0</LocationMode>
                             <Len>40.0</Len>
                             <FinishCode>0</FinishCode>
-                            <SerialNo>50</SerialNo>
+                            <SerialNo>57</SerialNo>
                             <Color>rgb(170,0,100)</Color>
                             <TypeCode>0</TypeCode>
                         </MassObject>

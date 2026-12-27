@@ -28,11 +28,32 @@ constexpr int kStage3 = 3;
 constexpr int kStage2 = 2;
 constexpr int kStage1 = 1;
 
+/// Gives the warning of a mass or CG override of @p stage that does not cover the parts the stage
+/// holds, which the file holds as that of the whole stage.
+void warnOfTheStagesOverride(const AxialStage& stage, RockSimExportContext& context)
+{
+    if (stage.getChildCount() == 0)
+    {
+        return;
+    }
+    // clang-format off
+    // OpenRocket bug (to be numbered): A stage's override that does not cover its subcomponents is exported as that of the whole stage
+    // clang-format on
+    // Fixed by the warning: the file holds the override as Java writes it.
+    const bool massIsItsOwn = stage.isMassOverridden() && !stage.isSubcomponentsOverriddenMass();
+    const bool cgIsItsOwn   = stage.isCGOverridden() && !stage.isSubcomponentsOverriddenCG();
+    if (massIsItsOwn || cgIsItsOwn)
+    {
+        context.warnings().add(RockSimExportContext::stageOverride(stage.getName()));
+    }
+}
+
 }  // namespace
 
 StageDto::StageDto(AxialStage& theORStage, RocketDesignDto& design, int stageNumber,
                    RockSimExportContext& context)
 {
+    warnOfTheStagesOverride(theORStage, context);
     if (stageNumber == kStage3)
     {
         if (theORStage.isMassOverridden())

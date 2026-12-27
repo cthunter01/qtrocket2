@@ -1,7 +1,7 @@
 #include "QtRocket/file/rocksim/export/RockSimSaver.h"
 
 // The RockSim export of a design, rule by rule (OpenRocket's RockSimSaver.java:95-157), with
-// QtRocket's fixes of OpenRocket bug 183 and of the three defects RockSimSaver.h names. Of
+// QtRocket's fixes of OpenRocket bug 183 and of the four defects RockSimSaver.h names. Of
 // OpenRocket's JUnit tests of the export, RockSimDocumentDTOTest's testTubeCouplerChildrenExport
 // is ported in TubeCouplerDtoTests.cpp, the cluster half of
 // testInstancedComponentsExportPreservesMiddleOffsets in InnerBodyTubeDtoTests.cpp, testPodsExport
@@ -13,6 +13,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -352,6 +353,9 @@ TEST(RockSimSaver, AStagesMassOverrideIsTheDesignsKnownMass)
     EXPECT_EQ(rktTextsOfElements(exported.text,
                                  {"Stage3Mass", "Stage2Mass", "Stage1Mass", "UseKnownMass"}),
               (std::vector<std::string>{"0.0", "250.0", "0.0", "1"}));
+    // It adds to the masses of the stage's parts in the design and stands for them in the file.
+    EXPECT_EQ(exported.warnings,
+              std::vector<std::string>{RockSimExportContext::stageOverride("Stage 2")});
 }
 
 // ============================================================================== OpenRocket bug 183
@@ -566,6 +570,7 @@ TEST(RockSimSaver, InfinitiesAreWrittenAsJavaWritesThemWithOneWarning)
     tubeOf(*document, 2).setMotorOverhang(-std::numeric_limits<double>::infinity());
     stageOf(*document, 1).setOverrideCGX(std::numeric_limits<double>::quiet_NaN());
     stageOf(*document, 1).setCGOverridden(true);
+    stageOf(*document, 1).setSubcomponentsOverriddenCG(true);
     const Exported exported = exportOf(*document);
     ASSERT_EQ(exported.errorMessage, "");
     EXPECT_EQ(rktElementTexts(exported.text, "EngineOverhang"),
@@ -703,10 +708,10 @@ TEST(RockSimSaver, ARailButtonIsLeftOutWithAWarning)
     EXPECT_EQ(rktElementText(exported.text, "LastSerialNumber"), "3");
 }
 
-// A stage's own override is the design's known mass or CG of the stage, which the file holds
-// (Stage3Mass, Stage3CG): it gives no warning, whatever it covers. A part of the stage whose
-// override covers what it holds does.
-TEST(RockSimSaver, AStagesOverrideGivesNoWarningAndAPartsCoveringOverrideDoes)
+// A stage's own override that covers its subcomponents is the design's known mass or CG of the
+// stage, which the file holds (Stage3Mass, Stage3CG): it gives no warning. A part of the stage
+// whose override covers what it holds does.
+TEST(RockSimSaver, AStagesCoveringOverrideGivesNoWarningAndAPartsDoes)
 {
     const std::unique_ptr<OpenRocketDocument> document = documentOfStages(1);
     RocketComponent&                          stage    = stageOf(*document, 1);
@@ -733,6 +738,122 @@ TEST(RockSimSaver, AStagesOverrideGivesNoWarningAndAPartsCoveringOverrideDoes)
               std::vector<std::string>{RockSimExportContext::subcomponentOverride("Tube 1")});
     // The tube's override is its part's known mass, and the lug keeps its own.
     EXPECT_EQ(rktElementTexts(ofTheTube.text, "KnownMass").at(1), "200.0");
+}
+
+/// Overrides the mass of each of the stages @p numbers (from 1) of @p document's rocket at 500 g,
+/// without covering its subcomponents.
+void addMassToStages(OpenRocketDocument& document, std::initializer_list<std::size_t> numbers)
+{
+    for (const std::size_t number : numbers)
+    {
+        RocketComponent& stage = stageOf(document, number);
+        stage.setOverrideMass(0.5);
+        stage.setMassOverridden(true);
+    }
+}
+
+// QtRocket's fix: a stage's override that does not cover its subcomponents, which the file holds
+// as the mass and CG of the whole stage, gives a warning, for the stages of the file; the numbers
+// are Java's. What it is for: in the design the stage weighs its parts and 500 g, and the import
+// reads a stage of 500 g with its parts.
+TEST(RockSimSaver, AStagesOverrideThatDoesNotCoverItsPartsGivesAWarning)
+{
+    const std::unique_ptr<OpenRocketDocument> document = documentOfStages(4);
+    addMassToStages(*document, {1, 3, 4});
+    const Exported exported = exportOf(*document);
+    ASSERT_EQ(exported.errorMessage, "");
+    EXPECT_EQ(exported.warnings, (std::vector<std::string>{
+                                     RockSimExportContext::stageOverride("Stage 1"),
+                                     RockSimExportContext::stageOverride("Stage 3"),
+                                     RockSimExportContext::stageLeftOut("Stage 4"),
+                                 }));
+    EXPECT_EQ(rktTextsOfElements(exported.text, {"Stage3Mass", "Stage2Mass", "Stage1Mass"}),
+              (std::vector<std::string>{"500.0", "0.0", "500.0"}));
+
+    const QtRocket::Result<QtRocket::Test::ImportedRockSim> imported =
+        QtRocket::Test::importRockSimBytes(bytesOf(exported.text));
+    ASSERT_TRUE(imported.has_value()) << imported.error().toString();
+    const RocketComponent& back = imported->loaded.document->getRocket().getChild(0);
+    EXPECT_FALSE(stageOf(*document, 1).isSubcomponentsOverriddenMass());
+    EXPECT_TRUE(back.isMassOverridden());
+    EXPECT_TRUE(back.isSubcomponentsOverriddenMass());
+}
+
+/// An override of a component: none, one of the component alone, or one that covers its
+/// subcomponents.
+enum class OverrideCase
+{
+    NONE,
+    ALONE,
+    COVERING,
+};
+
+/// What an export of a design of one stage gives when the rocket itself has the overrides
+/// @p mass and @p cg: its warnings, after checking that the text is @p plain, that of the design
+/// without them.
+[[nodiscard]] std::vector<std::string> warningsOfARocketWith(const std::string& plain,
+                                                             OverrideCase mass, OverrideCase cg)
+{
+    const std::unique_ptr<OpenRocketDocument> document = documentOfStages(1);
+    Rocket&                                   rocket   = document->getRocket();
+    rocket.setOverrideMass(0.75);
+    rocket.setMassOverridden(mass != OverrideCase::NONE);
+    rocket.setSubcomponentsOverriddenMass(mass == OverrideCase::COVERING);
+    rocket.setOverrideCGX(0.15);
+    rocket.setCGOverridden(cg != OverrideCase::NONE);
+    rocket.setSubcomponentsOverriddenCG(cg == OverrideCase::COVERING);
+    const Exported exported = exportOf(*document);
+    EXPECT_EQ(exported.errorMessage, "");
+    EXPECT_EQ(exported.text, plain);
+    return exported.warnings;
+}
+
+// QtRocket's fix: neither RockSim's design nor Java's export has a place for an override of the
+// rocket itself. One that covers the rocket's subcomponents gives the warning any component's
+// does; a mass override that does not adds a mass to the design, which the file lacks, and gives
+// one of its own; a CG override that does not cover them changes nothing in the design. The text
+// is the same for all of them.
+TEST(RockSimSaver, AnOverrideOfTheRocketItselfIsLeftOutWithAWarning)
+{
+    const std::string plain = exportOf(*documentOfStages(1)).text;
+    ASSERT_NE(plain, "");
+    const std::vector<std::string> none;
+    const std::vector<std::string> covering{
+        RockSimExportContext::subcomponentOverride("Test rocket")};
+    const std::vector<std::string> added{RockSimExportContext::rocketOverride("Test rocket")};
+    using enum OverrideCase;
+    EXPECT_EQ(warningsOfARocketWith(plain, NONE, NONE), none);
+    EXPECT_EQ(warningsOfARocketWith(plain, COVERING, NONE), covering);
+    EXPECT_EQ(warningsOfARocketWith(plain, NONE, COVERING), covering);
+    EXPECT_EQ(warningsOfARocketWith(plain, ALONE, NONE), added);
+    EXPECT_EQ(warningsOfARocketWith(plain, NONE, ALONE), none);
+    // A CG that covers the parts and a mass that adds to theirs: both.
+    EXPECT_EQ(warningsOfARocketWith(plain, ALONE, COVERING),
+              (std::vector<std::string>{covering.front(), added.front()}));
+}
+
+// The rocket's warning comes before those of its stages; a rocket without a stage, whose mass is
+// its override's whatever it covers, has it too.
+TEST(RockSimSaver, TheRocketsWarningIsTheFirst)
+{
+    const std::unique_ptr<OpenRocketDocument> document = documentOfStages(1);
+    document->getRocket().setMassOverridden(true);
+    stageOf(*document, 1).setMassOverridden(true);
+    const Exported exported = exportOf(*document);
+    ASSERT_EQ(exported.errorMessage, "");
+    EXPECT_EQ(exported.warnings, (std::vector<std::string>{
+                                     RockSimExportContext::rocketOverride("Test rocket"),
+                                     RockSimExportContext::stageOverride("Stage 1"),
+                                 }));
+
+    std::unique_ptr<Rocket> rocket = emptyRocket();
+    rocket->setMassOverridden(true);
+    rocket->setSubcomponentsOverriddenMass(true);
+    const Exported ofNothing =
+        exportOf(*OpenRocketDocumentFactory::createDocumentFromRocket(std::move(rocket)));
+    ASSERT_EQ(ofNothing.errorMessage, "");
+    EXPECT_EQ(ofNothing.warnings,
+              std::vector<std::string>{RockSimExportContext::rocketOverride("Test rocket")});
 }
 
 // The warnings of the parts come in the order the parts are met, before those of the design.

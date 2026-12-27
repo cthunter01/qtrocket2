@@ -6,9 +6,11 @@
 #include "QtRocket/file/rocksim/RockSimDensityType.h"
 #include "QtRocket/file/rocksim/RockSimLocationMode.h"
 #include "QtRocket/file/rocksim/export/BasePartDto.h"
+#include "QtRocket/file/rocksim/export/RockSimExportContext.h"
 #include "QtRocket/file/rocksim/export/RockSimXmlWriter.h"
 #include "QtRocket/material/Material.h"
 #include "QtRocket/rocket/MassObject.h"
+#include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/rocket/ShockCord.h"
 
 namespace QtRocket
@@ -56,6 +58,15 @@ MassObjectDto::MassObjectDto(const MassObject& mo, RockSimExportContext& context
         setDensity(cord->getMaterial().getDensity() *
                    RockSimCommonConstants::kRockSimToOpenRocketLineDensity);
         setDensityType(rockSimDensityTypeToCode(Material::Type::LINE));
+    }
+
+    // clang-format off
+    // OpenRocket bug (to be numbered): The components inside a mass component are left out of the RockSim export without a word
+    // clang-format on
+    // Fixed by the warnings: the file holds the mass component alone, as Java writes it.
+    for (const RocketComponent* const inside : mo.getAllChildren())
+    {
+        context.warnings().add(RockSimExportContext::componentLeftOut(inside->getName()));
     }
 }
 

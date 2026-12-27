@@ -29,10 +29,12 @@
 #include "QtRocket/rocket/InnerTube.h"
 #include "QtRocket/rocket/MassComponent.h"
 #include "QtRocket/rocket/Parachute.h"
+#include "QtRocket/rocket/ParallelStage.h"
 #include "QtRocket/rocket/ShockCord.h"
 #include "QtRocket/rocket/Streamer.h"
 #include "QtRocket/rocket/TubeCoupler.h"
 #include "QtRocket/rocket/position/AxialMethod.h"
+#include "QtRocket/rocket/position/RadiusMethod.h"
 #include "file/openrocket/HandlerTestSupport.h"
 #include "file/rocksim/export/RockSimAttachedPartsTestSupport.h"
 #include "file/rocksim/export/RockSimExportTestSupport.h"
@@ -431,6 +433,41 @@ TEST(InnerBodyTubeDto, AClusterInAnInnerTubeIsSplitIntoThatTube)
     EXPECT_EQ(rktElementTexts(text, "Name"),
               (std::vector<std::string>{"Outer", "Cluster #1", "Cluster #2"}));
     EXPECT_EQ(rktElementTexts(text, "SerialNo"), (std::vector<std::string>{"2", "4", "5"}));
+}
+
+// Kept as OpenRocket has it: a cluster off the rocket's axis, here in the tube of a booster 60 mm
+// from it. The places of the cluster's tubes are written as they are from the rocket's axis, 6 mm
+// to either side of the booster's, where the file's reader takes them from the axis of the tube
+// they are in: the booster's distance is counted twice. The numbers are those OpenRocket's export
+// of the same design writes. A single tube there is where it is, on the booster's axis.
+TEST(InnerBodyTubeDto, AClusterInABoosterIsWrittenAtItsPlacesFromTheRocketsAxis)
+{
+    const std::unique_ptr<OpenRocketDocument> document = QtRocket::Test::rktDocumentOfATube();
+    auto&                                     booster =
+        rktAddNamed<QtRocket::ParallelStage>(QtRocket::Test::rktTubeOf(*document), "Booster");
+    booster.setInstanceCount(1);
+    booster.setAngleOffset(0.5);
+    booster.setRadiusMethod(QtRocket::RadiusMethod::FREE);
+    booster.setRadiusOffset(0.06);
+    BodyTube& boosterTube = booster.addChild(std::make_unique<BodyTube>(0.2, 0.02, 0.001));
+    auto&     cluster     = rktAddNamed<InnerTube>(boosterTube, "Cluster");
+    cluster.setOuterRadius(0.006);
+    const RktExport single = rktExportOf(*document);
+    ASSERT_EQ(single.error, "");
+    EXPECT_EQ(rktElementText(rktPartNamed(single.text, "Cluster"), "RadialLoc"), "0.0");
+
+    cluster.setClusterConfiguration(ClusterConfiguration::configurations()[1]);
+    const RktExport exported = rktExportOf(*document);
+    ASSERT_EQ(exported.error, "");
+    EXPECT_EQ(exported.warnings, std::vector<std::string>{});
+    const std::string pod = rktPartNamed(exported.text, "Booster");
+    EXPECT_NEAR(rktElementNumber(pod, "RadialLoc"), 60.0, 0.0001);
+    const std::string first  = rktPartNamed(exported.text, "Cluster #1");
+    const std::string second = rktPartNamed(exported.text, "Cluster #2");
+    EXPECT_NEAR(rktElementNumber(first, "RadialLoc"), 54.0, 0.0001);
+    EXPECT_NEAR(rktElementNumber(second, "RadialLoc"), 66.0, 0.0001);
+    EXPECT_NEAR(rktElementNumber(first, "RadialAngle"), 0.5, 0.0001);
+    EXPECT_NEAR(rktElementNumber(second, "RadialAngle"), 0.5, 0.0001);
 }
 
 // ============================================================================== the warnings

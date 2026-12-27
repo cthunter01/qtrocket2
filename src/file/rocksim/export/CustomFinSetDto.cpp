@@ -18,20 +18,30 @@ namespace QtRocket
 namespace
 {
 
-/// Java: convertFreeFormPoints().
-[[nodiscard]] std::string convertFreeFormPoints(const std::vector<Coordinate>& points)
+/// The numbers of Java's convertFreeFormPoints(): x and y of each of @p points in mm, in the
+/// reverse order, RockSim's.
+[[nodiscard]] std::vector<double> pointNumbersOf(const std::vector<Coordinate>& points)
 {
-    std::string sb;
-
-    // Reverse the order for RockSim.
+    std::vector<double> numbers;
+    numbers.reserve(points.size() * 2);
     for (const Coordinate& point : std::views::reverse(points))
     {
-        sb += Strings::javaDoubleToString(point.x *
-                                          RockSimCommonConstants::kRockSimToOpenRocketLength);
-        sb += ',';
-        sb += Strings::javaDoubleToString(point.y *
-                                          RockSimCommonConstants::kRockSimToOpenRocketLength);
-        sb += '|';
+        numbers.push_back(point.x * RockSimCommonConstants::kRockSimToOpenRocketLength);
+        numbers.push_back(point.y * RockSimCommonConstants::kRockSimToOpenRocketLength);
+    }
+    return numbers;
+}
+
+/// The text of Java's convertFreeFormPoints() for @p numbers: "x,y|" for each point.
+[[nodiscard]] std::string pointListOf(const std::vector<double>& numbers)
+{
+    std::string sb;
+    bool        isX = true;
+    for (const double number : numbers)
+    {
+        sb += Strings::javaDoubleToString(number);
+        sb += isX ? ',' : '|';
+        isX = !isX;
     }
     return sb;
 }
@@ -39,7 +49,7 @@ namespace
 }  // namespace
 
 CustomFinSetDto::CustomFinSetDto(const FreeformFinSet& ec, RockSimExportContext& context)
-  : FinSetDto(ec, context), m_pointList(convertFreeFormPoints(ec.getFinPoints()))
+  : FinSetDto(ec, context), m_points(pointNumbersOf(ec.getFinPoints()))
 {
 }
 
@@ -51,7 +61,8 @@ std::string_view CustomFinSetDto::elementName() const noexcept
 void CustomFinSetDto::writeFields(RockSimXmlWriter& writer) const
 {
     FinSetDto::writeFields(writer);
-    writer.element(RockSimCommonConstants::kPointList, std::string_view{m_pointList});
+    writer.element(RockSimCommonConstants::kPointList, std::string_view{pointListOf(m_points)});
+    writer.noteNumbers(m_points);
 }
 
 }  // namespace QtRocket

@@ -3,7 +3,7 @@
  "schemaVersion": 1,
  "input": "synthetic-airframe",
  "kind": "synthetic",
- "description": "four stages (the file holds three), the second with a mass and a CG override and the third with a CG override; nose cones of all six shapes (one filled, one with a shoulder, one flipped), transitions with both shoulders, a body tube as a motor mount with an overhang; parts with a mass override, a CG override and both, a line colour, a paint of alpha 128, a material with RockSim's prefix, every finish, and names with XML's special characters, quotes and non-ASCII letters (a name set empty is the component's own in OpenRocket)",
+ "description": "a rocket with a mass override of its own and four stages (the file holds three), the second with a mass and a CG override and the third with a CG override, none of which covers the subcomponents; nose cones of all six shapes (one filled, one with a shoulder, one flipped), transitions with both shoulders, a body tube as a motor mount with an overhang; parts with a mass override, a CG override and both, a line colour, a paint of alpha 128, a material with RockSim's prefix, every finish, and names with XML's special characters, quotes and non-ASCII letters (a name set empty is the component's own in OpenRocket)",
  "source": "design.ork",
  "exports": [
   {"file":"export.rkt","description":null,"size":23459,"sha256":"10109466b6912784373c75ef5775f8d646a1d17f6f89687d88f6cc46d09b1ec3","openRocket":{"size":23473,"sha256":"b2dd7496c9a83c6c55b89dbeff43c7fcfc14c3f1c05d1f167ad89b4e9c1e4f1c"}}

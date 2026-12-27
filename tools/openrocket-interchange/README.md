@@ -164,22 +164,26 @@ hand (`file/rocksim/export/`, over `RockSimXmlWriter`). Its 21 inputs, in the ma
   `OpenRocketSaver` (GoldenDumper's `saveXml()`, without simulation data) as `<input>/design.ork`, loaded back from that
   file without a warning, settled and checked against the built design (the same tree, flight configurations and
   simulations):
-  - `synthetic-airframe`: four stages (the export writes three), a stage with a mass and a CG override and one with a
-    CG override alone; nose cones of the six shapes (a shoulder, a filled one, a flipped one), transitions with both
+  - `synthetic-airframe`: a rocket with a mass override of its own (which has no element in the file) and four stages
+    (the export writes three), one with a mass and a CG override and one with a CG override alone, none of which covers
+    the subcomponents; nose cones of the six shapes (a shoulder, a filled one, a flipped one), transitions with both
     shoulders, a body tube that is a motor mount with an overhang; a mass override, a CG override and both; line
     colours, a paint with alpha, a material of RockSim's prefix, the nine finishes; names with XML's special characters,
     quotes, non-ASCII characters and one that was set empty (OpenRocket gives it its kind's name: no component of
     OpenRocket has an empty name, and `text-rules` shows the empty element);
   - `synthetic-attachments`: one stage whose nose cone, transition and body tube hold every kind the export attaches:
     a bulkhead, a mass component and a parachute in the nose cone; a freeform fin set, an inner tube and a ring on the
-    transition; in the body tube a motor mount with an engine block and a ring, a cluster of three, the tube couplers of
+    transition; in the body tube a motor mount with an engine block and a ring, a cluster of three with an engine block
+    and a tube coupler that holds a mass component, the tube couplers of
     `RockSimDocumentDTOTest.makeTubeCouplerRocket()` with their children, rings, a bulkhead, an engine block, launch
     lugs of one and of two instances, rail buttons, a parachute whose materials carry RockSim's prefix, a streamer, a
-    shock cord, mass components at each axial method (top, middle, bottom, absolute), and trapezoidal (tab, cant),
-    elliptical, freeform and tube fin sets; and a second body tube whose mass override covers its subcomponents;
+    shock cord, mass components at each axial method (top, middle, bottom, absolute), one that holds a parachute and an
+    inner tube with a mass component (the export writes none of the three), and trapezoidal (tab, cant), elliptical,
+    freeform and tube fin sets; and a second body tube whose mass override covers its subcomponents;
   - `synthetic-pods-and-boosters`: the three pod sets of `RockSimDocumentDTOTest.makePodsRocket()`, the second with a
     nose cone, a body tube with fins and a nested pod set of two, and a flipped tail; a pod with a mass override; a
-    parallel stage of two boosters with a motor mount; a lower stage;
+    parallel stage of two boosters with a motor mount, a cluster of two and a launch lug at its default angle; a lower
+    stage;
   - `synthetic-simulations`: two axial stages and a parallel stage of two boosters, each with a motor mount (the
     sustainer's a cluster of two), a parachute and a streamer; motors of the bundled database alone, found by
     manufacturer and designation; five flight configurations (every ignition event, plugged and delayed motors, every
@@ -275,9 +279,11 @@ ShroudLineMaterial, Comments, SimulationName, EngineCode, EngineMfg) compared nu
 every other line exactly. `RockSimXmlWriterTests` writes `hand-made.rkt` and `texts.rkt` call by call, byte for byte.
 `RockSimExportGolden` compares QtRocket's export of each of the 20 designs with its `export.rkt` (no difference is
 pinned), its warnings with a table whose lines are checked against the design, and the file `GeneralRocketSaver` saves
-in the RockSim format with that text, byte for byte. `RockSimExportGoldenReimport` reads each `export.rkt` with
-QtRocket's own RockSim import and compares the tree (each component's depth, class and name) and the warnings with the
-recorded reimport of OpenRocket's (no difference is pinned).
+in the RockSim format with that text, byte for byte, and checks that an export leaves the design as it was (its `.ork`
+save and its modification ids). `RockSimExportGoldenReimport` reads each `export.rkt` with QtRocket's own RockSim import
+and compares the tree (each component's depth, class and name) and the warnings with the recorded reimport of
+OpenRocket's (no difference is pinned); and it compares the place of every part, in the rocket's frame, before
+QtRocket's export and after its import, where the parts that come back elsewhere are pinned with their causes.
 
 ## Running
 

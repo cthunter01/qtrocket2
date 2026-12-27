@@ -39,6 +39,8 @@ void addAngleOffsetToChildren(RocketComponent& component, double angleOffset)
         RocketComponent& child = component.getChild(i);
         if (auto* const anglePositionable = dynamic_cast<AnglePositionable*>(&child))
         {
+            // Kept as OpenRocket has it: a launch lug clamps the sum to [-pi, pi] (see the class
+            // comment).
             anglePositionable->setAngleOffset(anglePositionable->getAngleOffset() + angleOffset);
         }
         // No need to add an offset to the children of a component assembly. When the component

@@ -83,8 +83,9 @@ final class RockSimSyntheticDesigns {
 	static Design build(String name) {
 		return switch (name) {
 			case "synthetic-airframe" -> new Design(name,
-					"four stages (the file holds three), the second with a mass and a CG override and the third with a CG"
-							+ " override; nose cones of all six shapes (one filled, one with a shoulder, one flipped),"
+					"a rocket with a mass override of its own and four stages (the file holds three), the second with a"
+							+ " mass and a CG override and the third with a CG override, none of which covers the"
+							+ " subcomponents; nose cones of all six shapes (one filled, one with a shoulder, one flipped),"
 							+ " transitions with both shoulders, a body tube as a motor mount with an overhang; parts"
 							+ " with a mass override, a CG override and both, a line colour, a paint of alpha 128, a"
 							+ " material with RockSim's prefix, every finish, and names with XML's special characters,"
@@ -93,11 +94,13 @@ final class RockSimSyntheticDesigns {
 			case "synthetic-attachments" -> new Design(name,
 					"one stage: a bulkhead, a mass component and a parachute in the nose cone; a freeform fin set, an"
 							+ " inner tube and a centering ring on a transition; in a body tube a motor mount with an"
-							+ " engine block and a ring, a cluster of three with an engine block, the tube couplers of"
+							+ " engine block and a ring, a cluster of three with an engine block and a tube coupler that"
+							+ " holds a mass component, the tube couplers of"
 							+ " RockSimDocumentDTOTest.makeTubeCouplerRocket() with their children, a ring, a bulkhead,"
 							+ " an engine block, launch lugs of one and of two instances, a rail button, a parachute"
 							+ " with a line material of RockSim's prefix, a streamer, a shock cord, mass components at"
-							+ " each axial method, and trapezoidal (tab, cant), elliptical, freeform and tube fin sets;"
+							+ " each axial method and one that holds a parachute and an inner tube with a mass component,"
+							+ " and trapezoidal (tab, cant), elliptical, freeform and tube fin sets;"
 							+ " a second body tube whose mass override covers its subcomponents",
 					attachments());
 			case "synthetic-pods-and-boosters" -> new Design(name,
@@ -105,7 +108,7 @@ final class RockSimSyntheticDesigns {
 							+ " RockSimDocumentDTOTest.makePodsRocket(), the pod of two holding a tube with a fin set, a"
 							+ " nose cone and a flipped one, and on that tube a pod set of two (a nested split); a pod"
 							+ " with a mass override; two parallel boosters, each a nose cone and a tube with an"
-							+ " inner-tube motor mount",
+							+ " inner-tube motor mount, a cluster of two and a launch lug at its default angle",
 					podsAndBoosters());
 			case "synthetic-simulations" -> new Design(name,
 					"two axial stages and two parallel boosters, a motor mount in each (the sustainer's a cluster of"
@@ -212,6 +215,9 @@ final class RockSimSyntheticDesigns {
 	private static OpenRocketDocument airframe() {
 		Rocket rocket = new Rocket();
 		rocket.setName("Airframe: <four> stages & \"shapes\"");
+		// The format has no place for an override of the rocket itself.
+		rocket.setMassOverridden(true);
+		rocket.setOverrideMass(1.1);
 
 		// The first stage of the design, RockSim's Stage3: no override.
 		AxialStage sustainer = stage(rocket, "Sustainer");
@@ -391,7 +397,7 @@ final class RockSimSyntheticDesigns {
 		return documentOf(rocket);
 	}
 
-	/** A motor mount with an engine block and a ring, and a cluster of three with an engine block. */
+	/** A motor mount with an engine block and a ring, and a cluster of three with an engine block and a coupler. */
 	private static void attachMounts(BodyTube body) {
 		InnerTube mount = motorMount("Motor mount", 0.15, 0.0125, 0.004);
 		body.addChild(mount);
@@ -417,6 +423,16 @@ final class RockSimSyntheticDesigns {
 		clusterBlock.setLength(0.004);
 		place(clusterBlock, AxialMethod.TOP, 0.005);
 		clusterBlock.setName("Cluster block");
+		TubeCoupler clusterCoupler = new TubeCoupler();
+		cluster.addChild(clusterCoupler);
+		clusterCoupler.setLength(0.04);
+		place(clusterCoupler, AxialMethod.TOP, 0.03);
+		clusterCoupler.setName("Cluster coupler");
+		// The export moves it out of the coupler, to a place from the front of the cluster's tube.
+		MassComponent couplerMass = new MassComponent(0.01, 0.004, 0.003);
+		clusterCoupler.addChild(couplerMass);
+		place(couplerMass, AxialMethod.TOP, 0.01);
+		couplerMass.setName("Mass in the cluster coupler");
 	}
 
 	/** The tube couplers of RockSimDocumentDTOTest.makeTubeCouplerRocket(), with its names. */
@@ -519,7 +535,7 @@ final class RockSimSyntheticDesigns {
 		button.setName("Rail buttons");
 	}
 
-	/** A parachute, a streamer, a shock cord and mass components at each axial method. */
+	/** A parachute, a streamer, a shock cord, mass components at each axial method and one with components inside. */
 	private static void attachRecoveryAndMasses(BodyTube body) {
 		Parachute chute = new Parachute();
 		body.addChild(chute);
@@ -566,6 +582,20 @@ final class RockSimSyntheticDesigns {
 		place(absolute, AxialMethod.ABSOLUTE, 0.5);
 		absolute.setMassComponentType(MassComponent.MassComponentType.ALTIMETER);
 		absolute.setName("Altimeter, absolute");
+
+		// The export takes the mass component alone, without what is inside it.
+		MassComponent box = new MassComponent(0.08, 0.02, 0.01);
+		body.addChild(box);
+		place(box, AxialMethod.TOP, 0.4);
+		box.setName("Payload box");
+		Parachute boxedChute = new Parachute();
+		box.addChild(boxedChute);
+		boxedChute.setName("Boxed parachute");
+		InnerTube boxedTube = innerTube("Boxed tube", 0.05, 0.01, 0.0005);
+		box.addChild(boxedTube);
+		MassComponent battery = new MassComponent(0.03, 0.008, 0.015);
+		boxedTube.addChild(battery);
+		battery.setName("Boxed battery");
 	}
 
 	/** Trapezoidal (a tab, a cant), elliptical, freeform and tube fin sets. */
@@ -698,7 +728,8 @@ final class RockSimSyntheticDesigns {
 		heavy.setMassOverridden(true);
 		heavy.setOverrideMass(0.06);
 
-		// Two parallel boosters: a nose cone and a tube with an inner-tube motor mount.
+		// Two parallel boosters: a nose cone and a tube with an inner-tube motor mount, a cluster of two and a launch
+		// lug at its default angle, half a turn, which with the boosters' angle is more than that.
 		ParallelStage boosters = new ParallelStage();
 		boosters.setName("Boosters");
 		body.addChild(boosters);
@@ -708,6 +739,14 @@ final class RockSimSyntheticDesigns {
 		InnerTube boosterMount = motorMount("Booster mount", 0.07, 0.0095, 0.002);
 		boosterBody.addChild(boosterMount);
 		place(boosterMount, AxialMethod.BOTTOM, 0);
+		InnerTube boosterCluster = innerTube("Booster cluster", 0.06, 0.005, 0.0004);
+		boosterBody.addChild(boosterCluster);
+		boosterCluster.setClusterConfiguration(clusterNamed("double"));
+		place(boosterCluster, AxialMethod.TOP, 0.02);
+		LaunchLug boosterLug = new LaunchLug();
+		boosterBody.addChild(boosterLug);
+		place(boosterLug, AxialMethod.TOP, 0.05);
+		boosterLug.setName("Booster lug");
 		boosters.setInstanceCount(2);
 		boosters.setAxialMethod(AxialMethod.BOTTOM);
 		boosters.setAxialOffset(0.01);

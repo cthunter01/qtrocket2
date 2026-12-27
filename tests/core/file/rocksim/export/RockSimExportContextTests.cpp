@@ -138,6 +138,12 @@ TEST(RockSimExportContext, TheWarningsTexts)
               "stages.");
     EXPECT_EQ(RockSimExportContext::stageLeftOut(""),
               "The stage '' was left out of the RockSim file: the format holds three stages.");
+    EXPECT_EQ(RockSimExportContext::rocketOverride("Alpha"),
+              "The mass override of the rocket 'Alpha' was left out of the RockSim file: the "
+              "format has no place for it.");
+    EXPECT_EQ(RockSimExportContext::stageOverride("Booster"),
+              "The override of the stage 'Booster' does not cover its subcomponents; the RockSim "
+              "file holds it as that of the whole stage.");
     EXPECT_EQ(RockSimExportContext::kNonFiniteNumbers,
               "The RockSim file holds numbers that are not finite (NaN, INF or -INF); RockSim and "
               "QtRocket may not open it.");

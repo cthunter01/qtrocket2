@@ -64,11 +64,31 @@ constexpr int kStage1Count = 3;
     return stages;
 }
 
+/// Gives the warnings of the overrides of @p rocket itself, which have no element in the file: of
+/// one that covers the rocket's parts as of any other component's (RockSimExportContext::
+/// warnOfSubcomponentOverride()), and of a mass override that does not (or of a rocket without
+/// parts), which adds a mass to the design.
+void warnOfTheRocketsOverrides(const Rocket& rocket, RockSimExportContext& context)
+{
+    context.warnOfSubcomponentOverride(rocket);
+    // clang-format off
+    // OpenRocket bug (to be numbered): A mass override of the rocket itself is lost in the export
+    // clang-format on
+    // Fixed by the warning: the file is Java's, which exports the stages alone. A CG override that
+    // does not cover the parts changes nothing: the rocket has no mass of its own.
+    const bool massCovers = rocket.getChildCount() > 0 && rocket.isSubcomponentsOverriddenMass();
+    if (rocket.isMassOverridden() && !massCovers)
+    {
+        context.warnings().add(RockSimExportContext::rocketOverride(rocket.getName()));
+    }
+}
+
 /// Java: toRocketDesignDTO() (RockSimSaver.java:125-157).
 [[nodiscard]] RocketDesignDto toRocketDesignDto(Rocket& rocket, RockSimExportContext& context)
 {
     RocketDesignDto                result;
     const std::vector<AxialStage*> axialStages = axialStagesOf(rocket);
+    warnOfTheRocketsOverrides(rocket, context);
 
     // OpenRocket bug 183 (fixed): here Java computes the CG of the whole structure,
     // MassCalculator.calculateStructure(rocket.getEmptyConfiguration()), and writes it as
