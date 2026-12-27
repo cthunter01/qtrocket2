@@ -1420,9 +1420,8 @@ dialogs, are in the list SVG export of the bugs above.
   opens; OpenRocket gives the options 40 % of the added width (`dialogs/SvgOptionsDialog.h`).
 - "Stroke width:" shows the stroke the export draws. For a stored stroke width outside the field's 0.001 to 10 mm
   (a preference edited by hand), OpenRocket's field shows the nearest bound while its export draws the stored
-  width; QtRocket's shows the stored width until the field is edited (a width under 0.0005 mm reads 0, as so small a
-  number does in every field). A unit beside a field opens its menu by a click on the unit itself; OpenRocket's also
-  by a click in the empty width to its right (`dialogs/SvgOptionPanel.h`).
+  width; QtRocket's shows the stored width until the field is edited (in millimetres a width up to 0.0005 reads 0, as
+  so small a number does in every field; `dialogs/SvgOptionPanel.h`).
 - The file dialog is the platform's, with its title; OpenRocket's is titled "Save" (`main/SvgExport.h`).
 - A sheet that cannot be written shows QtRocket's reason in "Could not export SVG profiles: ...", where OpenRocket
   shows the Java exception's message (`main/SvgExport.h`).
@@ -2156,9 +2155,9 @@ default ignitions (bug 6: see Motors, flight configurations and component preset
 - License, titled "QtRocket license", shows word for word the files QtRocket ships: `NOTICE` (QtRocket's
   copyright and licence, OpenRocket's, and the notices of the libraries, icons and data QtRocket contains),
   `LICENSE` (the GNU GPL version 3) and the component database's `LICENSE` (the Apache License 2.0). OpenRocket's
-  states its licences in its own words, with links to the texts, and has sections for the DejaVu font,
-  commonmark-java, LWJGL and lwjgl3-awt, which QtRocket does not use (the user's decision U-M5-7;
-  `dialogs/LicenseDialog.h`).
+  states its licences in its own words, with links to the texts, and has sections for the DejaVu font, which
+  `NOTICE` credits here with the place of its licence text, and for commonmark-java, LWJGL and lwjgl3-awt, which
+  QtRocket does not use (the user's decision U-M5-7; `dialogs/LicenseDialog.h`).
 - In both, a web address is text to select and copy (with the mouse, or Ctrl+A and Ctrl+C): a click opens
   nothing. OpenRocket opens its links in a browser (U-M5-7).
 - The credits open 250 pixels high, and the licence texts 700 by 250 pixels, OpenRocket's sizes, but neither

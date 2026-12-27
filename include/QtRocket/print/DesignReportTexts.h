@@ -11,8 +11,8 @@ namespace QtRocket
 /// OpenRocket bug (to be numbered): The reports' labels are English constants without message keys
 /// OpenRocket prints these labels in English whatever the language of its window: they are Java
 /// constants, not messages. QtRocket's report takes them from its caller, so that the GUI gives
-/// the tr() of each (the core is Qt-free and translates nothing). The labels of the six data
-/// lines end with the blank that separates them from their values, as OpenRocket's do.
+/// the tr() of each (the core is Qt-free and translates nothing). The labels of the data lines
+/// end with the blank that separates them from their values, as OpenRocket's do.
 struct DesignReportTexts
 {
     /// The title (ROCKET_DESIGN).

@@ -46,7 +46,9 @@ class StyledLabel;
 ///   page and contacts, the component database's Apache grant, the DejaVu font, commonmark-java,
 ///   LWJGL, lwjgl3-awt) and links to the licence texts ("here", copies inside its jar that it opens
 ///   in a browser). QtRocket shows its own files instead, the licence texts themselves inside the
-///   dialog; no link opens a browser (the addresses in the texts are text).
+///   dialog; no link opens a browser (the addresses in the texts are text). Of the last four it
+///   uses only the DejaVu font (data/fonts/dejavu/, DejaVu Serif), which NOTICE credits with the
+///   place of its licence text.
 /// - The texts' area is at least 700 x 250 pixels (Java's preferred size, which the user could
 ///   shrink by making the dialog smaller).
 class LicenseDialog final : public QDialog

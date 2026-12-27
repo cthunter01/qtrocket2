@@ -148,9 +148,10 @@ struct ReportParagraph
     ///
     /// CELL takes the runs as one text. It leaves out U+200B to U+200F and U+202A to U+202E,
     /// ends a line after the last split character that fits (but at a blank that does not fit,
-    /// so that the word before it stays), takes the white space off the end of every line and
-    /// off the start of a line that another one wrapped onto, and makes no line of white space
-    /// alone. The date is the first of the whole paragraph.
+    /// so that the word before it stays), and takes the white space off the end of every line and
+    /// off the start of a line that another one wrapped onto. A line of white space alone, which
+    /// only the text's start or a line feed leaves (before a word that does not fit behind it, or
+    /// with nothing after it), is an empty line. The date is the first of the whole paragraph.
     ///
     /// PAGE takes run after run, each for what is left of the line. A run that has no place to
     /// break in what fits moves to the next line as a whole when the line holds something

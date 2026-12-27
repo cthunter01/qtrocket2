@@ -2,17 +2,18 @@
 
 C++23 re-implementation of OpenRocket (Java, GPLv3): the Qt-free library `QtRocket_core` (component model,
 aerodynamics, mass, flight simulation, `.ork` files, motor database, component presets, CSV export, the 2D
-figure's geometry, the 3D view's meshes, scene and materials, and from Milestone 8 the RockSim import, the SVG
-parts export and the print templates), the command-line tool `QtRocket_cli` (Milestone 1,
-the headless core) and the Qt 6 Widgets GUI `QtRocket` (`gui/`: Milestone 2, OpenRocket's Design tab; Milestone 3,
-the "Motors & Configuration" tab, the motor chooser and the parts library; Milestone 4, the "Flight simulations"
-tab, the simulation settings dialog, runs, the design view's flight estimate, the plots and the CSV export;
-Milestone 5, the Design tab complete: the Appearance tab with decals, Scale, custom materials, the calipers, View
-settings and Capture, the preview in saves, the themes, About and License; Milestone 6, the 3D view on OpenGL: the
-design view's three 3D views; Milestone 7, the analysis tools: the component analysis, the rocket optimizer,
+figure's geometry, the 3D view's meshes, scene and materials, and from Milestone 8 the RockSim import and export, the
+SVG parts export, the print templates and the printed reports' models), the command-line tool `QtRocket_cli`
+(Milestone 1, the headless core) and the Qt 6 Widgets GUI `QtRocket` (`gui/`: Milestone 2, OpenRocket's Design tab;
+Milestone 3, the "Motors & Configuration" tab, the motor chooser and the parts library; Milestone 4, the "Flight
+simulations" tab, the simulation settings dialog, runs, the design view's flight estimate, the plots and the CSV
+export; Milestone 5, the Design tab complete: the Appearance tab with decals, Scale, custom materials, the calipers,
+View settings and Capture, the preview in saves, the themes, About and License; Milestone 6, the 3D view on OpenGL:
+the design view's three 3D views; Milestone 7, the analysis tools: the component analysis, the rocket optimizer,
 custom expressions, the simulation extensions' menu and configurators and the Monte Carlo analysis, with their exit
-suites; `docs/gui-differences.md` lists what comes later). Built with CMake presets + Ninja, tested with GoogleTest.
-Cross-platform: Linux (GCC, Clang), macOS (Apple Clang) and Windows (MSVC).
+suites; Milestone 8, so far the File menu's RockSim import and the SVG parts export; `docs/gui-differences.md` lists
+what comes later). Built with CMake presets + Ninja, tested with GoogleTest. Cross-platform: Linux (GCC, Clang), macOS
+(Apple Clang) and Windows (MSVC).
 
 ## Commands
 - Build and test (Clang Debug): `cmake --workflow --preset dev`
@@ -69,7 +70,7 @@ the workflow or create a tag only when the user asks.
 
 ## Layout
 - `include/QtRocket/<subsystem>/`: public headers (some subsystems have subdirectories: `file/openrocket/`,
-  `file/rocksim/`, `file/svg/`, `simulation/extension/`, ...)
+  `file/rocksim/`, `file/rocksim/export/`, `file/svg/`, `simulation/extension/`, ...)
 - `src/CMakeLists.txt`: the static library `QtRocket_core` (alias `QtRocket::core`) and its subsystems;
   `src/<subsystem>/CMakeLists.txt` adds the subsystem's sources with `target_sources(QtRocket_core PRIVATE ...)`
 - `src/cli/`: `QtRocket_cli_lib` (alias `QtRocket::cli`: the commands, headers in `include/QtRocket/cli/`) and the
@@ -91,7 +92,8 @@ the workflow or create a tag only when the user asks.
 - `tests/lint/`: the lint tests (`cmake/CheckLayers.cmake`, `cmake/CheckNoQtTestMacros.cmake`,
   `cmake/CheckCtestNames.cmake`), on the source tree and on planted trees and listings that each break one rule
 - Test support to reuse, never duplicate (`find tests/core tests/gui -name '*.h'` lists it all):
-  - core: `tests/core/TestPaths.h`, `tests/core/TestTempDir.h`, `tests/core/unit/DefaultUnitsGuard.h`,
+  - core: `tests/core/TestPaths.h`, `tests/core/TestTempDir.h`, `tests/core/unit/DefaultUnitsGuard.h` and
+    `CommaDecimalGlobalLocale.h` (a global C++ locale with a decimal comma, until destroyed),
     `tests/core/rocket/TestRockets.h` (OpenRocket's TestRockets), `tests/core/document/TestDocuments.h` (its 16
     document makers), `tests/core/motor/TestMotorDatabase.h` (the bundled motors, `smallMotorDatabase()`,
     `estesA8Database()`), `tests/core/rocket/preset/TestPresetDatabase.h` (the bundled presets,
@@ -174,7 +176,15 @@ the workflow or create a tag only when the user asks.
     tests) and `tests/core/goldens/GoldenRockSim.h` (the goldens' RockSim imports: `loadGoldenRockSimLoad()`,
     `rockSimLoadOf()`, `rockSimFileOf()`, `goldenRockSimImport()`, `rockSimImportNames()`,
     `rockSimImportTestName()`, `importRockSim()`, `importRockSimBytes()`: a `.rkt` imported in the harness's
-    environment; `GoldenManifest::findRockSimImport()`), the SVG export's
+    environment; `GoldenManifest::findRockSimImport()`), the RockSim export's
+    `tests/core/goldens/GoldenRockSimExport.h` (its goldens: `goldenRockSimExportManifest()`,
+    `loadGoldenRockSimExportCase()`, `loadSettledGoldenRockSimExportDesign()`, `rockSimExportDesignCases()`,
+    `rockSimDigestOf()`, `rockSimTextDifferences()`, line for line with the numbers within a tolerance) and in
+    `tests/core/file/rocksim/export/` `RockSimExportTestSupport.h` (`TestPartDto`, a part of the tests' own;
+    `rktTextOf()`, ..., the text of a part, a stage or a design; `rktElementText()`, ..., what an element of it holds),
+    `RockSimAttachedPartsTestSupport.h` (`rktDocumentOfATube()`, `rktExportOf()`, a design's text and warnings,
+    `rktReimport()`, ...) and `RockSimSimulationTestSupport.h` (an export's motors, separations, deployments and
+    simulations: `rktAddMotorMount()`, `rktAddSimulation()`, ..., `rktSimulationsOf()`, ...), the SVG export's
     `tests/core/file/svg/SvgExporterTestSupport.h` (what OpenRocket's SVG exporter JUnit tests read from a sheet
     through java.util.regex, without `std::regex`: `javaSplitLength()`, `svgTextContains()`, `svgPathData()`,
     `svgPathPoints()`, `svgPathExtent()`) and `tests/core/goldens/GoldenSvgExport.h` (the SVG export goldens:
@@ -189,11 +199,24 @@ the workflow or create a tag only when the user asks.
     `makeEdgeRingsDesign()`), `FinMarkingGuidePins.h` (generated by the probe `fin-marking-guide`'s
     `gen_pins.py`: OpenRocket's fin marking guides and the guides with bugs 192 and 193 fixed) and
     `PrintTemplatesGoldens.h` (the `print-templates` goldens' reader: `printTemplatesDesigns()`,
-    `loadPrintTemplatesFile()`, `loadPrintTemplatesDesign()`, `printTemplatesLines()`,
-    `kPrintTemplatesTolerance`; the GUI's page tests too), `tests/core/cli/CliRunSupport.h`
+    `loadPrintTemplatesFile()`, `loadPrintTemplatesDesign()`, `printTemplatesLines()`, `kPrintTemplatesTolerance`; the
+    GUI's page tests too), its reports' `PrintReportGoldens.h` (the `print-report` goldens: `printReportCases()` of a
+    kind, `loadPrintReportCase()`, `loadPrintReportDesign()`; `printReportPagesOf()` and `printReportItemsOf()`, a
+    model's pages in the goldens' form, and `printReportPageDifferences()` within `kPrintReportPositionTolerance`),
+    `MonteCarloReportGoldens.h` (the `monte-carlo-report` goldens: `loadMonteCarloReportCase()`, a case's pages,
+    charts and `MonteCarloReportData`; `monteCarloReportChartDifferences()`), `MonteCarloReportTestSupport.h` (results
+    made by hand, without a flight: `HandMadeTrajectory`, `handMadeResult()`, `handMadeReportData()`),
+    `DesignReportTestSupport.h` (`designReportCaseNamed()`, `loadDesignReportDesign()`, the report's texts on a page:
+    `designReportTextsOf()`, `designReportTextAfter()`), `PrintedDesignState.h` (`leavesTheDesignAsItWas()`: a print
+    must change nothing of its design; `editAPart()`, `storesAnOldStatus()`) and `ReportLayoutProbeTranscript.h` (the
+    probe `report-layout`: `bundledReportMeasurer()`, DejaVu Serif's; `reportProbeCase()`, `reportPagesMatchProbe()`,
+    `reportFlowMatchesProbe()`; `ReportFlow.EveryCaseOfTheTranscriptIsBuiltByATest` fails for a case of the probe
+    without a test), `tests/core/cli/CliRunSupport.h`
   - GUI (`tests/gui/`, namespace `QtRocket::Gui::Test`): `GuiTestSupport.h` (the fixture `GuiTest`;
-    `componentNamed()`, a component found by name in tree order), `ExpectedQtMessage.h`, `ScriptedUserPrompts.h`,
-    `HookedUserPrompts.h`, `ForwardingUserPrompts.h` (a base for a double that overrides one question),
+    `componentNamed()`, a component found by name in tree order), `ExpectedQtMessage.h`, `ScriptedUserPrompts.h`
+    (answers queued question by question; `answerSvgExportOptions()` with `svgExportOptionsQuestions()`: an answer
+    without a component, or with one not offered, fails the test), `HookedUserPrompts.h`, `ForwardingUserPrompts.h` (a
+    base for a double that overrides one question),
     `NextModalDialog.h` (for the widget prompts and the dialogs themselves),
     `OpenGlTestSupport.h` (the gl suites' fixture `OpenGlTest`: an OpenGL 3.2 core context, or a skip; its
     `functions()`, `currentGlFunctions()` (the area `figure3d`'s `GlFunctions`), `expectNoError()`, `integerState()`,
@@ -217,10 +240,13 @@ the workflow or create a tag only when the user asks.
     (`chooseItem()`), `PreferencesPageWalks.h` (the UI, Materials and Graphics pages' walks against the
     `preferences` pins), `UIPreferencesPanelTestSupport.h`, `DisplaySettingsTestSupport.h` (View settings' walk),
     `HelpDialogTestSupport.h` (closing About and License, their links), `DesignTabSurfaceLines.h` (a `design-tab`
-    surface line by line, with QtRocket's changes), `main/FileMenusTestSupport.h`, `widgets/WidgetTestSupport.h`
-    (focus, typing, the wheel), `FakeDataType.h` and `FakeDataTypeAdapter.h` (a kind of data type of the
-    tests' own, for the widgets generic over it), `figure/RecordingPaintDevice.h` (what is painted, no pixels),
-    `FigureMouse.h`, `FigureElementTestSupport.h` (a figure element painted, the caliper probes' projection),
+    surface line by line, with QtRocket's changes), `SvgOptionsDialogPins.h` (OpenRocket's SVG options dialog,
+    `svgOptionsDialogPins()`) and `SvgOptionsDialogTestSupport.h` (QtRocket's in the pins' lines,
+    `svgOptionsDialogLines()`, and its parts, `svgOptionPanelLines()`, `svgOptionsTreeLines()`),
+    `main/FileMenusTestSupport.h`, `widgets/WidgetTestSupport.h` (focus, typing, the wheel), `FakeDataType.h` and
+    `FakeDataTypeAdapter.h` (a kind of data type of the tests' own, for the widgets generic over it),
+    `figure/RecordingPaintDevice.h` (what is painted, no pixels), `FigureMouse.h`, `FigureElementTestSupport.h` (a
+    figure element painted, the caliper probes' projection),
     `CaliperManagerTestSupport.h` (`CaliperTestFigure`, `CaliperMouseRouter`), `RocketPanel3DTestSupport.h`
     (`scenePointOf()`, `emptyScenePointOf()`: where a click on a 3D view, `FigureMouse.h`'s `clickAt()`, picks a
     component or nothing; `outlinedComponentsOf()`, `overlayPaintOf()`), `figure3d/View3DMouse.h` (the 3D view's
@@ -276,8 +302,9 @@ the workflow or create a tag only when the user asks.
     `RocketInfoFlightPinChecks.h` (the flight block), `plot/SimulationPlotGoldenChecks.h` (a simulation plot
     against the core's plot goldens), `dialogs/plot/PlotDialogTestSupport.h`, `PlotPanelTestSupport.h`,
     `exit/OpenDesigns.h` (the 66 designs of the open-design exits, loaded as they load them), `OpenDesignWindows.h`
-    (windows opened through File > Open; `sizeFigureHolder()` and `figureSizeOf()`: a design view's figure holder
-    sized as a user sizes the window), `ScenarioInput.h` (what the scenario drivers do with the widgets as a user
+    (windows opened through File > Open, `openThroughFileOpen()`, or File > Import > RockSim,
+    `openThroughFileImport()`; `sizeFigureHolder()` and `figureSizeOf()`: a design view's figure holder sized as a
+    user sizes the window), `ScenarioInput.h` (what the scenario drivers do with the widgets as a user
     does: `click()`, `showTab()`, `bringIntoView()`, `typeText()`, `typeValue()`, `setChecked()`,
     `chooseComboItem()`, ...), `SimulationsScenario.h` (the simulations scenario's driver; `simulationsTabState()`,
     the tab as the records hold it; the virtuals `settingsDialogState()` and `extensionEdit()`, which a driver of
@@ -320,12 +347,14 @@ the workflow or create a tag only when the user asks.
   `analysis-tools/decals/` copies of those, placed by hand), `goldens/analysis/` (Milestone 7's analysis goldens,
   `tools/openrocket-analysis`), `goldens/custom-expressions/` (the custom expressions' replay goldens),
   `goldens/rocksim-<file>/` (the RockSim imports of `rkt/`), `goldens/interchange/` (Milestone 8's interchange
-  goldens, `tools/openrocket-interchange`; compared byte for byte, its `.gitattributes`: `-text`) and
-  `goldens/print/` (Milestone 8's print goldens, `tools/openrocket-print`)
+  goldens, `svg-export/` and `rocksim-export/`, `tools/openrocket-interchange`; kept byte for byte, `-text` in its
+  `.gitattributes`) and `goldens/print/` (Milestone 8's print goldens, `print-templates/`, `print-report/` and
+  `monte-carlo-report/`, `tools/openrocket-print`)
 - `data/`: the shipped data, installed to `share/QtRocket/`: `motors/initial_motors.db` (OpenRocket's motor
   database) with `metadata.json` (its version), `components/` (the bundled presets, byte for byte: `database/`,
-  the Apache-2.0 openrocket-database, and `internal/`, OpenRocket's legacy files) and `examples/*.ork`
-  (OpenRocket's 16 example designs)
+  the Apache-2.0 openrocket-database, and `internal/`, OpenRocket's legacy files), `examples/*.ork` (OpenRocket's 16
+  example designs) and `fonts/dejavu/` (DejaVu Serif, the printed reports' font, with its LICENSE and README, byte for
+  byte as OpenRocket ships it: the core reads the widths of the reports' texts from it)
 - `tools/`: the Java programs that write the generated data, mostly from OpenRocket's compiled classes, each with
   a README that says how to run it; never built by CMake or CI. `openrocket-goldens/` (`tests/data/goldens/`; its
   `figure-pins/`: the core's figure pin tables; the input kind `rocksim`, `goldens/rocksim-<file>/`:
@@ -345,7 +374,10 @@ the workflow or create a tag only when the user asks.
   QtRocket's fix of OpenRocket bug 167; Milestone 7's run 4 adds `component-analysis` (its numbers checked against
   the core's goldens), `custom-expressions` (a directory: the table beside three designs OpenRocket saved),
   `simulation-extensions` (with QtRocket's fixes of bugs 136, 139 and 140) and `landing-dispersion` (its results probe
-  runs `openrocket-analysis`' monte-carlo cases again, their CSV checked against the goldens')),
+  runs `openrocket-analysis`' monte-carlo cases again, their CSV checked against the goldens'), and Milestone 8's
+  `svg-options-dialog` (OpenRocket's SVG options dialog over an example, its stored options and offered components
+  checked against the svg-export goldens; `optimizer/probe/OptimizerEnvironment.java` is compiled by it and by
+  `landing-dispersion` too: `generate.sh --check` of the three after a change)),
   `openrocket-panel-pins/` (the configuration panels' pins),
   `openrocket-component-factory/` (`tests/data/component-factory/`), `openrocket-expression-parser/`
   (`src/util/ExpressionParserTables.h` and its parity cases; part `custom`: the custom expressions' parity table and
@@ -355,18 +387,28 @@ the workflow or create a tag only when the user asks.
   ties refused) and `monte-carlo` (OpenRocket's landing-dispersion analysis, `MonteCarloSimulationRunner`, on 4 cases
   at the stable step: its samples, trajectories, statistics and CSV, compared run by run; a case whose trajectories
   QtRocket cannot fly alike is refused, rules E and T and bug 158); outside GoldenDumper, whose UUID sequence stays;
-  `generate.sh [--check] [family]`; its `shared/` sources are compiled by `openrocket-interchange` too),
+  `generate.sh [--check] [family]`; its `shared/` sources are compiled by `openrocket-interchange` too, `shared/` and
+  `monte-carlo/` by `openrocket-print`'s `monte-carlo-report` and gui-pins' `landing-dispersion`, and
+  `AnalysisEnvironment` by `openrocket-plots`: a change there is followed by their `--check`),
   `openrocket-interchange/` (`tests/data/goldens/interchange/<family>/`, Milestone 8's interchange goldens: the
   family `svg-export`, OpenRocket's SVG parts export of the 16 examples and of two synthetic designs it saved,
   settled, with QtRocket's fixes of bugs 187-189 as tool fixes of `SvgPartsSheet`, which without them writes
-  `SVGRocketPartsExporter`'s own bytes; it compiles `openrocket-analysis`' `shared/` sources and gui-pins'
-  `DeterministicUuids`, so a change there is followed by its `--check`; `generate.sh [--check] [family]`),
+  `SVGRocketPartsExporter`'s own bytes, and the family `rocksim-export`, OpenRocket's RockSim export of the 16
+  examples, of four synthetic designs and of data transfer objects made by hand (`text-rules`), each with what
+  OpenRocket's own import makes of it, QtRocket's fixes (bug 183's among them) as switches of
+  `rocksim-export/fixes.py`; it compiles `openrocket-analysis`' `shared/` sources and gui-pins' `DeterministicUuids`,
+  so a change there is followed by its `--check`; `generate.sh [--check] [family]`: name the family to write, as a bare
+  run also rewrites svg-export's manifest, which names the JDK's patch release),
   `openrocket-print/` (`tests/data/goldens/print/<family>/`, Milestone 8's print goldens: the family
   `print-templates`, every template of the 16 examples and of 7 synthetic designs OpenRocket saved, its size,
-  fields and drawing, the page layouts and the rule, with QtRocket's fixes of bugs 192-198 as tool fixes (copies
-  of OpenRocket's printables edited by `print-templates/fixes.py` behind switches); `generate.sh [--check]
-  [family]`; its own `probes/`, `run.sh <probe>`: `print-foundation`, `affine-transform`, `part-templates` and
-  `fin-marking-guide`, whose `gen_pins.py --check` compares `FinMarkingGuidePins.h`),
+  fields and drawing, the page layouts and the rule, with QtRocket's fixes of bugs 192-198 as tool fixes (copies of
+  OpenRocket's printables edited by `print-templates/fixes.py` behind switches); the family `print-report`, its design
+  report and parts detail of the examples and of synthetic designs, every text, line and picture read back from the
+  PDF iText wrote (`shared/PdfReadBack.java`), and the family `monte-carlo-report`, its Monte Carlo report over
+  analyses flown and results made by hand, with what its JFreeChart charts hold, each with a `fixes.py` of its own;
+  `generate.sh [--check] [family]`; its own `probes/`, `run.sh <probe>`: `print-foundation`, `affine-transform`,
+  `part-templates`, `fin-marking-guide`, whose `gen_pins.py --check` compares `FinMarkingGuidePins.h`, and
+  `report-layout`, iText's layout of paragraphs, tables and pictures, case by case),
   `openrocket-fin-import/` (`tests/data/fin-images/`),
   `openrocket-motor-chooser/` (the core's pins of `motor/chooser/` and MotorCorrelation),
   `openrocket-collation/` (`src/util/JavaCollationTables.h`, JDK 17's en_US collator, and its pins),
@@ -389,15 +431,15 @@ component ids) → `document` → `optimization` (OpenRocket's optimizer, which 
 `figure` (the Qt-free 2D figure geometry) → `figure3d` (the Qt-free part of the 3D view: its math, meshes, scene,
 camera, picking, materials and settings; the GUI area `figure3d` draws them with OpenGL) → `plot` (the Qt-free models
 of the plots and charts: axes, presets, series, events; the component analysis', Monte Carlo's and the optimizer's
-charts too) → `print` (Print design info, Qt-free: paper, print units and settings, the templates as lists of drawing
-items in PDF points and their page layout, and from Milestone 8 run 2 the reports' models; the GUI paints them into a
-PDF). `cli/` sits on top of the core, and so does the GUI (its own order: section GUI). So `rocket/` never includes
-`aero/`, `mass/` or `simulation/`, `simulation/` never includes `componentanalysis/` or `document/`,
-`componentanalysis/` never includes `document/`, `document/` never includes `optimization/` or `file/`, `figure/` never
-includes `figure3d/`, and nothing before `print/` includes it (`preferences/` keeps the print settings' keys by their
-names). The comment in `src/CMakeLists.txt` explains where this order differs from OpenRocket's packages. The test
-`lint.layers` (`cmake/CheckLayers.cmake`) checks both orders, that an include names its subsystem (never `../`) and the
-OpenGL boundary (section GUI); a new subsystem or area is added there too.
+charts too) → `print` (Print design info, Qt-free: paper, print units and settings, the templates and the reports as
+lists of drawing items in PDF points, and their page layout; the GUI is to paint them into a PDF). `cli/` sits on top
+of the core, and so does the GUI (its own order: section GUI). So `rocket/` never includes `aero/`, `mass/` or
+`simulation/`, `simulation/` never includes `componentanalysis/` or `document/`, `componentanalysis/` never includes
+`document/`, `document/` never includes `optimization/` or `file/`, `figure/` never includes `figure3d/`, and nothing
+before `print/` includes it (`preferences/` keeps the print settings' keys by their names). The comment in
+`src/CMakeLists.txt` explains where this order differs from OpenRocket's packages. The test `lint.layers`
+(`cmake/CheckLayers.cmake`) checks both orders, that an include names its subsystem (never `../`) and the OpenGL
+boundary (section GUI); a new subsystem or area is added there too.
 
 ## Conventions
 - Headers are `.h` (never `.hpp`) and use `#pragma once`
@@ -489,17 +531,39 @@ OpenGL boundary (section GUI); a new subsystem or area is added there too.
   (OpenRocket's table by exact `ComponentKind`, `SimulationModifierDefinitions`, plus the conditional kinds through
   `dynamic_cast`) and its parameters from `DefaultOptimizableParameterService`; both are static, with no
   ServiceLoader
-- Interchange and printing (Milestone 8): a RockSim design (`.rkt`) loads through `GeneralRocketLoader` into
+- Interchange (Milestone 8): a RockSim design (`.rkt`) loads through `GeneralRocketLoader` into
   `file/rocksim/RockSimLoader` (OpenRocket's handler tree on the non-template `BaseHandler`, a handler owning its
-  component until it is attached; the `.ork` loader's bounds, its rule for numbers (NaN and infinities refused) and its
-  decal rule, `AppearanceHandler::readableImage()`, with `RockSimAttachmentFactory` for a design in an archive, bug
-  178). The SVG parts export is the core's `file/svg/SvgRocketPartsExporter` (OpenRocket's Swing
+  component until it is attached; the `.ork` loader's bounds, its rule for numbers (NaN and infinities refused) and
+  its decal rule, `AppearanceHandler::readableImage()`, with `RockSimAttachmentFactory` for a design in an archive,
+  bug 178). `GeneralRocketSaver` writes one for storage options of the type `StorageOptions::FileType::ROCKSIM`, a
+  plain text without an archive (give it options of the export's own: the document's say what the next Save writes),
+  through `file/rocksim/export/RockSimSaver` (static: `marshalToRockSim()`, `estimateFileSize()`): a copy of the
+  rocket becomes data transfer objects (`<Class>Dto` for Java's `<Class>DTO`), which share a `RockSimExportContext`
+  (serial numbers by component id, the warnings) and which `RockSimXmlWriter` writes as JAXB does (Double.toString()
+  with INF, -INF and NaN, LF; whoever writes numbers as one text names them, `noteNumbers()`). What the export cannot
+  hold (components, motors, mass and CG overrides; a Cd override goes without a word, as in OpenRocket), and what the
+  loaders would refuse (OpenRocketSaver's bounds and texts), is a warning of the save, `getWarnings()`; but for what
+  `rocksim-export/fixes.py` fixes, a value OpenRocket writes wrongly into a file that still opens is kept, stated
+  where it is written and pinned. `MotorMount::setMotorConfig()` fires no event: a test
+  that sets a motor updates the flight configuration before it exports. The SVG parts export is the core's
+  `file/svg/SvgRocketPartsExporter` (OpenRocket's Swing
   `SVGRocketPartsExporter`: `collectExportableComponents()`, `collectParts()`, ids in and out, `buildSheet()`,
   `exportText()`, `exportTo()`, `exportsAnyPart()`, bug 191's rule) over `SvgBuilder` (the JDK 17 serializer's text by
   hand: attributes alphabetical, `Strings::formatFixed(v, 3)`, LF on every platform) and `SvgExportOptions` (the 8 SVG
-  preferences as a value). The subsystem `print` makes each template a list of `PrintItem`s in PDF points (Java's
-  Graphics2D calls; `PrintStroke` its BasicStroke), laid out by `TemplatePrintPlan` (PrintController's order;
-  `PageFitLayout`, `PageTiling`: vector tiles); the GUI only paints them
+  preferences as a value)
+- Printing (Milestone 8): the subsystem `print` makes each template and each report a list of `PrintItem`s in PDF
+  points (Java's Graphics2D calls; `PrintStroke` its BasicStroke), and `TemplatePrintPlan` the PDF's pages in
+  PrintController's order: the templates on `PageFitLayout` and `PageTiling` (vector tiles) and, made from
+  `ReportInputs`, the reports as pages of the kind `REPORT`. The reports are values, laid out by a `create()` that
+  returns a `Result`: `DesignReport`, `PartsDetail` and `MonteCarloReportModel` with its `MonteCarloReportCharts`
+  (over the results dialog's plot models), on `ReportParagraph`, `ReportTable` and `ReportFlow` (iText 5.5.13.3's
+  rules, held to the probe `report-layout`) with the widths of `ReportTextMeasurer::forFont()` over
+  `ReportFontMetrics` (`kBundledFontPath`, DejaVu Serif). Their labels are `*Texts` structs with OpenRocket's English
+  as defaults, for the GUI's `tr()`. Printing changes nothing of the design (statuses, active stages, ModIds, the
+  saved flag; no event). The GUI, which has no print code yet, is to paint the items: a `REPORT_SERIF` text in the
+  bundled font (its bold is a stroke, `reportBoldStrokeWidth()`), a FIGURE from `designReportFigure()`, a CHART from
+  `monteCarloCharts()` (its sizes in the raster's pixels, times `pointsPerPixel()`), an ICON (`iconKind()`) as the
+  light theme draws it
 - Port OpenRocket faithfully: read the Java source line by line, never work from memory. A ported JUnit test keeps
   its expectations and tolerances and names its Java original in a comment (`Port of ...`); never loosen or drop an
   assertion to make a test pass. A deliberate difference from OpenRocket is documented where it is made; one of the
@@ -560,8 +624,8 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   is a child of the window, never a `QToolTip`), `widgets/CollapsiblePanel`, `widgets/GroupedSearchPopup` (the
   grouped, searchable popup of `MaterialComboBox` and `DataTypeComboBox`), `widgets/UnitSelector` over a bare
   `UnitGroup`, `util/FileNames` (`forceExtension()`, `canOpenForReading()`: File > Open's "File not found" rule, the
-  CSV, image, decal image, PNG and All Files filters), `util/WaitCursor`, `util/EnumText`'s `flightDataTypeText()` (a
-  flight data type's shown name), the CSV widgets
+  design, RockSim, CSV, image, decal image, PNG, SVG, PDF and All Files filters), `util/WaitCursor`, `util/EnumText`'s
+  `flightDataTypeText()` (a flight data type's shown name), the CSV widgets
   (`widgets/CsvOptionPanel`, `CsvExportPanel`, `FieldSeparatorComboBox`; their stored values through
   `settings/CsvOptionPreferences`; `dialogs/simulation/CsvOptionsDialog` for a save that asks for them,
   `UserPrompts::SaveFileRequest::csvOptions`), the plot rows' `widgets/DataTypeComboBox`, `ColorChooserButton` and
@@ -627,10 +691,10 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   levels', the fin points' and the optimizer's tables; a table that draws its own way derives from it),
   `widgets/HeaderToolTipTable` (a table whose header's tool tips a provider gives by model column;
   `headerToolTipAt()`) and `tree/SelectableComponentTreeView` (a component tree to pick components from by id, those
-  not offered disabled, a click toggling a row; no drag and drop, bug 134; the component analysis' chooser and
-  Milestone 8's SVG export; `ComponentTreeDelegate` draws it through its proxy model); the plot configuration's
-  editing, generic over the kind of data type (O-M7-6): `widgets/DataTypeAdapter` (what a kind's types show, how
-  they group, compare and hash; `FlightDataTypeAdapter` the flight data types'), `DataTypeComboBox`,
+  not offered disabled, a click toggling a row, `setSelectedComponentIds()`; no drag and drop, bug 134; the component
+  analysis' chooser and the SVG options dialog; `ComponentTreeDelegate` draws it through its proxy model); the plot
+  configuration's editing, generic over the kind of data type (O-M7-6): `widgets/DataTypeAdapter` (what a kind's types
+  show, how they group, compare and hash; `FlightDataTypeAdapter` the flight data types'), `DataTypeComboBox`,
   `dialogs/plot/PlotTypeSelector` (`addFirstLineWidget()`) and `GenericPlotPanel` (the non-template base with the
   signal and the edits, over a `TypedPlotPanel<C>` that holds the configuration `C`; `PlotPanel` the flight data
   types', `XAxisLine::NONE` the component analysis'); and the core's chart computations, which the charts take
@@ -730,7 +794,15 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   settled, a turn of the event loop after it is shown) and `plot/MonteCarloMetricPlot` (over
   `MonteCarloMetricPlotModel`, no `DataPlot`: the bins through `addBars()` or a horizontal box on a category axis
   filled by hand, the 5 % to 95 % span and the nominal and mean lines in an inset legend; `showPlaceholder()`; its
-  readout only, the box body's off a point, rocketplot's N24)
+  readout only, the box body's off a point, rocketplot's N24); from Milestone 8 `util/Icons`' `FILE_EXPORT` (Export as
+  and its items; Import's take `FILE_IMPORT`) and `FILE_PRINT`, and the SVG parts export: `main/SvgExport`
+  (`exportParts()`, the export of every entry: the options asked, the eight SVG preferences stored once they are
+  accepted, a choice that draws nothing told before any file question, the file, the core's sheet;
+  `proposedFileName()`, `storedOptions()`), `dialogs/SvgOptionsDialog` over `dialogs/SvgOptionPanel` (behind
+  `UserPrompts::askSvgExportOptions()`, whose `SvgExportChoice` the caller applies: the dialog stores and exports
+  nothing) and `RocketActions::exportSvgAction()` ("Export as SVG" of the tree's popup and of the configuration
+  dialog's menu, enabled by the core's `exportsAnyPart()`, bug 191; never `MainMenus::exportSvgAction()`, the File
+  menu's)
 - rocketplot: only `plot/` includes it, as `<rocketplot/X.h>` (`lint.layers`, which also refuses a quoted
   include); the other areas use it through `plot/`'s classes (tests may include it to read a plot back). Never
   forward-declare `namespace rocketplot` (clang-tidy's naming check reports it): include the header. Every text
@@ -818,7 +890,15 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   window, closed with it, `MainWindow::closed()`; `main/CustomExpressionRequests`, holding each window's one custom
   expressions dialog, `showDialog()`, `dialog()`, closed with its window and made anew after it closed). `MainMenus`
   makes the items disabled, and each request file enables its item in the windows it answers (its dialog in files of
-  its own), touching neither `MainMenus`, `MainWindow` nor `ApplicationSession`.
+  its own), touching neither `MainMenus`, `MainWindow` nor `ApplicationSession`. The File menu's exports and its Print
+  design info go the same way: `main/SvgExportRequests` answers `MainWindow::svgExportRequested()` and
+  `RocketActions::svgExportRequested()` (the selected components' ids) a turn of the event loop later, when the menu
+  has closed (`exportLater()`); `main/RockSimExportRequests` and `main/PrintRequests` serve nothing yet and leave
+  their items disabled: who serves one enables it there (`MainMenus::exportRockSimAction()`, `printAction()`), deletes
+  its row in `tests/gui/exit/DesignTabChecklistTables.cpp` (a stale row fails) and corrects `docs/gui-differences.md`.
+  File > Import > RockSim is `main/DocumentFileOperations`' Open with filters of its own (`importRockSimAction()`);
+  Save as writes with a copy of the document's `StorageOptions` of the type OPENROCKET, a type the document's own
+  options get only once the save succeeded.
   `gui/main.cpp`'s test hooks: `QTROCKET_TEST_SETTINGS_DIRECTORY`, `QTROCKET_TEST_USER_DATA_DIRECTORY`,
   `QTROCKET_TEST_QUIT_AFTER_START` (the ctests `gui.version`, `gui.help`, `gui.start`, `gui.start-scaled` over a
   preferences file it writes first (`tests/gui/RunGuiStart.cmake`), on Linux `gui.start-data-home`, labels `gui`
@@ -967,8 +1047,15 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   version 6, on the design view scenario's save) with the analysis tools (`AnalysisToolsScenario`, on
   `DesignTabScenario`; the driver's tests `AnalysisToolsScenarioTest`) in the application's own window (its request
   files serve the Tools items, its simulation dialogs open the real Monte Carlo setup dialog, its executor runs
-  nothing), and compares every step (no expected difference; the optimization is QtRocket's own run, 9 steps and 27 lazy
-  evaluations, and no record holds OpenRocket's count of evaluations) and the save (`<docprefs>` sorted on both sides).
+  nothing), and compares every step (no expected difference; the optimization is QtRocket's own run, 9 steps and 27
+  lazy evaluations, and no record holds OpenRocket's count of evaluations) and the save (`<docprefs>` sorted on both
+  sides). Milestone 8's: `RockSimImportExitGolden` (every file of `tests/data/rkt/` through File > Import > RockSim:
+  the warnings shown, the design, the title and the tree, then File > Save against the `rocksim-<file>` goldens'
+  re-save line for line, no expected difference) and `SvgExportExitGolden` (every input of the svg-export goldens
+  through File > Open, as it opens, not settled: its sheets through File > Export as > SVG, and one part through the
+  configuration dialog's menu; `SvgExportExitGoldenSingles`, every part of the examples through the tree's popup;
+  `SvgExportExitGoldenDialog`, once through the real options dialog; an example's files byte for byte); beside them
+  `SvgOptionsDialogGolden` (`tests/gui/dialogs/`), the options dialog against the `svg-options-dialog` pins.
   A GUI save holds `preview.png` second: compare it with a reference's entries through `SavedPreviewChecks.h` (the
   references hold no preview). A scenario change is followed by `tools/openrocket-gui-reference/generate.sh`, and a step
   must be one a user can do in OpenRocket's own GUI (the tool refuses a disabled button or Automatic box, but no other
@@ -1004,7 +1091,9 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   alone (a real one is press, release, double click, release); a combo box's item is chosen offscreen with
   `setCurrentIndex()` and `activated()`, not through its popup, and a popup shown offscreen needs
   `OffscreenPopupWarnings` (`widgets/WidgetTestSupport.h`); a `QDialogButtonBox` makes its first accepting button
-  the default when it is shown, whatever its `autoDefault` (plain buttons where Return must not accept); a member
+  the default when it is shown, whatever its `autoDefault` (plain buttons where Return must not accept), and a
+  `QDialog` its first auto-default button, which every `QPushButton` below it is, a `ColorChooserButton` too
+  (`setAutoDefault(false)`; test such a panel inside a `QDialog`: elsewhere `autoDefault()` is false anyway); a member
   declared after `Q_SIGNALS:` without an access specifier is a signal; `QTreeView::visualRect()` is no
   visibility test; a window shown offscreen warns "This plugin does not support propagateSizeHints()" unless its
   layout was activated before `show()` (the tests' `ExpectedQtMessage` drops it, the program's `gui.start` does
@@ -1057,18 +1146,19 @@ The `tidy` preset and CI run clang-tidy (`.clang-tidy`) with warnings as errors:
   macros is not counted, but a loop, branch or lambda in it brings the full count, about 4 per macro (a helper
   with `EXPECT`s: a named functor or function, not a lambda). bugprone-unchecked-optional-access does not see
   `ASSERT_TRUE(o.has_value())`: return a plain value after `ADD_FAILURE()`
-- Versions: CI's Linux jobs take Arch's clang-tidy and clang-format (23.1.x), which flag more than this machine's
-  22 (misc-const-correctness on variables, references and pointees, readability-redundant-*, modernize-use-string-
-  view, performance-faster-string-find, performance-string-view-conversions, bugprone-std-exception-baseclass,
-  and misc-include-cleaner against CI's Qt: `<QLatin1Char>` or `<QChar>` for `QLatin1Char`, `<QtContainerFwd>` for
-  `QStringList`, ...) and format a few constructs differently. Before a push, check with CI's version from PyPI:
+- Versions: CI's Linux jobs take Arch's newest clang-tidy and clang-format (23.1.x), this machine has 23.1.7 now
+  (`clang-tidy --version`: the two drift apart). A version flags what an older one does not (23.1 against 22:
+  misc-const-correctness on variables, references and pointees, readability-redundant-*, modernize-use-string-view,
+  performance-faster-string-find, performance-string-view-conversions, bugprone-std-exception-baseclass) and formats
+  a few constructs differently, and misc-include-cleaner goes by the Qt it reads (`<QLatin1Char>` or `<QChar>` for
+  `QLatin1Char`, `<QtContainerFwd>` for `QStringList`, ...). Before a push, check with a second version from PyPI:
   `python3 -m venv <dir> && <dir>/bin/pip install clang-tidy==23.1.3 clang-format==23.1.3`, then after a `tidy`
   preset build `<dir>/bin/clang-tidy -p build/tidy --quiet <file>` on every `.cpp` you created or changed and
   `<dir>/bin/clang-format --dry-run --Werror <files>`; both versions of both tools must be clean
-  (reshape code that the two clang-formats format differently). CI's Qt there is also newer (6.12, whose
-  `QVariant` takes a `QString&&`): its performance-no-automatic-move refuses a `const` local returned into another
-  type (`return {tip};` into a `QVariant`), and this machine's Qt refuses `std::move` there
-  (performance-move-const-arg): construct explicitly, `tip.isEmpty() ? QVariant() : QVariant(tip)`
+  (reshape code that the two clang-formats format differently). With Qt 6.12, CI's on Linux and this machine's (its
+  `QVariant` takes a `QString&&`), performance-no-automatic-move refuses a `const` local returned into another type
+  (`return {tip};` into a `QVariant`), and with an older Qt performance-move-const-arg refuses `std::move` there:
+  construct explicitly, `tip.isEmpty() ? QVariant() : QVariant(tip)`
 - A sweep by hand (clang-tidy over `compile_commands.json`, the duplicate-symbol scan of the object files for the
   macOS trap of section Portability) skips `build/<preset>/_deps/`: rocketplot's sources and objects are there
 
@@ -1104,8 +1194,9 @@ branch for each platform (as `src/cli/DataDirectory.cpp` does). Traps CI has cau
   inline accessor (take `data()` into a raw pointer and `QTROCKET_ASSERT` it), on `EXPECT_EQ` of a
   `std::vector<std::string_view>` (use `std::string`), on indexing a copied `std::vector` in a `TEST` and on a
   `std::vector::insert()` of `std::move_iterator`s of `shared_ptr`s (reserve and `push_back()`); its
-  `-Wshadow` refuses a local `data` in a `QWidget` member (`QWidget::data`) and a parameter `info` of a
-  `TEST_P` suite's naming lambda (GoogleTest's own)
+  `-Wmaybe-uninitialized` takes the copy of a struct whose `std::optional` member was reset just before for a read of
+  what the reset destroyed (copy first, then reset); its `-Wshadow` refuses a local `data` in a `QWidget` member
+  (`QWidget::data`) and a parameter `info` of a `TEST_P` suite's naming lambda (GoogleTest's own)
 - Qt: a `QMessageBox` has no window title on macOS; `QWidget::windowFilePath()` keeps native separators on Windows,
   `QSettings::fileName()` forward slashes; on macOS an exception thrown in an event handler terminates before
   `notify()`; Apple arm64 fuses `a * b + c` (in Qt's `QTransform` and `QPainterPath` too), so a hit test exactly
@@ -1148,4 +1239,6 @@ branch for each platform (as `src/cli/DataDirectory.cpp` does). Traps CI has cau
   node other instances still hold: reset a key with `putString(key, null)`; a Swing class's static translated texts
   read before the injector is set are `[key]` placeholders). A probe whose output a test pins goes into
   `tools/` (`openrocket-gui-pins/` for a generated GUI table, `openrocket-probes/` for values pinned by hand)
-- The roadmap (Milestones 1 to 9) and its decisions: `~/.claude/plans/create-a-plan-to-inherited-torvalds.md`
+- The roadmap (Milestones 1 to 9) was a file outside the repository and is gone: its decisions live here, in
+  `docs/gui-differences.md` and in the comments that name them (`U-M5-7`, `O-M7-6`, `D12`, "plan section 13", ...),
+  and such a name leads to no other document

@@ -269,7 +269,7 @@ TEST_F(SvgOptionPanelTest, TheSpinBoxesAreFiveColumnsWide)
 {
     // SpinnerEditor(spin, 5) (SVGOptionPanel.java:73, :99 and :145): JTextField.setColumns(5), a
     // column the width of 'm'. The three are as wide as each other, whatever their texts, and do
-    // not grow: the row's other width is at the unit selector's side ("growx").
+    // not grow: what the fields' column leaves is at the unit selector's side ("growx").
     ScriptedUserPrompts  prompts;
     const SvgOptionPanel panel(defaultOptions(), prompts, nullptr);
     EXPECT_EQ(SvgOptionPanel::kSpinnerColumns, 5);

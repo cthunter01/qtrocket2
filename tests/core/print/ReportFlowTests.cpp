@@ -753,6 +753,23 @@ TEST(ReportFlow, PlacesANestedRowNoPageHoldsALineOfAsItIs)
     EXPECT_EQ(placed, 4U);
 }
 
+// A row whose first line does not fit an empty page is placed as it is, over the page's foot (iText
+// would never end).
+TEST(ReportFlow, PlacesARowNoPageHoldsALineOfAsItIs)
+{
+    ReportFlow flow = probeFlow(kProbeA6);
+    flow.add(probeLine("before", 13.5F, 0.0F, 0.0F));
+    ReportTable table = ReportTable::ofColumns(1);
+    table.addCell(ReportCell::ofParagraph(
+        ReportParagraph::ofText("too high", ReportTextStyle::normalStyle(), 400.0F)));
+    table.addCell(ReportCell::ofText("below", ReportTextStyle::normalStyle()));
+    flow.add(table);
+    ASSERT_EQ(flow.pages().size(), 3U);
+    EXPECT_EQ(textsOn(flow.pages()[0]), (Texts{"before@49.5"}));
+    EXPECT_EQ(textsOn(flow.pages()[1]), (Texts{"too high@438"}));
+    EXPECT_EQ(textsOn(flow.pages()[2]), (Texts{"below@51.5"}));
+}
+
 // paragraphOverPages(): a paragraph longer than a page.
 [[nodiscard]] ReportFlow paragraphOverPagesCase()
 {

@@ -77,8 +77,8 @@ enum class Row : int
 }
 
 /// A spin box whose editor is SvgOptionPanel::kSpinnerColumns columns wide (SpinnerEditor(spin,
-/// 5): JTextField.setColumns(), a column being the width of 'm'), and no wider: the row's other
-/// width is the unit selector's side ("growx").
+/// 5): JTextField.setColumns(), a column being the width of 'm'), and no wider: what the fields'
+/// column leaves is at the unit selector's side ("growx").
 class ColumnSpinBox final : public UnitSpinBox
 {
 public:
@@ -137,9 +137,9 @@ ColorChooserButton* addColorButton(QWidget& panel, QGridLayout& grid, Row row, Q
 
 /// The spin box and the unit selector of @p binding after @p label ("split 2" and "growx"): the
 /// spin box with the label's tool tip, the selector without one. Java's selector is a label that
-/// grows with its text at its left; the button here keeps its width (its text would be centred in
-/// a wider one), so that the unit stands right after the spin box as in Java, and the row's other
-/// width stays empty at its right.
+/// grows to the column's width with its text at its left; the button here keeps its width (its text
+/// would be centred in a wider one), so that the unit stands right after the spin box as in Java,
+/// and what the column leaves stays empty at its right.
 struct NumberField
 {
     UnitSpinBox*  spinner;
