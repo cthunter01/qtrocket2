@@ -149,20 +149,21 @@ TEST_F(LicenseDialogTest, ShowsTheTitleTheLogoAndClose)
 TEST_F(LicenseDialogTest, ShowsTheFilesQtRocketShipsVerbatimUnderTheirNames)
 {
     // U-M5-7: the licence texts inside the dialog (Java links to its jar's copies): NOTICE, the
-    // GPL and the component database's Apache License, each as the file is.
+    // GPL, the component database's Apache License and the DejaVu fonts' licence (the program
+    // contains the fonts), each as the file is.
     const LicenseDialog dialog;
     EXPECT_EQ(dialog.licensesArea().description(), LicenseDialog::licensesText());
     const QString                shown     = dialog.licensesArea().toPlainText();
     const std::vector<qsizetype> positions = textPositions(shown);
-    ASSERT_EQ(positions.size(), 3U);
+    ASSERT_EQ(positions.size(), 4U);
     EXPECT_EQ(positions.front(), 0);
     EXPECT_LT(positions.at(0), positions.at(1));
     EXPECT_LT(positions.at(1), positions.at(2));
+    EXPECT_LT(positions.at(2), positions.at(3));
     // Nothing else.
-    EXPECT_EQ(shown.size(),
-              positions.at(2) +
-                  LicenseDialog::textHeading(Text::COMPONENT_DATABASE_LICENSE).size() + 1 +
-                  shownText(Text::COMPONENT_DATABASE_LICENSE).size());
+    EXPECT_EQ(shown.size(), positions.at(3) +
+                                LicenseDialog::textHeading(Text::DEJAVU_FONTS_LICENSE).size() + 1 +
+                                shownText(Text::DEJAVU_FONTS_LICENSE).size());
     // The files' first lines.
     EXPECT_TRUE(
         shownText(Text::NOTICE)
@@ -172,6 +173,8 @@ TEST_F(LicenseDialogTest, ShowsTheFilesQtRocketShipsVerbatimUnderTheirNames)
     EXPECT_TRUE(shownText(Text::COMPONENT_DATABASE_LICENSE)
                     .trimmed()
                     .startsWith(QStringLiteral("Apache License")));
+    EXPECT_TRUE(shownText(Text::DEJAVU_FONTS_LICENSE)
+                    .startsWith(QStringLiteral("Fonts are (c) Bitstream (see below).")));
 }
 
 TEST_F(LicenseDialogTest, NamesEachTextAsNoticeRefersToIt)
@@ -180,10 +183,14 @@ TEST_F(LicenseDialogTest, NamesEachTextAsNoticeRefersToIt)
     EXPECT_EQ(LicenseDialog::textHeading(Text::QTROCKET_LICENSE), QStringLiteral("LICENSE"));
     EXPECT_EQ(LicenseDialog::textHeading(Text::COMPONENT_DATABASE_LICENSE),
               QStringLiteral("data/components/database/LICENSE"));
+    EXPECT_EQ(LicenseDialog::textHeading(Text::DEJAVU_FONTS_LICENSE),
+              QStringLiteral("data/fonts/dejavu/LICENSE"));
     EXPECT_TRUE(
         LicenseTexts::text(Text::NOTICE).contains(QStringLiteral("See LICENSE for the full text")));
     EXPECT_TRUE(LicenseTexts::text(Text::NOTICE)
                     .contains(QStringLiteral("data/components/database/LICENSE")));
+    EXPECT_TRUE(LicenseTexts::text(Text::NOTICE)
+                    .contains(QStringLiteral("whose text is data/fonts/dejavu/LICENSE")));
 }
 
 TEST_F(LicenseDialogTest, TheTextsHaveNoLinksAndCanBeSelected)

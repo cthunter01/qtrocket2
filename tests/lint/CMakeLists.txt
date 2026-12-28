@@ -1,10 +1,11 @@
 # The lint tests (label lint): cmake -P scripts that check rules of the source tree the compiler cannot, with no build
 # but for the last.
 # lint.layers (cmake/CheckLayers.cmake): the include order of the core's subsystems and of the GUI's areas, the
-#     Qt-free core and binding/, rocketplot's headers only in plot/, the rules of gui/ (makeChild() as the only
-#     `new`, no Q_SLOTS, no <windows.h>, no .ui or .qrc file) and the OpenGL boundary (no system OpenGL header, no
-#     free OpenGL call or address of one, QOpenGLWidget, QOpenGLWindow, QOpenGLContext and QOffscreenSurface only in
-#     the area figure3d and the gl suites, whose suites are named with OpenGl).
+#     Qt-free core and binding/, rocketplot's headers only in plot/, Qt's PDF writer only in the area print, the rules
+#     of gui/ (makeChild() as the only `new`, no Q_SLOTS, no <windows.h>, no .ui or .qrc file) and the OpenGL
+#     boundary (no system OpenGL header, no free OpenGL call or address of one, QOpenGLWidget, QOpenGLWindow,
+#     QOpenGLContext and QOffscreenSurface only in the area figure3d and the gl suites, whose suites are named with
+#     OpenGl).
 # lint.no-qttest-macros (cmake/CheckNoQtTestMacros.cmake): none of QtTest's assertion macros in tests/gui.
 # lint.ctest-names (cmake/CheckCtestNames.cmake): every value-parameterised test of the core's test program has a
 #     ctest name of its own that stays from one build to the next: none named by the bytes of its parameter ("<N>-byte
@@ -154,6 +155,13 @@ lint_plant(clean-tree src/print/PrintableNoseCone.cpp
 lint_plant(clean-tree include/QtRocket/print/PrintItem.h "#include \"QtRocket/figure/FigurePath.h\"")
 lint_plant(clean-tree src/cli/Print.cpp "#include \"QtRocket/print/PrintItem.h\"")
 lint_plant(clean-tree gui/src/figure/RocketFigurePainter.cpp "#include \"QtRocket/print/PrintItem.h\"")
+# The GUI's area print (after figure, before configdialog), which alone writes PDFs, with figure/'s painter and the
+# core's print/, and an area after it that includes it.
+lint_plant(clean-tree gui/src/print/PdfDocument.cpp
+    "#include <QPdfWriter>\n#include \"QtRocket/gui/figure/RocketFigurePainter.h\"\n#include \"QtRocket/print/TemplatePrintPlan.h\"")
+lint_plant(clean-tree gui/include/QtRocket/gui/print/PdfDocument.h "#include <QPageSize>\n#include <QtGui/qpdfwriter.h>")
+lint_plant(clean-tree gui/src/dialogs/PrintProgressDialog.cpp
+    "#include \"QtRocket/gui/print/PdfDocument.h\"\n// QPdfWriter is a word here")
 lint_plant_test(clean-tree layers)
 lint_plant_test(clean-tree no-qttest-macros)
 
@@ -214,6 +222,13 @@ lint_plant_test(tree-before-figure3d layers "gui/src/tree/ComponentTreeView\\.cp
 lint_plant(figure3d-before-figure gui/include/QtRocket/gui/figure3d/View3D.h
     "#include <QWidget>\n#include \"QtRocket/gui/figure/RocketPanel.h\"")
 lint_plant_test(figure3d-before-figure layers "gui/include/QtRocket/gui/figure3d/View3D\\.h:2: figure3d includes figure")
+lint_plant(gui-figure-before-print gui/src/figure/RocketPanel.cpp
+    "#include <QWidget>\n#include \"QtRocket/gui/print/PdfDocument.h\"")
+lint_plant_test(gui-figure-before-print layers "gui/src/figure/RocketPanel\\.cpp:2: figure includes print")
+lint_plant(gui-print-before-dialogs gui/include/QtRocket/gui/print/PdfDocument.h
+    "#include \"QtRocket/gui/dialogs/ModalDialog.h\"")
+lint_plant_test(gui-print-before-dialogs layers
+    "gui/include/QtRocket/gui/print/PdfDocument\\.h:1: print includes dialogs")
 lint_plant(dialogs-before-flightconfig gui/src/dialogs/IgnitionSelectionDialog.cpp
     "#include \"QtRocket/gui/flightconfig/FlightConfigurationPanel.h\"")
 lint_plant_test(dialogs-before-flightconfig layers
@@ -252,6 +267,16 @@ lint_plant_test(rocketplot-in-core-plot layers
 lint_plant(quoted-rocketplot gui/src/plot/ThrustCurvePlot.cpp "#include \"rocketplot/PlotWidget.h\"")
 lint_plant_test(quoted-rocketplot layers
     "gui/src/plot/ThrustCurvePlot\\.cpp:1: \"rocketplot/PlotWidget\\.h\": a quoted include is")
+# A PDF is written only by the area print: the writer's header in another area, by each of its names.
+lint_plant(pdf-writer-outside-print gui/src/main/Export.cpp "#include <QWidget>\n#include <QPdfWriter>")
+lint_plant_test(pdf-writer-outside-print layers
+    "gui/src/main/Export\\.cpp:2: <QPdfWriter>: a PDF is written only by the area print \\(print/PdfDocument\\)")
+lint_plant(pdf-writer-by-its-module gui/include/QtRocket/gui/figure/FigureExport.h "#include <QtGui/QPdfWriter>")
+lint_plant_test(pdf-writer-by-its-module layers
+    "gui/include/QtRocket/gui/figure/FigureExport\\.h:1: <QtGui/QPdfWriter>: a PDF is written only by the area print")
+lint_plant(pdf-writer-header-in-the-application gui/main.cpp "#include <qpdfwriter.h>")
+lint_plant_test(pdf-writer-header-in-the-application layers
+    "gui/main\\.cpp:1: <qpdfwriter\\.h>: a PDF is written only by the area print")
 lint_plant(new-outside-make-child gui/src/widgets/Panel.cpp "#include <QLabel>\n\nauto* label = new QLabel(this)")
 lint_plant_test(new-outside-make-child layers "gui/src/widgets/Panel\\.cpp:3: `new`")
 lint_plant(slots gui/include/QtRocket/gui/widgets/Panel.h "class Panel\npublic Q_SLOTS:")

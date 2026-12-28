@@ -37,9 +37,11 @@ class StyledLabel;
 /// verbatim, untranslated, each under its file's name as NOTICE refers to it (textHeading()), in
 /// kShownTexts' order: NOTICE (QtRocket's copyright and licence grant, OpenRocket's copyright, the
 /// third-party libraries, icons and data with their notices and licences), LICENSE (the GNU
-/// General Public License version 3) and data/components/database/LICENSE (the Apache License 2.0
-/// of the bundled component database). The text can be selected and copied, by the mouse and the
-/// keys.
+/// General Public License version 3), data/components/database/LICENSE (the Apache License 2.0
+/// of the bundled component database) and data/fonts/dejavu/LICENSE (the DejaVu fonts' licence:
+/// the program contains the two fonts of the printed pages, print/PdfFonts, and their licence
+/// wants its notice in every copy of them). The text can be selected and copied, by the mouse and
+/// the keys.
 ///
 /// Deviations from OpenRocket (the user's decision U-M5-7):
 /// - Java's dialog states its licences in its own words (OpenRocket's GPL grant with its project
@@ -47,8 +49,9 @@ class StyledLabel;
 ///   LWJGL, lwjgl3-awt) and links to the licence texts ("here", copies inside its jar that it opens
 ///   in a browser). QtRocket shows its own files instead, the licence texts themselves inside the
 ///   dialog; no link opens a browser (the addresses in the texts are text). Of the last four it
-///   uses only the DejaVu font (data/fonts/dejavu/, DejaVu Serif), which NOTICE credits with the
-///   place of its licence text.
+///   uses only the DejaVu fonts (data/fonts/dejavu/: DejaVu Serif, OpenRocket's, for the printed
+///   reports, and DejaVu Sans for the printed templates and charts), whose licence text is the
+///   last one shown.
 /// - The texts' area is at least 700 x 250 pixels (Java's preferred size, which the user could
 ///   shrink by making the dialog smaller).
 class LicenseDialog final : public QDialog
@@ -71,6 +74,7 @@ public:
         LicenseTexts::Text::NOTICE,
         LicenseTexts::Text::QTROCKET_LICENSE,
         LicenseTexts::Text::COMPONENT_DATABASE_LICENSE,
+        LicenseTexts::Text::DEJAVU_FONTS_LICENSE,
     };
 
     /// The dialog, not shown yet.
@@ -83,7 +87,7 @@ public:
     static void showDialog(QWidget* parent);
 
     /// The heading of @p text: the name NOTICE gives its file ("NOTICE", "LICENSE",
-    /// "data/components/database/LICENSE"). Not translated.
+    /// "data/components/database/LICENSE", "data/fonts/dejavu/LICENSE"). Not translated.
     [[nodiscard]] static QString textHeading(LicenseTexts::Text text);
 
     /// The texts of kShownTexts as HTML: each heading in bold, then the text (LicenseTexts::text())

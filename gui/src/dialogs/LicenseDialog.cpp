@@ -103,6 +103,8 @@ QString LicenseDialog::textHeading(LicenseTexts::Text text)
             return QStringLiteral("NOTICE");
         case LicenseTexts::Text::COMPONENT_DATABASE_LICENSE:
             return QStringLiteral("data/components/database/LICENSE");
+        case LicenseTexts::Text::DEJAVU_FONTS_LICENSE:
+            return QStringLiteral("data/fonts/dejavu/LICENSE");
     }
     QTROCKET_UNREACHABLE();
 }

@@ -28,9 +28,10 @@ tests/data/cli/crlf-lines.txt -text
 # tests/data/goldens/manifest.json), so git must never convert their line ends.
 data/components/** -text
 
-# The font of the printed reports with its LICENSE and README, shipped byte for byte as OpenRocket ships
-# them (swing/src/main/resources/dejavu-font/): the font's size and SHA-256 are pinned
-# (tests/core/print/ReportFontMetricsTests.cpp), so git must never convert a line end.
+# The fonts of the printed pages, each byte for byte: DejaVuSerif.ttf with the LICENSE and the README as
+# OpenRocket ships them (swing/src/main/resources/dejavu-font/), DejaVuSans.ttf as the DejaVu fonts' own
+# release 2.33 has it. Their sizes and SHA-256 are pinned (tests/core/print/ReportFontMetricsTests.cpp,
+# tests/gui/print/PdfFontsTests.cpp), so git must never convert a line end.
 data/fonts/** -text
 
 # The .orc fixtures of the component preset loader's tests (tests/data/presets/README.md): the probe

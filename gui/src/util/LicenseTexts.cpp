@@ -21,6 +21,8 @@ QString LicenseTexts::resourcePath(Text text)
             return QStringLiteral(":/licenses/notice.txt");
         case Text::COMPONENT_DATABASE_LICENSE:
             return QStringLiteral(":/licenses/openrocket-database-license.txt");
+        case Text::DEJAVU_FONTS_LICENSE:
+            return QStringLiteral(":/licenses/dejavu-fonts-license.txt");
     }
     QTROCKET_UNREACHABLE();
 }

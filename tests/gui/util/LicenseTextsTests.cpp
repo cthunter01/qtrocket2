@@ -42,6 +42,8 @@ using Text             = LicenseTexts::Text;
             return "NOTICE";
         case Text::COMPONENT_DATABASE_LICENSE:
             return "data/components/database/LICENSE";
+        case Text::DEJAVU_FONTS_LICENSE:
+            return "data/fonts/dejavu/LICENSE";
     }
     return {};
 }
@@ -114,16 +116,19 @@ TEST_F(LicenseTextsTest, EachEmbeddedTextIsItsFileByteForByte)
     expectEmbeddedAsInTheRepository(Text::QTROCKET_LICENSE);
     expectEmbeddedAsInTheRepository(Text::NOTICE);
     expectEmbeddedAsInTheRepository(Text::COMPONENT_DATABASE_LICENSE);
-    EXPECT_EQ(LicenseTexts::kAllTexts.size(), 3U);
+    expectEmbeddedAsInTheRepository(Text::DEJAVU_FONTS_LICENSE);
+    EXPECT_EQ(LicenseTexts::kAllTexts.size(), 4U);
 }
 
-TEST_F(LicenseTextsTest, TheResourcesAreTheThreeTextsInLowerCase)
+TEST_F(LicenseTextsTest, TheResourcesAreTheFourTextsInLowerCase)
 {
     EXPECT_EQ(LicenseTexts::resourcePath(Text::QTROCKET_LICENSE),
               QStringLiteral(":/licenses/license.txt"));
     EXPECT_EQ(LicenseTexts::resourcePath(Text::NOTICE), QStringLiteral(":/licenses/notice.txt"));
     EXPECT_EQ(LicenseTexts::resourcePath(Text::COMPONENT_DATABASE_LICENSE),
               QStringLiteral(":/licenses/openrocket-database-license.txt"));
+    EXPECT_EQ(LicenseTexts::resourcePath(Text::DEJAVU_FONTS_LICENSE),
+              QStringLiteral(":/licenses/dejavu-fonts-license.txt"));
     EXPECT_EQ(licenseResources(), namedLicenseResources());
 }
 
@@ -141,6 +146,8 @@ TEST_F(LicenseTextsTest, TheTextsAreTheLicencesTheyName)
     EXPECT_TRUE(LicenseTexts::text(Text::COMPONENT_DATABASE_LICENSE)
                     .simplified()
                     .startsWith(QStringLiteral("Apache License Version 2.0, January 2004 ")));
+    EXPECT_TRUE(LicenseTexts::text(Text::DEJAVU_FONTS_LICENSE)
+                    .startsWith(QStringLiteral("Fonts are (c) Bitstream (see below).")));
 }
 
 TEST_F(LicenseTextsTest, NoticeGivesTheCopyrightsOfTheAboutDialog)
