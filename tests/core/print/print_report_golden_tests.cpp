@@ -6,6 +6,7 @@
 #include <format>
 #include <numbers>
 #include <optional>
+#include <ranges>
 #include <set>
 #include <string>
 #include <string_view>
@@ -561,9 +562,8 @@ constexpr std::string_view kLandscape = "-landscape";
 /// True when @p stages are the numbers from 0 up, at least one.
 [[nodiscard]] bool isEveryStage(const std::vector<int>& stages)
 {
-    int next = 0;
     return !stages.empty() &&
-           std::ranges::all_of(stages, [&next](int stage) { return stage == next++; });
+           std::ranges::equal(stages, std::views::iota(0, static_cast<int>(stages.size())));
 }
 
 /// What is wrong with the stages the parts details print: every stage of the design, the numbers

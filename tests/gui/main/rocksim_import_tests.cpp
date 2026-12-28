@@ -644,7 +644,7 @@ TEST_F(RockSimImport, ARockSimDesignAlreadyOpenActivatesItsWindow)
     // goes to the top of the recent files.
     ImportWindows               windows;
     const std::filesystem::path rkt   = windows.copyRockSimDesign("TubeFins1.rkt");
-    MainWindow* const           first = windows.open(rkt);
+    const MainWindow* const     first = windows.open(rkt);
     ASSERT_NE(first, nullptr);
     const MainWindow& other = windows.manager().newDesign();
 
@@ -673,7 +673,7 @@ TEST_F(RockSimImport, SaveOfAnImportIsSaveAsAndMakesItAnOpenRocketDesign)
     // file goes to the top of the recent files (2179-2180).
     ImportWindows               windows;
     const std::filesystem::path rkt    = windows.copyRockSimDesign("TubeFins1.rkt");
-    MainWindow* const           window = windows.open(rkt);
+    const MainWindow* const     window = windows.open(rkt);
     ASSERT_NE(window, nullptr);
     const OpenRocketDocument& document = window->document();
     ASSERT_TRUE(window->menus().saveAction()->isEnabled());

@@ -606,8 +606,8 @@ TEST_F(ConfigDialogRequestsTest, TheDialogsHeaderMenuHoldsTheWindowsScaleAndExpo
     ASSERT_NE(dialog, nullptr);
     const KebabMenu* const menu = dialog->configurator().headerMenu();
     ASSERT_NE(menu, nullptr);
-    QAction* const        scale     = window.menus().scaleAction();
-    QAction* const        exportSvg = panelOf(window).rocketActions().exportSvgAction();
+    const QAction* const  scale     = window.menus().scaleAction();
+    const QAction* const  exportSvg = panelOf(window).rocketActions().exportSvgAction();
     const QList<QAction*> shown     = menu->popupMenu().actions();
     ASSERT_EQ(shown.size(), 3);
     EXPECT_EQ(shown.at(0), scale);
@@ -650,8 +650,8 @@ TEST_F(ConfigDialogRequestsTest, TheHeaderMenusExportAsSvgFollowsTheWindowsSelec
     // The action is the window's, enabled by RocketActions' rule for the selection (OpenRocket
     // bug 191's): the dialog's own component after a double-click. A parachute draws no part:
     // its dialog shows the item disabled; a body tube's, and an engine block's (bug 191), enabled.
-    const MainWindow& window    = open();
-    QAction* const    exportSvg = panelOf(window).rocketActions().exportSvgAction();
+    const MainWindow&    window    = open();
+    const QAction* const exportSvg = panelOf(window).rocketActions().exportSvgAction();
     doubleClickRow(window, "Chute");
     QCoreApplication::processEvents();
     EXPECT_EQ(openDialog(), "Parachute configuration: Chute [] General");
