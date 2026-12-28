@@ -111,6 +111,10 @@
 #                      export goldens stored, and with numbers stored outside their fields' bounds: its options' rows, tab,
 #                      tree and buttons, the options it answers, and the rows selected after Select All and Select None;
 #                      the probe runs under xvfb-run)
+#   print-dialog       tests/data/goldens/gui/print-dialog/print-dialog.json (OpenRocket's Print or export dialog and its
+#                      Print settings dialog: the tree of what can be printed, unstaged and staged, for each example
+#                      design, the ticks after some clicks, the two dialogs' walks and states, as OpenRocket has them and
+#                      with QtRocket's fixes of OpenRocket's bugs 246 to 249 and 251; the probe runs under xvfb-run)
 #
 # Every table is written into the work directory first (a spliced test file into a copy of the committed
 # one) and compared with the committed file byte for byte: an equal table leaves the committed file as it
@@ -146,8 +150,8 @@
 # preferences), python3, clang-format (the generators format what they write with the repository's
 # .clang-format) and, for rocket-panel, thrust-curves, flight-config, preset-chooser, open-designs,
 # simulation-table, simulation-dialog, plot-dialog, scale-dialog, design-tab, appearance-panel, materials,
-# optimizer, landing-dispersion, component-analysis, custom-expressions, simulation-extensions and
-# svg-options-dialog, xvfb-run.
+# optimizer, landing-dispersion, component-analysis, custom-expressions, simulation-extensions,
+# svg-options-dialog and print-dialog, xvfb-run.
 set -euo pipefail
 
 all_families=(figure-paint rocket-info ribbon rocket-panel preferences scale-figure material-binding
@@ -158,7 +162,8 @@ all_families=(figure-paint rocket-info ribbon rocket-panel preferences scale-fig
     component-analysis
     custom-expressions
     simulation-extensions
-    svg-options-dialog)
+    svg-options-dialog
+    print-dialog)
 
 check=false
 families=()
@@ -225,7 +230,7 @@ for family in rocket-panel thrust-curves flight-config preset-chooser open-desig
 done
 # The families of Milestone 5, run 1, group N, of Milestone 7 and of Milestone 8 that need a display.
 for family in design-tab appearance-panel materials optimizer landing-dispersion component-analysis \
-    custom-expressions simulation-extensions svg-options-dialog; do
+    custom-expressions simulation-extensions svg-options-dialog print-dialog; do
     if [[ " ${families[*]} " == *" ${family} "* ]] && ! command -v xvfb-run > /dev/null; then
         echo "error: xvfb-run is not on PATH (${family}'s probe needs a display)" >&2
         exit 1
@@ -870,6 +875,21 @@ for family in "${families[@]}"; do
         file=tests/data/goldens/gui/svg-options-dialog/svg-options-dialog.json
         python3 -I "${here}/${family}/gen_svg_options_dialog_pins.py" "${work}/SvgOptionsDialogProbe.txt" \
             "${repo}/tests/data/goldens/interchange/svg-export" "${out}/$(basename "${file}")" "${commit}"
+        ;;
+    print-dialog)
+        # OpenRocket's Print or export dialog (PrintDialog, whose tree RocketPrintTree and CheckTreeManager make) over the
+        # example designs, and its Print settings dialog (PrintSettingsDialog): JDialogs, which a headless AWT refuses to
+        # make (they are never shown). The probe loads the designs in the family optimizer's environment (its
+        # OptimizerEnvironment) and prints each tree, state and walk as OpenRocket has it and with QtRocket's fixes of
+        # OpenRocket's bugs 246 to 249 and 251; the generator refuses a table whose two forms differ in anything else.
+        # PAPERSIZE: PaperSize.getDefault() would else read this machine's PAPERSIZE, PAPERCONF or /etc/papersize (the
+        # paper size after the settings dialog's Reset). A JSON document, written whole (nothing to copy first).
+        probe_sources=("${here}/optimizer/probe/OptimizerEnvironment.java")
+        PAPERSIZE=A4 run_probe "${family}" PrintDialogProbe xvfb "${repo}" "${repo}/data/components"
+        probe_sources=()
+        file=tests/data/goldens/gui/print-dialog/print-dialog.json
+        python3 -I "${here}/${family}/gen_print_dialog_pins.py" "${work}/PrintDialogProbe.txt" "${examples}" \
+            "${out}/$(basename "${file}")" "${commit}"
         ;;
     esac
     finish "${file}"

@@ -81,3 +81,6 @@ add_subdirectory(extension)
 
 # The rocket optimizer's dialogs (dialogs/optimization/).
 add_subdirectory(optimization)
+
+# The dialogs of Print design info (dialogs/print/).
+add_subdirectory(print)

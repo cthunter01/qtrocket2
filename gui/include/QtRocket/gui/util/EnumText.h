@@ -6,6 +6,8 @@
 
 #include <QString>
 
+#include "QtRocket/print/PrintableKind.h"
+
 namespace QtRocket
 {
 class CADataType;
@@ -58,5 +60,10 @@ template <DisplayedEnum Enum>
 /// which has no key (Java's literal), as it is. Where Java removes the HTML (the plot's combo
 /// boxes, labels and legends, the CSV), the caller removes it (Strings::removeHtmlTags()).
 [[nodiscard]] QString caDataTypeText(const CADataType& type);
+
+/// The description of @p kind that the print dialog's tree shows (OpenRocketPrintable.
+/// getDescription()): its English text (englishDescription()) through the application's
+/// translators with its key (descriptionKey()) as an enum's text is translated.
+[[nodiscard]] QString printableKindText(PrintableKind kind);
 
 }  // namespace QtRocket::Gui

@@ -1,5 +1,7 @@
 #include "QtRocket/gui/util/EnumText.h"
 
+#include <vector>
+
 #include <QChar>
 #include <QString>
 
@@ -7,6 +9,7 @@
 
 #include "GuiTestSupport.h"
 #include "KeyTranslator.h"
+#include "QtRocket/print/PrintableKind.h"
 #include "QtRocket/rocket/ComponentKind.h"
 #include "QtRocket/rocket/MassComponent.h"
 #include "QtRocket/rocket/TransitionShape.h"
@@ -48,6 +51,42 @@ TEST_F(EnumTextTest, AFlightDataTypesNameIsTranslatedWithItsKey)
     const InstalledTranslator translator;
     EXPECT_EQ(flightDataTypeText(altitude),
               QStringLiteral("FlightDataType.TYPE_ALTITUDE|Altitude"));
+}
+
+/// printableKindText() of every kind, in declaration order.
+std::vector<QString> printableKindTexts()
+{
+    std::vector<QString> texts;
+    texts.reserve(kAllPrintableKinds.size());
+    for (const PrintableKind kind : kAllPrintableKinds)
+    {
+        texts.push_back(printableKindText(kind));
+    }
+    return texts;
+}
+
+TEST_F(EnumTextTest, APrintableKindsTextIsItsDescriptionTranslatedWithItsKey)
+{
+    // Java: OpenRocketPrintable.getDescription(), trans.get() of the kind's key.
+    EXPECT_EQ(
+        printableKindTexts(),
+        (std::vector<QString>{
+            QStringLiteral("Design Report"), QStringLiteral("Monte Carlo analysis report"),
+            QStringLiteral("Parts detail"), QStringLiteral("Nose Cone templates"),
+            QStringLiteral("Transition templates"), QStringLiteral("Centering Ring templates"),
+            QStringLiteral("Fin templates"), QStringLiteral("Fin marking guide")}));
+    const InstalledTranslator translator;
+    EXPECT_EQ(
+        printableKindTexts(),
+        (std::vector<QString>{
+            QStringLiteral("OpenRocketPrintable.DesignReport|Design Report"),
+            QStringLiteral("OpenRocketPrintable.MonteCarloReport|Monte Carlo analysis report"),
+            QStringLiteral("OpenRocketPrintable.Partsdetail|Parts detail"),
+            QStringLiteral("OpenRocketPrintable.Noseconetemplates|Nose Cone templates"),
+            QStringLiteral("OpenRocketPrintable.Transitiontemplates|Transition templates"),
+            QStringLiteral("OpenRocketPrintable.Centeringringtemplates|Centering Ring templates"),
+            QStringLiteral("OpenRocketPrintable.Fintemplates|Fin templates"),
+            QStringLiteral("OpenRocketPrintable.Finmarkingguide|Fin marking guide")}));
 }
 
 TEST_F(EnumTextTest, ReadsTheTextsAsUtf8)

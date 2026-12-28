@@ -1,0 +1,1562 @@
+{
+ "designs": [
+  {
+   "file": "3D printable nose cone and fins.ork",
+   "rocket": "3D printable nose cone and fins",
+   "stageCount": 1,
+   "stages": [
+    {"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Sustainer","number":0}
+   ],
+   "trees": {
+    "staged": null,
+    "unstaged": {
+     "fixed": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"3D printable nose cone and fins","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     },
+     "openrocket": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"3D printable nose cone and fins","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     }
+    }
+   }
+  },
+  {
+   "file": "A simple model rocket.ork",
+   "rocket": "A simple model rocket",
+   "stageCount": 1,
+   "stages": [
+    {"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Sustainer","number":0}
+   ],
+   "trees": {
+    "staged": null,
+    "unstaged": {
+     "fixed": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"A simple model rocket","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     },
+     "openrocket": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"A simple model rocket","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     }
+    }
+   }
+  },
+  {
+   "file": "ARC payload rocket.ork",
+   "rocket": "ARC payload rocket",
+   "stageCount": 2,
+   "stages": [
+    {"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Payload","number":0},
+    {"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Booster stage","number":1}
+   ],
+   "trees": {
+    "staged": {
+     "fixed": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"ARC payload rocket","ticked":false},
+       {"depth":1,"kind":null,"stage":0,"text":"Payload","ticked":true},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":0,"text":"Parts detail","ticked":true},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":0,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":null,"stage":1,"text":"Booster stage","ticked":true},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":1,"text":"Parts detail","ticked":true},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":1,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0,1]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0,1]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     },
+     "openrocket": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"ARC payload rocket","ticked":false},
+       {"depth":1,"kind":null,"stage":0,"text":"Payload","ticked":true},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":0,"text":"Parts detail","ticked":true},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":0,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":null,"stage":1,"text":"Booster stage","ticked":true},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":1,"text":"Parts detail","ticked":true},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":1,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0,1]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0,1]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     }
+    },
+    "unstaged": {
+     "fixed": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"ARC payload rocket","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0,1]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0,1]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     },
+     "openrocket": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"ARC payload rocket","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     }
+    }
+   }
+  },
+  {
+   "file": "Airstart timing.ork",
+   "rocket": "Airstart timing",
+   "stageCount": 1,
+   "stages": [
+    {"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Sustainer","number":0}
+   ],
+   "trees": {
+    "staged": null,
+    "unstaged": {
+     "fixed": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Airstart timing","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     },
+     "openrocket": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Airstart timing","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     }
+    }
+   }
+  },
+  {
+   "file": "Chute release.ork",
+   "rocket": "Chute release",
+   "stageCount": 1,
+   "stages": [
+    {"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Sustainer","number":0}
+   ],
+   "trees": {
+    "staged": null,
+    "unstaged": {
+     "fixed": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Chute release","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     },
+     "openrocket": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Chute release","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     }
+    }
+   }
+  },
+  {
+   "file": "Clustered motors.ork",
+   "rocket": "Clustered motors",
+   "stageCount": 1,
+   "stages": [
+    {"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Sustainer","number":0}
+   ],
+   "trees": {
+    "staged": null,
+    "unstaged": {
+     "fixed": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Clustered motors","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     },
+     "openrocket": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Clustered motors","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     }
+    }
+   }
+  },
+  {
+   "file": "Deployable payload.ork",
+   "rocket": "Deployable Payload Example",
+   "stageCount": 2,
+   "stages": [
+    {"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Deployable Payload","number":0},
+    {"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Booster","number":1}
+   ],
+   "trees": {
+    "staged": {
+     "fixed": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Deployable Payload Example","ticked":false},
+       {"depth":1,"kind":null,"stage":0,"text":"Deployable Payload","ticked":true},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":0,"text":"Parts detail","ticked":true},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":0,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":null,"stage":1,"text":"Booster","ticked":true},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":1,"text":"Parts detail","ticked":true},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":1,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0,1]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0,1]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     },
+     "openrocket": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Deployable Payload Example","ticked":false},
+       {"depth":1,"kind":null,"stage":0,"text":"Deployable Payload","ticked":true},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":0,"text":"Parts detail","ticked":true},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":0,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":null,"stage":1,"text":"Booster","ticked":true},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":1,"text":"Parts detail","ticked":true},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":1,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0,1]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0,1]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     }
+    },
+    "unstaged": {
+     "fixed": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Deployable Payload Example","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0,1]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0,1]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     },
+     "openrocket": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Deployable Payload Example","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     }
+    }
+   }
+  },
+  {
+   "file": "Dual parachute deployment.ork",
+   "rocket": "Dual parachute deployment",
+   "stageCount": 1,
+   "stages": [
+    {"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Sustainer","number":0}
+   ],
+   "trees": {
+    "staged": null,
+    "unstaged": {
+     "fixed": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Dual parachute deployment","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     },
+     "openrocket": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Dual parachute deployment","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     }
+    }
+   }
+  },
+  {
+   "file": "Parallel booster staging.ork",
+   "rocket": "Parallel booster staging",
+   "stageCount": 2,
+   "stages": [
+    {"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Sustainer","number":0},
+    {"class":"info.openrocket.core.rocketcomponent.ParallelStage","name":"Booster Set","number":1}
+   ],
+   "trees": {
+    "staged": {
+     "fixed": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Parallel booster staging","ticked":false},
+       {"depth":1,"kind":null,"stage":0,"text":"Sustainer","ticked":true},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":0,"text":"Parts detail","ticked":true},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":0,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":null,"stage":1,"text":"Booster Set","ticked":true},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":1,"text":"Parts detail","ticked":true},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":1,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0,1]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0,1]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     },
+     "openrocket": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":0,"text":"Sustainer","ticked":true},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":0,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":0,"text":"Fin templates","ticked":true},
+       {"depth":0,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":false},
+       {"depth":0,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":0,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":false},
+       {"depth":0,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":false},
+       {"depth":0,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":false},
+       {"depth":0,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":false}
+      ],
+      "selection": [{"kind":"PARTS_DETAIL","stages":[0]},{"kind":"FIN_TEMPLATE","stages":[0]}]
+     }
+    },
+    "unstaged": {
+     "fixed": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Parallel booster staging","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0,1]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0,1]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     },
+     "openrocket": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Parallel booster staging","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     }
+    }
+   }
+  },
+  {
+   "file": "Pods--airframes and winglets.ork",
+   "rocket": "Pods--airframes and winglets",
+   "stageCount": 1,
+   "stages": [
+    {"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Sustainer","number":0}
+   ],
+   "trees": {
+    "staged": null,
+    "unstaged": {
+     "fixed": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Pods--airframes and winglets","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     },
+     "openrocket": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Pods--airframes and winglets","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     }
+    }
+   }
+  },
+  {
+   "file": "Pods--powered with recovery deployment.ork",
+   "rocket": "Pods With Recovery",
+   "stageCount": 1,
+   "stages": [
+    {"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Sustainer","number":0}
+   ],
+   "trees": {
+    "staged": null,
+    "unstaged": {
+     "fixed": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Pods With Recovery","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     },
+     "openrocket": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Pods With Recovery","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     }
+    }
+   }
+  },
+  {
+   "file": "Simulation extensions.ork",
+   "rocket": "Simulation extensions",
+   "stageCount": 1,
+   "stages": [
+    {"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Primary stage","number":0}
+   ],
+   "trees": {
+    "staged": null,
+    "unstaged": {
+     "fixed": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Simulation extensions","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     },
+     "openrocket": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Simulation extensions","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     }
+    }
+   }
+  },
+  {
+   "file": "Simulation scripting.ork",
+   "rocket": "Simulation scripting",
+   "stageCount": 1,
+   "stages": [
+    {"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Primary stage","number":0}
+   ],
+   "trees": {
+    "staged": null,
+    "unstaged": {
+     "fixed": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Simulation scripting","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     },
+     "openrocket": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Simulation scripting","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     }
+    }
+   }
+  },
+  {
+   "file": "Three stage low power rocket.ork",
+   "rocket": "Three stage low power rocket",
+   "stageCount": 3,
+   "stages": [
+    {"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Sustainer","number":0},
+    {"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Booster stage","number":1},
+    {"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Booster stage","number":2}
+   ],
+   "trees": {
+    "staged": {
+     "fixed": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Three stage low power rocket","ticked":false},
+       {"depth":1,"kind":null,"stage":0,"text":"Sustainer","ticked":true},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":0,"text":"Parts detail","ticked":true},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":0,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":null,"stage":1,"text":"Booster stage","ticked":true},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":1,"text":"Parts detail","ticked":true},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":1,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":null,"stage":2,"text":"Booster stage","ticked":true},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":2,"text":"Parts detail","ticked":true},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":2,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0,1,2]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0,1,2]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     },
+     "openrocket": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Three stage low power rocket","ticked":false},
+       {"depth":1,"kind":null,"stage":0,"text":"Sustainer","ticked":true},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":0,"text":"Parts detail","ticked":true},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":0,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":null,"stage":1,"text":"Booster stage","ticked":true},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":1,"text":"Parts detail","ticked":true},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":1,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":null,"stage":2,"text":"Booster stage","ticked":true},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":2,"text":"Parts detail","ticked":true},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":2,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0,1,2]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0,1,2]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     }
+    },
+    "unstaged": {
+     "fixed": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Three stage low power rocket","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0,1,2]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0,1,2]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     },
+     "openrocket": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Three stage low power rocket","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     }
+    }
+   }
+  },
+  {
+   "file": "Tube fin rocket.ork",
+   "rocket": "Tube fin rocket",
+   "stageCount": 1,
+   "stages": [
+    {"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Sustainer","number":0}
+   ],
+   "trees": {
+    "staged": null,
+    "unstaged": {
+     "fixed": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Tube fin rocket","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     },
+     "openrocket": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Tube fin rocket","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     }
+    }
+   }
+  },
+  {
+   "file": "Two stage high power rocket.ork",
+   "rocket": "Rocket",
+   "stageCount": 2,
+   "stages": [
+    {"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Sustainer","number":0},
+    {"class":"info.openrocket.core.rocketcomponent.AxialStage","name":"Booster","number":1}
+   ],
+   "trees": {
+    "staged": {
+     "fixed": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Rocket","ticked":false},
+       {"depth":1,"kind":null,"stage":0,"text":"Sustainer","ticked":true},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":0,"text":"Parts detail","ticked":true},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":0,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":null,"stage":1,"text":"Booster","ticked":true},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":1,"text":"Parts detail","ticked":true},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":1,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0,1]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0,1]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     },
+     "openrocket": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Rocket","ticked":false},
+       {"depth":1,"kind":null,"stage":0,"text":"Sustainer","ticked":true},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":0,"text":"Parts detail","ticked":true},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":0,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":null,"stage":1,"text":"Booster","ticked":true},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":1,"text":"Parts detail","ticked":true},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":1,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0,1]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0,1]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     }
+    },
+    "unstaged": {
+     "fixed": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Rocket","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0,1]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0,1]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     },
+     "openrocket": {
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Rocket","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ],
+      "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+     }
+    }
+   }
+  }
+ ],
+ "dialogs": [
+  {
+   "dialog": {"defaultButton":"Preview & Print","escape":true,"modality":"APPLICATION_MODAL","resizable":true,"title":"Print or export"},
+   "file": "A simple model rocket.ork",
+   "states": [
+    {
+     "fixed": {
+      "highlighted": [0],
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"A simple model rocket","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ]
+     },
+     "openrocket": {
+      "highlighted": [0],
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"A simple model rocket","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ]
+     },
+     "preview": {"fixed":true,"openrocket":true},
+     "save": {"fixed":true,"openrocket":true},
+     "settings": {"enabled":true},
+     "showByStage": {"enabled":false,"selected":false},
+     "shown": "unstaged",
+     "updateSimulations": {"enabled":true,"selected":true},
+     "when": "opened"
+    },
+    {
+     "fixed": {
+      "highlighted": [0],
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"A simple model rocket","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":false},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":false},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":false},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":false},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":false},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":false},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":false}
+      ]
+     },
+     "openrocket": {
+      "highlighted": [0],
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"A simple model rocket","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":false},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":false},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":false},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":false},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":false},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":false},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":false}
+      ]
+     },
+     "preview": {"fixed":false,"openrocket":false},
+     "save": {"fixed":false,"openrocket":false},
+     "settings": {"enabled":true},
+     "showByStage": {"enabled":false,"selected":false},
+     "shown": "unstaged",
+     "updateSimulations": {"enabled":true,"selected":true},
+     "when": "nothingTicked"
+    },
+    {
+     "fixed": {
+      "highlighted": [0],
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"A simple model rocket","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":false},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":false},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":false},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":false},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":false},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":false},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":false}
+      ]
+     },
+     "openrocket": {
+      "highlighted": [0],
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"A simple model rocket","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":false},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":false},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":false},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":false},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":false},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":false},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":false}
+      ]
+     },
+     "preview": {"fixed":false,"openrocket":false},
+     "save": {"fixed":false,"openrocket":false},
+     "settings": {"enabled":true},
+     "showByStage": {"enabled":false,"selected":false},
+     "shown": "unstaged",
+     "updateSimulations": {"enabled":true,"selected":true},
+     "when": "byStageClicked"
+    },
+    {
+     "fixed": {
+      "highlighted": [0],
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"A simple model rocket","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":false},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":false},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":false},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":false},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":false},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":false},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":false}
+      ]
+     },
+     "openrocket": {
+      "highlighted": [0],
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"A simple model rocket","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":false},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":false},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":false},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":false},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":false},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":false},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":false}
+      ]
+     },
+     "preview": {"fixed":false,"openrocket":false},
+     "save": {"fixed":false,"openrocket":false},
+     "settings": {"enabled":true},
+     "showByStage": {"enabled":false,"selected":false},
+     "shown": "unstaged",
+     "updateSimulations": {"enabled":true,"selected":true},
+     "when": "byStageClickedAgain"
+    }
+   ],
+   "walk": [
+    {"cell":"wrap unrel","keys":["PrintDialog.lbl.selectElements"],"kind":"LABEL","text":"Select elements to include:"},
+    {"kind":"TREE"},
+    {"cell":"pad 0, grow, wrap","keys":["PrintDialog.checkbox.updateSimulations"],"kind":"CHECK","selected":true,"text":"Update simulation data"},
+    {"enabled":false,"keys":["PrintDialog.checkbox.showByStage"],"kind":"CHECK","text":"Show by stage"},
+    {"cell":"aligny top, wrap para","keys":["printdlg.but.settings"],"kind":"BUTTON","text":"Settings"},
+    {"cell":"split, right, gap para","keys":["PrintDialog.but.previewAndPrint"],"kind":"BUTTON","text":"Preview & Print"},
+    {"cell":"right, gap para","keys":["printdlg.but.saveaspdf"],"kind":"BUTTON","text":"Save as PDF"},
+    {"cell":"right, gap para","keys":["button.cancel"],"kind":"BUTTON","text":"Cancel"}
+   ]
+  },
+  {
+   "dialog": {"defaultButton":"Preview & Print","escape":true,"modality":"APPLICATION_MODAL","resizable":true,"title":"Print or export"},
+   "file": "Three stage low power rocket.ork",
+   "states": [
+    {
+     "fixed": {
+      "highlighted": [0],
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Three stage low power rocket","ticked":false},
+       {"depth":1,"kind":null,"stage":0,"text":"Sustainer","ticked":true},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":0,"text":"Parts detail","ticked":true},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":0,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":null,"stage":1,"text":"Booster stage","ticked":true},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":1,"text":"Parts detail","ticked":true},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":1,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":null,"stage":2,"text":"Booster stage","ticked":true},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":2,"text":"Parts detail","ticked":true},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":2,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ]
+     },
+     "openrocket": {
+      "highlighted": [0],
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Three stage low power rocket","ticked":false},
+       {"depth":1,"kind":null,"stage":0,"text":"Sustainer","ticked":true},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":0,"text":"Parts detail","ticked":true},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":0,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":null,"stage":1,"text":"Booster stage","ticked":true},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":1,"text":"Parts detail","ticked":true},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":1,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":null,"stage":2,"text":"Booster stage","ticked":true},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":2,"text":"Parts detail","ticked":true},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":2,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ]
+     },
+     "preview": {"fixed":true,"openrocket":true},
+     "save": {"fixed":true,"openrocket":true},
+     "settings": {"enabled":true},
+     "showByStage": {"enabled":true,"selected":true},
+     "shown": "staged",
+     "updateSimulations": {"enabled":true,"selected":true},
+     "when": "opened"
+    },
+    {
+     "fixed": {
+      "highlighted": [0],
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Three stage low power rocket","ticked":false},
+       {"depth":1,"kind":null,"stage":0,"text":"Sustainer","ticked":false},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":0,"text":"Parts detail","ticked":false},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":0,"text":"Fin templates","ticked":false},
+       {"depth":1,"kind":null,"stage":1,"text":"Booster stage","ticked":false},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":1,"text":"Parts detail","ticked":false},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":1,"text":"Fin templates","ticked":false},
+       {"depth":1,"kind":null,"stage":2,"text":"Booster stage","ticked":false},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":2,"text":"Parts detail","ticked":false},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":2,"text":"Fin templates","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":false},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":false},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":false},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":false},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":false}
+      ]
+     },
+     "openrocket": {
+      "highlighted": [0],
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Three stage low power rocket","ticked":false},
+       {"depth":1,"kind":null,"stage":0,"text":"Sustainer","ticked":false},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":0,"text":"Parts detail","ticked":false},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":0,"text":"Fin templates","ticked":false},
+       {"depth":1,"kind":null,"stage":1,"text":"Booster stage","ticked":false},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":1,"text":"Parts detail","ticked":false},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":1,"text":"Fin templates","ticked":false},
+       {"depth":1,"kind":null,"stage":2,"text":"Booster stage","ticked":false},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":2,"text":"Parts detail","ticked":false},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":2,"text":"Fin templates","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":false},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":false},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":false},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":false},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":false}
+      ]
+     },
+     "preview": {"fixed":false,"openrocket":false},
+     "save": {"fixed":false,"openrocket":false},
+     "settings": {"enabled":true},
+     "showByStage": {"enabled":true,"selected":true},
+     "shown": "staged",
+     "updateSimulations": {"enabled":true,"selected":true},
+     "when": "nothingTicked"
+    },
+    {
+     "fixed": {
+      "highlighted": [0],
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Three stage low power rocket","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ]
+     },
+     "openrocket": {
+      "highlighted": [0],
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Three stage low power rocket","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ]
+     },
+     "preview": {"fixed":true,"openrocket":false},
+     "save": {"fixed":true,"openrocket":false},
+     "settings": {"enabled":true},
+     "showByStage": {"enabled":true,"selected":false},
+     "shown": "unstaged",
+     "updateSimulations": {"enabled":true,"selected":true},
+     "when": "byStageClicked"
+    },
+    {
+     "fixed": {
+      "highlighted": [0],
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Three stage low power rocket","ticked":false},
+       {"depth":1,"kind":null,"stage":0,"text":"Sustainer","ticked":false},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":0,"text":"Parts detail","ticked":false},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":0,"text":"Fin templates","ticked":false},
+       {"depth":1,"kind":null,"stage":1,"text":"Booster stage","ticked":false},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":1,"text":"Parts detail","ticked":false},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":1,"text":"Fin templates","ticked":false},
+       {"depth":1,"kind":null,"stage":2,"text":"Booster stage","ticked":false},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":2,"text":"Parts detail","ticked":false},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":2,"text":"Fin templates","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":false},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":false},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":false},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":false},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":false}
+      ]
+     },
+     "openrocket": {
+      "highlighted": [0],
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Three stage low power rocket","ticked":false},
+       {"depth":1,"kind":null,"stage":0,"text":"Sustainer","ticked":false},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":0,"text":"Parts detail","ticked":false},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":0,"text":"Fin templates","ticked":false},
+       {"depth":1,"kind":null,"stage":1,"text":"Booster stage","ticked":false},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":1,"text":"Parts detail","ticked":false},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":1,"text":"Fin templates","ticked":false},
+       {"depth":1,"kind":null,"stage":2,"text":"Booster stage","ticked":false},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":2,"text":"Parts detail","ticked":false},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":2,"text":"Fin templates","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":false},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":false},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":false},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":false},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":false}
+      ]
+     },
+     "preview": {"fixed":false,"openrocket":false},
+     "save": {"fixed":false,"openrocket":false},
+     "settings": {"enabled":true},
+     "showByStage": {"enabled":true,"selected":true},
+     "shown": "staged",
+     "updateSimulations": {"enabled":true,"selected":true},
+     "when": "byStageClickedAgain"
+    }
+   ],
+   "walk": [
+    {"cell":"wrap unrel","keys":["PrintDialog.lbl.selectElements"],"kind":"LABEL","text":"Select elements to include:"},
+    {"kind":"TREE"},
+    {"cell":"pad 0, grow, wrap","keys":["PrintDialog.checkbox.updateSimulations"],"kind":"CHECK","selected":true,"text":"Update simulation data"},
+    {"keys":["PrintDialog.checkbox.showByStage"],"kind":"CHECK","selected":true,"text":"Show by stage"},
+    {"cell":"aligny top, wrap para","keys":["printdlg.but.settings"],"kind":"BUTTON","text":"Settings"},
+    {"cell":"split, right, gap para","keys":["PrintDialog.but.previewAndPrint"],"kind":"BUTTON","text":"Preview & Print"},
+    {"cell":"right, gap para","keys":["printdlg.but.saveaspdf"],"kind":"BUTTON","text":"Save as PDF"},
+    {"cell":"right, gap para","keys":["button.cancel"],"kind":"BUTTON","text":"Cancel"}
+   ]
+  },
+  {
+   "dialog": {"defaultButton":"Preview & Print","escape":true,"modality":"APPLICATION_MODAL","resizable":true,"title":"Print or export"},
+   "file": "Parallel booster staging.ork",
+   "states": [
+    {
+     "fixed": {
+      "highlighted": [0],
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Parallel booster staging","ticked":false},
+       {"depth":1,"kind":null,"stage":0,"text":"Sustainer","ticked":true},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":0,"text":"Parts detail","ticked":true},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":0,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":null,"stage":1,"text":"Booster Set","ticked":true},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":1,"text":"Parts detail","ticked":true},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":1,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ]
+     },
+     "openrocket": {
+      "highlighted": [8],
+      "rows": [
+       {"depth":0,"kind":null,"stage":0,"text":"Sustainer","ticked":true},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":0,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":0,"text":"Fin templates","ticked":true},
+       {"depth":0,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":false},
+       {"depth":0,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":0,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":false},
+       {"depth":0,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":false},
+       {"depth":0,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":false},
+       {"depth":0,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":false}
+      ]
+     },
+     "preview": {"fixed":true,"openrocket":true},
+     "save": {"fixed":true,"openrocket":true},
+     "settings": {"enabled":true},
+     "showByStage": {"enabled":true,"selected":true},
+     "shown": "staged",
+     "updateSimulations": {"enabled":true,"selected":true},
+     "when": "opened"
+    },
+    {
+     "fixed": {
+      "highlighted": [0],
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Parallel booster staging","ticked":false},
+       {"depth":1,"kind":null,"stage":0,"text":"Sustainer","ticked":false},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":0,"text":"Parts detail","ticked":false},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":0,"text":"Fin templates","ticked":false},
+       {"depth":1,"kind":null,"stage":1,"text":"Booster Set","ticked":false},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":1,"text":"Parts detail","ticked":false},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":1,"text":"Fin templates","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":false},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":false},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":false},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":false},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":false}
+      ]
+     },
+     "openrocket": {
+      "highlighted": [8],
+      "rows": [
+       {"depth":0,"kind":null,"stage":0,"text":"Sustainer","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":0,"text":"Parts detail","ticked":false},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":0,"text":"Fin templates","ticked":false},
+       {"depth":0,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":false},
+       {"depth":0,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":0,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":false},
+       {"depth":0,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":false},
+       {"depth":0,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":false},
+       {"depth":0,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":false}
+      ]
+     },
+     "preview": {"fixed":false,"openrocket":false},
+     "save": {"fixed":false,"openrocket":false},
+     "settings": {"enabled":true},
+     "showByStage": {"enabled":true,"selected":true},
+     "shown": "staged",
+     "updateSimulations": {"enabled":true,"selected":true},
+     "when": "nothingTicked"
+    },
+    {
+     "fixed": {
+      "highlighted": [0],
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Parallel booster staging","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ]
+     },
+     "openrocket": {
+      "highlighted": [0],
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Parallel booster staging","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":true},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":null,"text":"Parts detail","ticked":true},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":true},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":true},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":true},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":null,"text":"Fin templates","ticked":true},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":true}
+      ]
+     },
+     "preview": {"fixed":true,"openrocket":false},
+     "save": {"fixed":true,"openrocket":false},
+     "settings": {"enabled":true},
+     "showByStage": {"enabled":true,"selected":false},
+     "shown": "unstaged",
+     "updateSimulations": {"enabled":true,"selected":true},
+     "when": "byStageClicked"
+    },
+    {
+     "fixed": {
+      "highlighted": [0],
+      "rows": [
+       {"depth":0,"kind":null,"stage":null,"text":"Parallel booster staging","ticked":false},
+       {"depth":1,"kind":null,"stage":0,"text":"Sustainer","ticked":false},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":0,"text":"Parts detail","ticked":false},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":0,"text":"Fin templates","ticked":false},
+       {"depth":1,"kind":null,"stage":1,"text":"Booster Set","ticked":false},
+       {"depth":2,"kind":"PARTS_DETAIL","stage":1,"text":"Parts detail","ticked":false},
+       {"depth":2,"kind":"FIN_TEMPLATE","stage":1,"text":"Fin templates","ticked":false},
+       {"depth":1,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":false},
+       {"depth":1,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":1,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":false},
+       {"depth":1,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":false},
+       {"depth":1,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":false},
+       {"depth":1,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":false}
+      ]
+     },
+     "openrocket": {
+      "highlighted": [8],
+      "rows": [
+       {"depth":0,"kind":null,"stage":0,"text":"Sustainer","ticked":false},
+       {"depth":1,"kind":"PARTS_DETAIL","stage":0,"text":"Parts detail","ticked":false},
+       {"depth":1,"kind":"FIN_TEMPLATE","stage":0,"text":"Fin templates","ticked":false},
+       {"depth":0,"kind":"DESIGN_REPORT","stage":null,"text":"Design Report","ticked":false},
+       {"depth":0,"kind":"MONTE_CARLO_REPORT","stage":null,"text":"Monte Carlo analysis report","ticked":false},
+       {"depth":0,"kind":"NOSE_CONE_TEMPLATE","stage":null,"text":"Nose Cone templates","ticked":false},
+       {"depth":0,"kind":"TRANSITION_TEMPLATE","stage":null,"text":"Transition templates","ticked":false},
+       {"depth":0,"kind":"CENTERING_RING_TEMPLATE","stage":null,"text":"Centering Ring templates","ticked":false},
+       {"depth":0,"kind":"FIN_MARKING_GUIDE","stage":null,"text":"Fin marking guide","ticked":false}
+      ]
+     },
+     "preview": {"fixed":false,"openrocket":false},
+     "save": {"fixed":false,"openrocket":false},
+     "settings": {"enabled":true},
+     "showByStage": {"enabled":true,"selected":true},
+     "shown": "staged",
+     "updateSimulations": {"enabled":true,"selected":true},
+     "when": "byStageClickedAgain"
+    }
+   ],
+   "walk": [
+    {"cell":"wrap unrel","keys":["PrintDialog.lbl.selectElements"],"kind":"LABEL","text":"Select elements to include:"},
+    {"kind":"TREE"},
+    {"cell":"pad 0, grow, wrap","keys":["PrintDialog.checkbox.updateSimulations"],"kind":"CHECK","selected":true,"text":"Update simulation data"},
+    {"keys":["PrintDialog.checkbox.showByStage"],"kind":"CHECK","selected":true,"text":"Show by stage"},
+    {"cell":"aligny top, wrap para","keys":["printdlg.but.settings"],"kind":"BUTTON","text":"Settings"},
+    {"cell":"split, right, gap para","keys":["PrintDialog.but.previewAndPrint"],"kind":"BUTTON","text":"Preview & Print"},
+    {"cell":"right, gap para","keys":["printdlg.but.saveaspdf"],"kind":"BUTTON","text":"Save as PDF"},
+    {"cell":"right, gap para","keys":["button.cancel"],"kind":"BUTTON","text":"Cancel"}
+   ]
+  }
+ ],
+ "fixes": [
+  {"bug":246,"title":"The ticks to print are read from state that only painting updates"},
+  {"bug":247,"title":"A staged tree with one top-level stage starts with only the stage ticked"},
+  {"bug":248,"title":"With 'Show by stage' off the stage kinds print stage 0 only; parallel stages are in neither tree"},
+  {"bug":249,"title":"The print settings' Reset does not reset the two combo boxes"},
+  {"bug":251,"title":"Preview and Save are enabled by the last tree event, not by the shown tree"}
+ ],
+ "generator": "tools/openrocket-gui-pins/generate.sh print-dialog (PrintDialogProbe)",
+ "openrocket": {"commit":"5f164fd0e05d6e188857b0185601293b7a6e9eaf"},
+ "schema": "print-dialog",
+ "schemaVersion": 1,
+ "settings": {
+  "dialog": {"defaultButton":"Close","escape":true,"modality":"APPLICATION_MODAL","resizable":true,"title":"Print settings"},
+  "opened": {
+   "settings": {"paperOrientation":"LANDSCAPE","paperSize":"LEGAL","templateBorderColor":[0,0,255],"templateFillColor":[255,0,0]},
+   "walk": [
+    {"keys":["PrintSettingsDialog.lbl.Templatefillcolor"],"kind":"LABEL","text":"Template fill color:"},
+    {"cell":"wrap para","color":[255,0,0,255],"kind":"COLOR"},
+    {"keys":["PrintSettingsDialog.lbl.Templatebordercolor"],"kind":"LABEL","text":"Template border color:"},
+    {"cell":"wrap para*2","color":[0,0,255,255],"kind":"COLOR"},
+    {"keys":["PrintSettingsDialog.lbl.Papersize"],"kind":"LABEL","text":"Paper size:"},
+    {"cell":"growx, wrap para","items":["A1","A2","A3","A4","A5","ANSI D","ANSI C","Tabloid (ANSI B)","Legal","Letter (ANSI A)"],"kind":"COMBO","name":"PaperSize","selectedIndex":8,"text":"Legal"},
+    {"keys":["PrintSettingsDialog.lbl.Paperorientation"],"kind":"LABEL","text":"Paper orientation:"},
+    {"cell":"growx, wrap para*2","items":["Portrait","Landscape"],"kind":"COMBO","name":"PaperOrientation","selectedIndex":1,"text":"Landscape"},
+    {"cell":"spanx, split, right","keys":["PrintSettingsDialog.but.Reset"],"kind":"BUTTON","text":"Reset"},
+    {"cell":"right","keys":["PrintSettingsDialog.but.Close"],"kind":"BUTTON","text":"Close"}
+   ]
+  },
+  "orientations": [
+   {"name":"PORTRAIT","text":"Portrait"},
+   {"name":"LANDSCAPE","text":"Landscape"}
+  ],
+  "paperSizes": [
+   {"name":"A1","text":"A1"},
+   {"name":"A2","text":"A2"},
+   {"name":"A3","text":"A3"},
+   {"name":"A4","text":"A4"},
+   {"name":"A5","text":"A5"},
+   {"name":"ANSI_D","text":"ANSI D"},
+   {"name":"ANSI_C","text":"ANSI C"},
+   {"name":"TABLOID","text":"Tabloid (ANSI B)"},
+   {"name":"LEGAL","text":"Legal"},
+   {"name":"LETTER","text":"Letter (ANSI A)"}
+  ],
+  "reset": {
+   "settings": {"paperOrientation":"PORTRAIT","paperSize":"A4","templateBorderColor":[64,64,64],"templateFillColor":[192,192,192]},
+   "walk": {
+    "fixed": [
+     {"keys":["PrintSettingsDialog.lbl.Templatefillcolor"],"kind":"LABEL","text":"Template fill color:"},
+     {"cell":"wrap para","color":[192,192,192,255],"kind":"COLOR"},
+     {"keys":["PrintSettingsDialog.lbl.Templatebordercolor"],"kind":"LABEL","text":"Template border color:"},
+     {"cell":"wrap para*2","color":[64,64,64,255],"kind":"COLOR"},
+     {"keys":["PrintSettingsDialog.lbl.Papersize"],"kind":"LABEL","text":"Paper size:"},
+     {"cell":"growx, wrap para","items":["A1","A2","A3","A4","A5","ANSI D","ANSI C","Tabloid (ANSI B)","Legal","Letter (ANSI A)"],"kind":"COMBO","name":"PaperSize","selectedIndex":3,"text":"A4"},
+     {"keys":["PrintSettingsDialog.lbl.Paperorientation"],"kind":"LABEL","text":"Paper orientation:"},
+     {"cell":"growx, wrap para*2","items":["Portrait","Landscape"],"kind":"COMBO","name":"PaperOrientation","selectedIndex":0,"text":"Portrait"},
+     {"cell":"spanx, split, right","keys":["PrintSettingsDialog.but.Reset"],"kind":"BUTTON","text":"Reset"},
+     {"cell":"right","keys":["PrintSettingsDialog.but.Close"],"kind":"BUTTON","text":"Close"}
+    ],
+    "openrocket": [
+     {"keys":["PrintSettingsDialog.lbl.Templatefillcolor"],"kind":"LABEL","text":"Template fill color:"},
+     {"cell":"wrap para","color":[192,192,192,255],"kind":"COLOR"},
+     {"keys":["PrintSettingsDialog.lbl.Templatebordercolor"],"kind":"LABEL","text":"Template border color:"},
+     {"cell":"wrap para*2","color":[64,64,64,255],"kind":"COLOR"},
+     {"keys":["PrintSettingsDialog.lbl.Papersize"],"kind":"LABEL","text":"Paper size:"},
+     {"cell":"growx, wrap para","items":["A1","A2","A3","A4","A5","ANSI D","ANSI C","Tabloid (ANSI B)","Legal","Letter (ANSI A)"],"kind":"COMBO","name":"PaperSize","selectedIndex":8,"text":"Legal"},
+     {"keys":["PrintSettingsDialog.lbl.Paperorientation"],"kind":"LABEL","text":"Paper orientation:"},
+     {"cell":"growx, wrap para*2","items":["Portrait","Landscape"],"kind":"COMBO","name":"PaperOrientation","selectedIndex":1,"text":"Landscape"},
+     {"cell":"spanx, split, right","keys":["PrintSettingsDialog.but.Reset"],"kind":"BUTTON","text":"Reset"},
+     {"cell":"right","keys":["PrintSettingsDialog.but.Close"],"kind":"BUTTON","text":"Close"}
+    ]
+   }
+  }
+ },
+ "steps": [
+  {
+   "file": "A simple model rocket.ork",
+   "shape": "unstaged",
+   "steps": [
+    {
+     "action": "tick",
+     "row": 0,
+     "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"MONTE_CARLO_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0]},{"kind":"FIN_MARKING_GUIDE","stages":[]}],
+     "ticks": [true,true,true,true,true,true,true,true,true]
+    },
+    {
+     "action": "untick",
+     "row": 0,
+     "selection": [],
+     "ticks": [false,false,false,false,false,false,false,false,false]
+    },
+    {
+     "action": "tick",
+     "row": 1,
+     "selection": [{"kind":"DESIGN_REPORT","stages":[]}],
+     "ticks": [false,true,false,false,false,false,false,false,false]
+    },
+    {
+     "action": "tick",
+     "row": 2,
+     "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"MONTE_CARLO_REPORT","stages":[]}],
+     "ticks": [false,true,true,false,false,false,false,false,false]
+    }
+   ]
+  },
+  {
+   "file": "Three stage low power rocket.ork",
+   "shape": "staged",
+   "steps": [
+    {
+     "action": "untick",
+     "row": 6,
+     "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0,1,2]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0,2]},{"kind":"FIN_MARKING_GUIDE","stages":[]}],
+     "ticks": [false,true,true,true,false,true,false,true,true,true,true,false,true,true,true,true],
+     "unpainted": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0,1,2]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0,1,2]},{"kind":"FIN_MARKING_GUIDE","stages":[]}]
+    },
+    {
+     "action": "tick",
+     "row": 6,
+     "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0,1,2]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0,1,2]},{"kind":"FIN_MARKING_GUIDE","stages":[]}],
+     "ticks": [false,true,true,true,true,true,true,true,true,true,true,false,true,true,true,true]
+    },
+    {
+     "action": "untick",
+     "row": 1,
+     "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[1,2]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[1,2]},{"kind":"FIN_MARKING_GUIDE","stages":[]}],
+     "ticks": [false,false,false,false,true,true,true,true,true,true,true,false,true,true,true,true]
+    },
+    {
+     "action": "tick",
+     "row": 1,
+     "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0,1,2]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0,1,2]},{"kind":"FIN_MARKING_GUIDE","stages":[]}],
+     "ticks": [false,true,true,true,true,true,true,true,true,true,true,false,true,true,true,true]
+    },
+    {
+     "action": "tick",
+     "row": 0,
+     "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"MONTE_CARLO_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0,1,2]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0,1,2]},{"kind":"FIN_MARKING_GUIDE","stages":[]}],
+     "ticks": [true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true]
+    },
+    {
+     "action": "untick",
+     "row": 0,
+     "selection": [],
+     "ticks": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false]
+    }
+   ]
+  },
+  {
+   "file": "Parallel booster staging.ork",
+   "shape": "staged",
+   "steps": [
+    {
+     "action": "untick",
+     "row": 4,
+     "selection": [{"kind":"DESIGN_REPORT","stages":[]},{"kind":"PARTS_DETAIL","stages":[0]},{"kind":"NOSE_CONE_TEMPLATE","stages":[]},{"kind":"TRANSITION_TEMPLATE","stages":[]},{"kind":"CENTERING_RING_TEMPLATE","stages":[]},{"kind":"FIN_TEMPLATE","stages":[0]},{"kind":"FIN_MARKING_GUIDE","stages":[]}],
+     "ticks": [false,true,true,true,false,false,false,true,false,true,true,true,true]
+    }
+   ]
+  }
+ ]
+}
