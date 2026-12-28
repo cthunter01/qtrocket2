@@ -35,9 +35,9 @@
 #include "QtRocket/gui/configdialog/ComponentConfigDialog.h"
 #include "QtRocket/gui/figure/RocketPanel.h"
 #include "QtRocket/gui/main/DesignPanel.h"
+#include "QtRocket/gui/main/DesignSaveFlow.h"
 #include "QtRocket/gui/main/MainMenus.h"
 #include "QtRocket/gui/main/MainWindow.h"
-#include "QtRocket/gui/main/SaveFileNames.h"
 #include "QtRocket/gui/main/WindowManager.h"
 #include "QtRocket/gui/tree/DocumentSelectionModel.h"
 #include "QtRocket/gui/util/FileNames.h"
@@ -73,25 +73,6 @@ namespace
     }
     return FileNames::absoluteFile(first).lexically_normal() ==
            FileNames::absoluteFile(second).lexically_normal();
-}
-
-/// Whether @p file exists (Java: File.exists()).
-[[nodiscard]] bool fileExists(const std::filesystem::path& file)
-{
-    std::error_code error;
-    return std::filesystem::exists(file, error);
-}
-
-/// The texts of the messages of @p messages, in order (each toString()).
-template <class Messages>
-[[nodiscard]] QStringList messageTexts(const Messages& messages)
-{
-    QStringList texts;
-    for (const auto& message : messages)
-    {
-        texts.append(QtStrings::fromUtf8(message.toString()));
-    }
-    return texts;
 }
 
 /// Shows @p window (back from minimized) and makes it the active window.
@@ -396,9 +377,7 @@ bool DocumentFileOperations::saveAs(MainWindow& window)
     }
     *file = FileNames::forceExtension(*file, orkExtension());
     // FileHelper.confirmWrite().
-    if (fileExists(*file) &&
-        (!m_services.prompts().askOverwrite(&window, QtStrings::fromPath(file->filename())) ||
-         alive.isNull()))
+    if (!DesignSaveFlow::confirmWrite(m_services.prompts(), &window, *file) || alive.isNull())
     {
         return false;
     }
@@ -476,7 +455,7 @@ std::unique_ptr<OpenRocketDocument> DocumentFileOperations::load(const std::file
                                        QChar(u' ') + displayName + QChar(u'.'),
                                    //: BasicFrame.WarningDialog.txt2
                                    tr("Some design features may not have been loaded correctly.")},
-                              .warnings = messageTexts(loaded->warnings)});
+                              .warnings = DesignSaveFlow::messageTexts(loaded->warnings)});
     }
     return std::move(loaded->document);
 }
@@ -525,20 +504,15 @@ bool DocumentFileOperations::saveAsOpenRocket(MainWindow&                  windo
             document.setFile(file);
             document.setSaved(true);
             window.refreshTitle();
-            showSaveWarnings(window, file, messageTexts(saver.getErrors()),
-                             messageTexts(saver.getWarnings()));
+            DesignSaveFlow::showWarnings(prompts, &window, file,
+                                         DesignSaveFlow::messageTexts(saver.getErrors()),
+                                         DesignSaveFlow::messageTexts(saver.getWarnings()));
             return true;
         }
         const std::shared_ptr<DecalImage> decal = saver.getMissingDecal();
         if (saved.error().code != ErrorCode::NOT_FOUND || decal == nullptr)
         {
-            // BasicFrame's hard-coded texts of an IOException.
-            prompts.showMessage(&window, {.severity = UserPrompts::Severity::ERROR,
-                                          //: BasicFrame's text (not in messages.properties)
-                                          .title = tr("Saving failed"),
-                                          //: BasicFrame's text (not in messages.properties)
-                                          .lines = {tr("An I/O error occurred while saving:"),
-                                                    QtStrings::fromUtf8(saved.error().message)}});
+            DesignSaveFlow::showFailure(prompts, &window, saved.error());
             return false;
         }
         // The DecalNotFoundException: the user looks for the image's source file, or the image
@@ -617,24 +591,7 @@ std::optional<std::filesystem::path> DocumentFileOperations::askSaveAsFile(MainW
     request.directory   = preferences.getDefaultDirectory().value_or(std::filesystem::path());
     // SaveFileChooser.approveSelection(): a name with an illegal character is refused.
     request.refuseIllegalNames = true;
-    if (const std::optional<std::filesystem::path> name = document.getFileNoExtension();
-        name.has_value())
-    {
-        // SaveFileChooser.setSelectedFile(): the file is proposed only when its name relative to
-        // the chooser's directory (the default directory, or the user's home directory) is a
-        // legal name, so only a file of that directory; then JFileChooser.setSelectedFile() takes
-        // the chooser to the file's directory.
-        const std::filesystem::path proposed = FileNames::forceExtension(*name, orkExtension());
-        if (SaveFileNames::isProposable(proposed,
-                                        SaveFileNames::chooserDirectory(request.directory)))
-        {
-            if (proposed.is_absolute())
-            {
-                request.directory = proposed.parent_path();
-            }
-            request.fileName = QtStrings::fromPath(proposed.filename());
-        }
-    }
+    DesignSaveFlow::proposeFile(request, document, orkExtension());
     StorageOptions& options = document.getDefaultStorageOptions();
     if (hasSimulatedData(document))
     {
@@ -655,42 +612,6 @@ std::optional<std::filesystem::path> DocumentFileOperations::askSaveAsFile(MainW
     options.setExplicitlySet(true);
     preferences.setDefaultDirectory(answer->directory);
     return answer->file;
-}
-
-void DocumentFileOperations::showSaveWarnings(MainWindow& window, const std::filesystem::path& file,
-                                              const QStringList& errors,
-                                              const QStringList& warnings)
-{
-    if (errors.isEmpty() && warnings.isEmpty())
-    {
-        return;
-    }
-    // BasicFrame.saveRASAeroFile()'s messages (decision U4).
-    const QString first =
-        //: BasicFrame.WarningDialog.saving.txt1
-        tr("The following problems were encountered while saving") + QStringLiteral(" '") +
-        QtStrings::fromPath(file.filename()) + QStringLiteral("'.");
-    UserPrompts& prompts = m_services.prompts();
-    if (errors.isEmpty())
-    {
-        prompts.showWarnings(
-            &window,
-            {//: BasicFrame.WarningDialog.saving.title
-             .title    = tr("Warnings while saving file"),
-             .lines    = {first,
-                          //: BasicFrame.WarningDialog.saving.txt2
-                          tr("Some design features may not have exported correctly.")},
-             .warnings = warnings});
-        return;
-    }
-    prompts.showErrorsAndWarnings(&window,
-                                  {//: BasicFrame.ErrorWarningDialog.saving.title
-                                   .title  = tr("Errors/Warnings while saving file"),
-                                   .lines  = {first,
-                                              //: BasicFrame.ErrorWarningDialog.txt1
-                                              tr("<html>Please <b>correct the errors</b>.</html>")},
-                                   .errors = errors,
-                                   .warnings = warnings});
 }
 
 }  // namespace QtRocket::Gui

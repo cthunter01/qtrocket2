@@ -1681,6 +1681,7 @@ public:
     {
         return std::nullopt;
     }
+    [[nodiscard]] RockSimExportAnswer askRockSimExport(QWidget* /*parent*/) override { return {}; }
     void showMessage(QWidget* /*parent*/, const Message& /*message*/) override { }
     void showWarnings(QWidget* /*parent*/, const WarningsMessage& /*message*/) override { }
     void showErrorsAndWarnings(QWidget* /*parent*/,

@@ -177,6 +177,20 @@ TEST_F(HookedUserPromptsTest, AsksTheMilestoneEightQuestionWithoutTheHook)
     EXPECT_EQ(scripted.svgExportOptionsQuestions().front().offered, std::vector<Uuid>{rocket});
 }
 
+TEST_F(HookedUserPromptsTest, AsksTheRockSimExportsWarningWithoutTheHook)
+{
+    HookedUserPrompts prompts;
+    int               hooked   = 0;
+    std::size_t       recorded = 0;
+    prompts.beforeNextMessage(
+        CountingHook{.prompts = &prompts, .calls = &hooked, .recorded = &recorded});
+    prompts.scripted().answerRockSimExport(true, true);
+    EXPECT_EQ(prompts.askRockSimExport(nullptr),
+              (UserPrompts::RockSimExportAnswer{.exportDesign = true, .doNotAskAgain = true}));
+    EXPECT_EQ(hooked, 0);
+    EXPECT_EQ(recordedKinds(prompts.scripted()), std::vector<Kind>{Kind::ROCKSIM_EXPORT});
+}
+
 }  // namespace
 
 }  // namespace QtRocket::Gui::Test

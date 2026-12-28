@@ -8,6 +8,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     CustomExpressionRequestsTests.cpp
     DecalExportTests.cpp
     DesignPanelTests.cpp
+    DesignSaveFlowTests.cpp
     display_settings_window_tests.cpp
     DocumentFileOperationsTests.cpp
     ExampleDesignsMenuTests.cpp
@@ -28,6 +29,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     RocketActionsTests.cpp
     rocksim_import_tests.cpp
     RockSimExportRequestsTests.cpp
+    RockSimExportTests.cpp
     SaveFileNamesTests.cpp
     simulations_window_tests.cpp
     SplitPaneTests.cpp

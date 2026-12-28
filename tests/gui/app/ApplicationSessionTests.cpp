@@ -733,11 +733,10 @@ TEST_F(ApplicationSessionTest, TheFileMenusRequestFilesKeepItsItemsDisabledUntil
     // BasicFrame's File > Import, Export as and Print design info: Import > RockSim is served by
     // the file operations, as Open; each of the other three is answered by its own request file,
     // which the session makes and owns, in the first window and in one opened later, and stays
-    // disabled until that file serves it. Export as > SVG is served (main/SvgExportRequests);
-    // Export as > RockSim and Print design info are not yet (main/RockSimExportRequests:
-    // Milestone 8 run 3's E1; main/PrintRequests: run 4), each of which then turns its false here
-    // into true.
-    constexpr std::array      kServed{true, false, true, false};
+    // disabled until that file serves it. Export as > RockSim and SVG are served
+    // (main/RockSimExportRequests, SvgExportRequests); Print design info is not yet
+    // (main/PrintRequests: Milestone 8 run 4), which then turns its false here into true.
+    constexpr std::array      kServed{true, true, true, false};
     const ApplicationSession& session = start();
     EXPECT_EQ(interchangeItemsEnabled(firstWindow(session)), kServed);
     const MainWindow& second = session.windows().newDesign();
@@ -770,6 +769,28 @@ TEST_F(ApplicationSessionTest, FilesOpenedAndSavedAsGoToTheTopOfTheRecentFiles)
     session.recentFiles().removeFile(QtStrings::fromPath(saved));
     EXPECT_TRUE(session.fileOperations().save(*window));
     EXPECT_EQ(session.recentFiles().files(), QStringList{QtStrings::fromPath(design)});
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+}
+
+TEST_F(ApplicationSessionTest, ARockSimExportIsNoRecentFile)
+{
+    // BasicFrame.exportRockSimAction() adds nothing to MRUDesignFile, and the design keeps its
+    // file ("Do not update the save state of the document.").
+    const std::filesystem::path design  = writeDesign("rocket.ork", "Mars");
+    const ApplicationSession&   session = start();
+    const MainWindow* const     window  = session.fileOperations().open(design, nullptr);
+    ASSERT_NE(window, nullptr);
+    const std::filesystem::path exported = directory().resolve("exported.rkt");
+    prompts().answerSaveFile(UserPrompts::SaveFileAnswer{
+        .file = exported, .directory = directory().path(), .saveSimulationData = std::nullopt});
+    prompts().answerRockSimExport(true, true);
+    window->menus().exportRockSimAction()->trigger();
+    QCoreApplication::processEvents();
+    EXPECT_TRUE(std::filesystem::exists(exported));
+    EXPECT_EQ(session.recentFiles().files(), QStringList{QtStrings::fromPath(design)});
+    EXPECT_EQ(window->document().getFile(), std::optional(design));
+    // "Do not show this dialog again", stored in the application's preferences.
+    EXPECT_FALSE(session.context().preferences().getShowRocksimFormatWarning());
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
 }
 

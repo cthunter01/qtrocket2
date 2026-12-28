@@ -33,7 +33,9 @@ class WindowManager;
 /// of the menus of no window), the Save of the "Design not saved" question (WindowManager's save
 /// hook), the design files of the command line and of the platform (ApplicationSession), the
 /// recent files and the examples (built on open() and openExample()). Every question goes through
-/// UserPrompts; the load and the save run at once, under a wait cursor (decision O15).
+/// UserPrompts; the load and the save run at once, under a wait cursor (decision O15). What Save as
+/// shares with File > Export as > RockSim (the proposed file, the question before an existing file
+/// is replaced, the messages of a save) is main/DesignSaveFlow's.
 ///
 /// OPEN (open()): a file already open in a window activates that window (decision U4); otherwise
 /// the file is loaded (GeneralRocketLoader with the services' loading context). A file that
@@ -262,9 +264,6 @@ private:
     /// The file of the Save As of the design of @p window (openFileSaveAsDialog()), with the
     /// storage options stored; nullopt when cancelled.
     [[nodiscard]] std::optional<std::filesystem::path> askSaveAsFile(MainWindow& window);
-    /// Shows what the last save warned of or failed with (decision U4).
-    void showSaveWarnings(MainWindow& window, const std::filesystem::path& file,
-                          const QStringList& errors, const QStringList& warnings);
 
     WindowManager* m_windows;
     GuiServices    m_services;

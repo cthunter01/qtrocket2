@@ -56,10 +56,10 @@ using Gui::Test::transcriptOf;
 /// The items of OpenRocket's General page that QtRocket has, by the start of their lines (both
 /// labels of the user's files, both fields, both Add and Reset, "Reset all preferences" too).
 /// The rest (GeneralPreferencesPanel's class comment): the update checks with their buttons (no
-/// network in QtRocket), the RASAero and RockSim warnings (no RASAero; RockSim in Milestone 8),
-/// the import and export of OpenRocket's preference files, and the four arrow buttons of the
-/// description's scroll bars, which Swing's scroll pane holds ("BUTTON ").
-constexpr std::array<std::string_view, 9> kGeneralPageItems{
+/// network in QtRocket), the RASAero warning (no RASAero), the import and export of OpenRocket's
+/// preference files, and the four arrow buttons of the description's scroll bars, which Swing's
+/// scroll pane holds ("BUTTON ").
+constexpr std::array<std::string_view, 10> kGeneralPageItems{
     "LABEL User-defined ",
     "FIELD ",
     "BUTTON Add",
@@ -67,6 +67,7 @@ constexpr std::array<std::string_view, 9> kGeneralPageItems{
     "TEXT ",
     "SEPARATOR",
     "CHECK Open last design file on startup ",
+    "CHECK Show warning when saving in RockSim format ",
     "CHECK Show confirmation dialog when discarding preferences ",
     "CHECK Automatically open the Parts Library dialog "};
 

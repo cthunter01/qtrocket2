@@ -5,30 +5,23 @@
 namespace QtRocket::Gui
 {
 
+class MainWindow;
 class WindowManager;
 
-/// Answers File > Export as > RockSim (.rkt) (MainWindow::rockSimExportRequested()) of the design
-/// windows of one WindowManager: those open when it is made and every one opened later
-/// (WindowManager::windowOpened()), as the Tools menu's request files answer their items
-/// (ComponentAnalysisRequests, OptimizationRequests, CustomExpressionRequests). The application
-/// makes one (app/ApplicationSession), which owns it.
+/// Answers File > Export as > RockSim (.rkt) in the design windows of one WindowManager: those
+/// open when it is made and every one opened later (WindowManager::windowOpened()), as the Tools
+/// menu's request files answer their items (ComponentAnalysisRequests, OptimizationRequests,
+/// CustomExpressionRequests) and SvgExportRequests the SVG export's. The application makes one
+/// (app/ApplicationSession), which owns it; it keeps nothing between two requests. In each window
+/// it enables the item (MainMenus::exportRockSimAction(), which MainMenus makes disabled) and
+/// answers it (MainWindow::rockSimExportRequested(): BasicFrame.exportRockSimAction(), swing
+/// gui/main/BasicFrame.java:1877-1893) with RockSimExport::exportDesign() of that window's design
+/// (the file question, the warning of the format, the RockSim file), one turn of the event loop
+/// later (exportLater()), once the menu that held the item has closed: the questions are modal. A
+/// window closed before that turn asks nothing (MainWindow::isClosed()), nor does one that went.
 ///
-/// What it does once it serves the item (BasicFrame.java:1878-1893's exportRockSimAction(): the
-/// Save as file question for the type ROCKSIM, the extension "rkt" forced, the overwrite question,
-/// then saveAsRockSim(), which warns of the format first): the design of the window that asks,
-/// written as a RockSim file.
-///
-/// Until then it is a stub: it serves nothing, and File > Export as > RockSim stays disabled in
-/// every window (MainMenus makes it disabled; the stub keeps it so). The part that serves it
-/// (Milestone 8 run 3's part E1, once the core's RockSim export is on main) does all three of:
-/// 1. here, enables the item in each window it connects (MainMenus::exportRockSimAction()) and
-///    answers its MainWindow::rockSimExportRequested(); nothing outside this file and its own new
-///    ones (neither MainMenus, MainWindow nor ApplicationSession);
-/// 2. deletes the item's "changed" row (ENABLED shown "false") of
-///    tests/gui/exit/DesignTabChecklistTables.cpp, which fails once the item is enabled;
-/// 3. corrects docs/gui-differences.md: the File menu's line of "Windows, menus and keys", which
-///    names the item among those shown disabled, and the Milestone 8 line of "Not in QtRocket
-///    yet".
+/// Without it File > Export as > RockSim stays disabled and its request goes unanswered: the
+/// windows of the tests of the parts.
 class RockSimExportRequests final : public QObject
 {
     Q_OBJECT
@@ -37,6 +30,15 @@ public:
     /// Answers the requests of the windows of @p windows, those open now and those to come (the
     /// manager may go first: its windows go with it).
     explicit RockSimExportRequests(WindowManager& windows, QObject* parent = nullptr);
+
+    /// RockSimExport::exportDesign() of @p window with its services, one turn of the event loop
+    /// later; nothing when @p window went meanwhile, or was closed (exportDesign() asks nothing
+    /// then).
+    static void exportLater(MainWindow& window);
+
+private:
+    /// Connects @p window: enables its item and answers its request.
+    void connectWindow(MainWindow& window);
 };
 
 }  // namespace QtRocket::Gui

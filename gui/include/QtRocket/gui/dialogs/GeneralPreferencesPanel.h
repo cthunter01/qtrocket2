@@ -49,6 +49,9 @@ class UserPrompts;
 ///   background). The lists are read at start (app/ApplicationContext), so a change takes effect
 ///   at the next start;
 /// - a separator, then "Open last design file on startup" (AutoOpenLastDesign);
+/// - "Show warning when saving in RockSim format" (ShowRockSimFormatWarning, on by default): the
+///   warning File > Export as > RockSim shows before it writes (main/RockSimExport), whose "Do not
+///   show this dialog again" turns it off;
 /// - "Show confirmation dialog when discarding preferences" (IgnoreDiscardPreferencesWarning),
 ///   which survives the dialog's Cancel;
 /// - "Automatically open the Parts Library dialog" (AutoOpenPartsLibrary, on by default:
@@ -63,9 +66,8 @@ class UserPrompts;
 ///
 /// Left out: the interface language with its note and the separator below them (QtRocket is
 /// English only), the update checks with their buttons (QtRocket checks for no updates: no
-/// network), "Show warning when saving in RASAero format" (no RASAero format), "Show warning when
-/// saving in RockSim format" (Milestone 8), and Import preferences and Export preferences
-/// (OpenRocket's java.util.prefs XML files).
+/// network), "Show warning when saving in RASAero format" (no RASAero format), and Import
+/// preferences and Export preferences (OpenRocket's java.util.prefs XML files).
 ///
 /// Deviations: the texts that name OpenRocket name QtRocket ("Reload QtRocket", the
 /// description's "the next time you start QtRocket"); the message after the reset is shown at
@@ -134,6 +136,7 @@ public:
         return m_thrustCurvesDescription;
     }
     [[nodiscard]] QCheckBox*   openLastDesign() const noexcept { return m_openLast; }
+    [[nodiscard]] QCheckBox*   rockSimWarning() const noexcept { return m_rockSimWarning; }
     [[nodiscard]] QCheckBox*   showDiscardConfirmation() const noexcept { return m_discard; }
     [[nodiscard]] QCheckBox*   autoOpenPartsLibrary() const noexcept { return m_partsLibrary; }
     [[nodiscard]] QPushButton* resetAllPreferencesButton() const noexcept { return m_reset; }
@@ -177,6 +180,7 @@ private:
     UserFilesBlock   m_componentPresetFiles;
     DescriptionArea* m_thrustCurvesDescription{nullptr};
     QCheckBox*       m_openLast{nullptr};
+    QCheckBox*       m_rockSimWarning{nullptr};
     QCheckBox*       m_discard{nullptr};
     QCheckBox*       m_partsLibrary{nullptr};
     QPushButton*     m_reset{nullptr};

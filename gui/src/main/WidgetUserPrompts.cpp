@@ -1059,6 +1059,35 @@ std::optional<UserPrompts::SvgExportChoice> WidgetUserPrompts::askSvgExportOptio
     return SvgOptionsDialog::ask(parent, request, *this);
 }
 
+UserPrompts::RockSimExportAnswer WidgetUserPrompts::askRockSimExport(QWidget* parent)
+{
+    // BasicFrame.saveAsRockSim(): JOptionPane.showOptionDialog(OK_CANCEL_OPTION,
+    // WARNING_MESSAGE) of a panel of the warning and the check box, with the title "" and the
+    // look and feel's own OK and Cancel, OK initial. (Java's box stores the preference at the
+    // click, OpenRocket bug 223: here its state is answered, and the caller stores it.)
+    ModalDialog<OptionDialog> dialog(parent, OptionDialog::MessageType::WARNING, QString());
+    OptionDialog&             asking = *dialog.get();
+    asking.setObjectName(QStringLiteral("rockSimExportQuestion"));
+    asking.addMessageLine(
+        //: SaveRktWarningDialog.txt1
+        tr("Exporting to RockSim file format does not support all features of QtRocket."));
+    //: SaveRktWarningDialog.donotshow
+    auto* check = makeChild<QCheckBox>(asking.messageArea(), tr("Do not show this dialog again"));
+    check->setObjectName(QStringLiteral("dontAskAgain"));
+    asking.addMessageWidget(check);
+    QPushButton* const ok = asking.addOption(QDialogButtonBox::Ok);
+    asking.addOption(QDialogButtonBox::Cancel);
+    asking.setInitialOption(ok);
+    dialog.exec();
+
+    const OptionDialog* const answered = dialog.get();
+    if (answered == nullptr)
+    {
+        return {};
+    }
+    return {.exportDesign = answered->chosenOption() == ok, .doNotAskAgain = check->isChecked()};
+}
+
 UserPrompts::OverwriteChoice WidgetUserPrompts::askOverwriteAll(QWidget*       parent,
                                                                 const QString& fileName)
 {

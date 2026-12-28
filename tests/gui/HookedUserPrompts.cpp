@@ -195,6 +195,11 @@ std::optional<UserPrompts::SvgExportChoice> HookedUserPrompts::askSvgExportOptio
     return m_scripted.askSvgExportOptions(parent, request);
 }
 
+UserPrompts::RockSimExportAnswer HookedUserPrompts::askRockSimExport(QWidget* parent)
+{
+    return m_scripted.askRockSimExport(parent);
+}
+
 void HookedUserPrompts::showMessage(QWidget* parent, const Message& message)
 {
     runHook();

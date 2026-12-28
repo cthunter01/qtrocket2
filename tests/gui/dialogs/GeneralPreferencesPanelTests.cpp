@@ -142,6 +142,12 @@ TEST_F(GeneralPreferencesPanelTest, TheCheckBoxesStoreTheirStates)
     EXPECT_FALSE(m_page->openLastDesign()->isChecked());
     m_page->openLastDesign()->click();
     EXPECT_EQ(m_preferences.get(PreferenceKeys::kAutoOpenLastDesign), "true");
+    // Preferences.getShowRockSimFormatWarning(): on by default; each click stores the state.
+    EXPECT_TRUE(m_page->rockSimWarning()->isChecked());
+    m_page->rockSimWarning()->click();
+    EXPECT_EQ(m_preferences.get(PreferenceKeys::kShowRocksimFormatWarning), "false");
+    m_page->rockSimWarning()->click();
+    EXPECT_EQ(m_preferences.get(PreferenceKeys::kShowRocksimFormatWarning), "true");
     EXPECT_TRUE(m_page->showDiscardConfirmation()->isChecked());
     m_page->showDiscardConfirmation()->click();
     EXPECT_EQ(m_preferences.get(PreferenceKeys::kShowDiscardPreferencesConfirmation), "false");
@@ -150,9 +156,23 @@ TEST_F(GeneralPreferencesPanelTest, TheCheckBoxesStoreTheirStates)
     m_page->autoOpenPartsLibrary()->click();
     EXPECT_EQ(m_preferences.get(GuiPreferenceKeys::kAutoOpenPartsLibrary), "false");
     EXPECT_EQ(m_page->openLastDesign()->objectName(), QStringLiteral("AutoOpenLastDesign"));
+    EXPECT_EQ(m_page->rockSimWarning()->objectName(), QStringLiteral("ShowRockSimFormatWarning"));
     EXPECT_EQ(m_page->showDiscardConfirmation()->objectName(),
               QStringLiteral("IgnoreDiscardPreferencesWarning"));
     EXPECT_EQ(m_page->autoOpenPartsLibrary()->objectName(), QStringLiteral("AutoOpenPartsLibrary"));
+}
+
+TEST_F(GeneralPreferencesPanelTest, TheRockSimBoxShowsTheStoredStateAndStoresOnlyClicks)
+{
+    // GeneralPreferencesPanel.java:366-375: setSelected() of the stored state, then an
+    // ActionListener, which hears the user's clicks and no other change of the state.
+    m_preferences.setShowRocksimFormatWarning(false);
+    remakePage(environment());
+    EXPECT_FALSE(m_page->rockSimWarning()->isChecked());
+    EXPECT_EQ(m_page->rockSimWarning()->text(),
+              QStringLiteral("Show warning when saving in RockSim format"));
+    m_page->rockSimWarning()->setChecked(true);
+    EXPECT_FALSE(m_preferences.getShowRocksimFormatWarning());
 }
 
 TEST_F(GeneralPreferencesPanelTest, ThePartsLibraryBoxShowsTheStoredStateAndHasJavasTooltip)

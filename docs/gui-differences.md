@@ -1100,6 +1100,103 @@ Found while porting, and numbered later:
      with the warnings of the parts that could not be attached, and changes no stage for such a pod
      (`file/rocksim/PodHandler.h` in the core).
 
+### RockSim export
+
+These go on from the numbers of the lists above, as the source's comments give them ("OpenRocket bug" and the
+number). All are about the RockSim file (`.rkt`) a design is exported to, and about what the user is told of it. The
+user decided to fix them, or, where the format itself has no place for something, to say so in the save's warnings.
+The headers named without a directory are those of `file/rocksim/export/` in the core. The export itself (File >
+Export as > RockSim) is in the section Files.
+
+183. **The computed CG is written as Stage3CG, which the import takes as a stage override.** OpenRocket writes the
+     centre of gravity it computes for the whole structure into the file as that of the design's stages. Both programs
+     read the one of the top stage as an override that covers the stage: a design of one stage comes back with its
+     stage's CG overridden. QtRocket writes a stage's CG only from the stage's own CG override (`RockSimSaver.h`).
+
+Found while porting, and numbered later:
+
+210. **Rail buttons are left out of the RockSim export without a word.** The format has no place for a rail button on
+     a body tube, and OpenRocket leaves it out silently. QtRocket leaves it out too, and the save warns: "The
+     component '...' was left out of the RockSim file: the format has no place for it there."
+     (`RockSimExportContext.h`).
+211. **A mass object is exported without its LocationMode.** OpenRocket writes every mass component and shock cord as
+     placed from the front of its parent, although the distance beside it is the one from the bottom, the middle or
+     the tip of the nose that the design has: one placed otherwise, and every one inside a tube coupler, comes back
+     elsewhere. QtRocket writes how the part is placed, as for the other parts (`MassObjectDto.h`).
+212. **A shock cord is exported as a plain mass object.** OpenRocket writes a shock cord as a mass object with its
+     packed length and no material, and it comes back a mass component. QtRocket writes it as RockSim's shock cord,
+     with the cord's length and its material (`MassObjectDto.h`).
+213. **A design of more than three stages is exported with its real StageCount but three stages.** RockSim's file
+     holds three stages. For a design of four OpenRocket writes the first three with the stage count 4, and says
+     nothing. QtRocket writes the count of the stages the file holds and warns of each stage beyond the third: "The
+     stage '...' was left out of the RockSim file: the format holds three stages." (`RockSimSaver.h`).
+214. **A character XML 1.0 forbids in a name makes an export no reader opens.** OpenRocket writes a control character
+     of a name into the file as it is, and no program opens the file. QtRocket leaves such characters out, with one
+     warning, as its save of an `.ork` file does (`RockSimXmlWriter.h`).
+215. **A simulation's engines are filed by a stage number that counts parallel stages.** OpenRocket files a
+     simulation's motors by a stage number that counts the boosters too, while the file's stages are those of the
+     rocket alone: a booster's motors stand under the second stage, or under a stage the file does not hold. QtRocket
+     files them as OpenRocket does (the user's decision) and warns of each: "The motor ... of '...' in the simulation
+     '...' is filed under Stage2Engines, a RockSim stage that does not hold its mount." (`SimulationResultsDto.h`).
+216. **The export leaves motors out without telling (a fourth stage, a motor that never ignites).** A motor that never
+     ignites, one whose mount is not in the file and one of a stage beyond the third are missing from the file's
+     simulations. OpenRocket says nothing; QtRocket warns of each with the reason: "The motor ... of '...' in the
+     simulation '...' was left out of the RockSim file: it never ignites." (`SimulationResultsDto.h`).
+217. **A streamer's Len is its packed length, not its strip's.** OpenRocket writes the packed length of a streamer
+     where both programs read the length of its strip, so that the strip, and with it the streamer's area, mass and
+     drag, come back wrong. QtRocket writes the strip's length (`StreamerDto.h`).
+218. **An override that covers subcomponents is lost in the export.** RockSim has an override of a part, but none that
+     stands for the parts inside it: the parts are exported with their own masses, and the file's rocket is heavier
+     than the design. OpenRocket says nothing; QtRocket warns: "The override of '...' covers its subcomponents, which
+     the RockSim file cannot say: they are exported with their own masses." (`RockSimExportContext.h`).
+219. **Numbers that are no numbers are written as INF and NaN, and a failed export is a bug report.** A value of the
+     design that is not finite is written as "NaN", "INF" or "-INF", which RockSim cannot read. QtRocket writes it
+     too, and warns: "The RockSim file holds numbers that are not finite (NaN, INF or -INF); RockSim and QtRocket may
+     not open it." An export that cannot be made is a bug report in OpenRocket; in QtRocket it would be an ordinary
+     error (`RockSimSaver.h`).
+220. **A launch lug of several instances is exported as one.** RockSim's launch lug has no instances, and OpenRocket
+     writes one lug without a word. QtRocket writes one too, and warns: "The launch lug '...' has 2 instances; the
+     RockSim file holds one." (`LaunchLugDto.h`).
+222. **Cancel on the RockSim format warning does not cancel the export.** Before it writes the file, OpenRocket warns
+     that the format does not support all of its features, with OK and Cancel. Cancel, and closing the dialog, write
+     the file all the same. In QtRocket only OK does (`main/RockSimExport.h`).
+223. **'Do not show this dialog again' is stored at the click, not with the answer.** Ticking the box of that warning
+     turns it off at once in OpenRocket, also for a user who then cancels. QtRocket stores the box with OK only
+     (`main/RockSimExport.h`). The preferences' General page has the box that turns the warning on again.
+224. **A failed RockSim export says nothing, and the saver's warnings are never shown.** An export of OpenRocket's
+     that cannot write its file ends without a word, as if the file had been written, and what its export warns of is
+     never shown. QtRocket shows both, as after a save: "Saving failed", and "Warnings while saving file"
+     (`main/RockSimExport.h`).
+255. **The components inside a mass component are left out of the RockSim export without a word.** A mass component
+     can hold other components, and RockSim's mass object none. OpenRocket leaves them out silently; QtRocket warns of
+     each, as of a rail button (`MassObjectDto.h`).
+256. **A mass override of the rocket itself is lost in the export.** A mass set for the rocket itself (its Override
+     tab), beside its parts' masses, has no place in the file. OpenRocket leaves it out silently; QtRocket warns: "The
+     mass override of the rocket '...' was left out of the RockSim file: the format has no place for it."
+     (`RockSimSaver.h`).
+257. **A stage's override that does not cover its subcomponents is exported as that of the whole stage.** OpenRocket
+     writes such an override as the mass or CG of the whole stage, which is what RockSim and the import of both
+     programs take it for: the masses of the stage's parts, to which the design adds it, no longer count. The format
+     cannot say it otherwise, so QtRocket writes the same and warns: "The override of the stage '...' does not cover
+     its subcomponents; the RockSim file holds it as that of the whole stage." (`StageDto.h`).
+258. **A cluster in a pod or a booster is exported with the pod's distance from the axis counted twice.** OpenRocket
+     counts the distance of the pod or booster from the rocket's axis twice for the tubes of a cluster in it: two
+     tubes 6 mm to either side of the axis of a booster at 60 mm are exported at 54 and 66 mm from that axis. The same
+     goes for a cluster in an inner tube beside the axis of its body tube. QtRocket exports each tube where it is,
+     here at 6 mm (`InnerBodyTubeDto.h`).
+259. **The parts in a tube coupler of a clustered tube are exported at a wrong place along the rocket.** OpenRocket
+     exports them too far forward, by the distance of the clustered tube from the tip of the nose. QtRocket exports
+     them where they are (`TubeCouplerDto.h`).
+260. **A launch lug whose angle and its pod's exceed half a turn is exported at half a turn.** OpenRocket puts such a
+     lug at half a turn whatever the sum of the two angles. QtRocket exports the lug at its own place, the same angle
+     counted the other way round. A sum that is half a turn but for rounding is exported at half a turn, on the side
+     of its sign, as in OpenRocket (`PodSetDto.h`).
+
+After these, a RockSim export warns, as the save of an `.ork` file does, when QtRocket itself would not read the whole
+file back: more components, stages and pods, levels or shroud lines than its import takes, or a larger file. A cluster
+and the instances of a pod set are exported as parts of their own, so that a design QtRocket opens can go beyond those
+bounds. The file is written all the same (`RockSimSaver.h`).
+
 ### SVG export
 
 These go on from the numbers of the lists above, as the source's comments give them ("OpenRocket bug" and the
@@ -1206,10 +1303,11 @@ component's wall, mass or sweep. Also:
   OpenRocket binds Ctrl+Y (Cmd+Y) everywhere. The other items with standard keys (Close design, Cut, Copy, ...)
   also answer the platform's alternatives, such as Ctrl+F4 on Windows.
 - Paste and Delete have no menu mnemonic: their mnemonic letters (V, and the Delete key) are not in their texts.
-- Undo, Redo, Save, Save as and Close design (also through Quit) first commit the number or text still being typed
-  in the configuration dialog. OpenRocket loses it on an undo or redo, and when it closes a saved design; QtRocket
-  then asks whether to save the change. A commit that is itself a change ends the redo history, so Redo then does
-  nothing more (`main/UndoRedoActions.h`, `main/DocumentFileOperations.h`, `main/WindowManager.h`).
+- Undo, Redo, Save, Save as, the RockSim export and Close design (also through Quit) first commit the number or
+  text still being typed in the configuration dialog. OpenRocket loses it on an undo or redo, and when it closes a
+  saved design; QtRocket then asks whether to save the change. A commit that is itself a change ends the redo
+  history, so Redo then does nothing more (`main/UndoRedoActions.h`, `main/DocumentFileOperations.h`,
+  `main/RockSimExport.h`, `main/WindowManager.h`).
 - The component tree has the keyboard focus when a window opens.
 - On macOS, Preferences is in the application menu only while a design window is open.
 - The Help menu holds License and About; on macOS, About is in the application menu alone, where OpenRocket
@@ -1218,17 +1316,17 @@ component's wall, mass or sweep. Also:
   Studio and the "Banana for scale" that Alt shows (neither is planned).
 - The File menu holds Import and "Export as" without their RASAero II items and without "Wavefront OBJ (.obj)"
   (none is planned): Import holds "RockSim (.rkt)", and "Export as" holds "RockSim (.rkt)" and "SVG (.svg)" with
-  OpenRocket's separator between them. "Export as"'s RockSim item and "Print design info" are shown disabled until
-  the milestone's later parts serve them (see the last section).
+  OpenRocket's separator between them. "Print design info" is shown disabled until printing is served (see the last
+  section).
 - Import's and "Export as"'s RockSim items and "Export as"'s SVG item show the generic import and export icons
   of their menus, where OpenRocket shows the logos of RockSim and of SVG (the user's decision: QtRocket ships no
   logo of another program).
 - Left out until later milestones, or for good: the menu items listed in the last section, with the separators that
   would then stand between nothing (Help's two). The components' popup menu and the configuration dialog's menu end
   with OpenRocket's separator and "Export as SVG (.svg)", without the "Export as OBJ (.obj)" between the two.
-- Scale, "Save decal images..." and the SVG export begin once their menu has closed. If the window is closed before
-  that, or while one of their dialogs is open, nothing more is asked, stored, written or scaled. OpenRocket runs
-  them inside the menu item.
+- Scale, "Save decal images...", the SVG export and the RockSim export begin once their menu has closed. If the
+  window is closed before that, or while one of their dialogs is open, nothing more is asked, stored, written or
+  scaled. OpenRocket runs them inside the menu item.
 
 ## Files
 
@@ -1255,9 +1353,17 @@ component's wall, mass or sweep. Also:
   the RockSim design it was (see the bugs of the Design tab, files and preferences above). Closing an imported
   design asks nothing until it is changed. What QtRocket reads differently from a RockSim file is in the list
   "RockSim import" of the bugs above.
-- The platform's native file dialogs are used, but for two that are Qt's own: Save as on macOS (the native panel
-  would ask whether to overwrite before QtRocket forces the `.ork` extension) and Import from image (it shows
-  OpenRocket's description of the import beside the files).
+- File > Export as > RockSim asks as OpenRocket does, in its order: for the file ("Export as RockSim rkt file", with
+  the name of the design's file and `.rkt` proposed when that file is in the default directory), then the overwrite
+  question for a file that exists, then, while the preferences say so, OK or Cancel to the warning that the format
+  does not support all features of QtRocket. As in OpenRocket the design keeps its file and its unsaved state, and
+  the exported file is no recent file. What the RockSim file cannot hold is told once it is written, with the texts
+  of a save's warnings ("Warnings while saving file"). What differs is in the list "RockSim export" of the bugs above
+  (`main/RockSimExport.h`).
+- The platform's native file dialogs are used, but for two kinds that are Qt's own: on macOS every question for a
+  file to save (Save as, the exports), as the native panel would ask whether to overwrite before QtRocket forces the
+  extension (`.ork`, `.rkt`, `.svg`, ...), and Import from image (it shows OpenRocket's description of the import
+  beside the files).
 - Designs open and save without OpenRocket's progress dialog and its Cancel. Even the largest example takes a
   fraction of a second.
 - A failed save shows QtRocket's error text after "An I/O error occurred while saving:", where OpenRocket shows
@@ -2093,9 +2199,9 @@ default ignitions (bug 6: see Motors, flight configurations and component preset
   form. OpenRocket's preferences are not read or imported.
 - The dialog has OpenRocket's nine pages in its order, General, UI, Design, Simulation, Warnings, Launch, Units,
   Materials and Graphics. General has the user's thrust curves and component presets, "Open last design file on
-  startup", the confirmation for discarding preferences, "Automatically open the Parts Library dialog" and "Reset
-  all preferences". Left out: the language selector, the update checks, the import and export of preferences,
-  and the RASAero and RockSim warnings (RockSim with Milestone 8).
+  startup", "Show warning when saving in RockSim format", the confirmation for discarding preferences,
+  "Automatically open the Parts Library dialog" and "Reset all preferences". Left out: the language selector, the
+  update checks, the import and export of preferences, and the RASAero warning.
 - "Add" beside the user's thrust curves or component presets first asks in a menu, "File..." or "Directory...",
   then shows the platform's dialog for a file or for a directory (the user's decision U-M3-6c). OpenRocket's
   dialog shows files and directories at once. The filters are OpenRocket's, followed by their patterns where
@@ -2199,8 +2305,8 @@ default ignitions (bug 6: see Motors, flight configurations and component preset
 
 These come with later milestones of QtRocket:
 
-- Milestone 8, what is left of it: the RockSim export (File > Export as > RockSim) and printing (File > Print
-  design info, with its Monte Carlo analysis report). The two File items are shown, disabled.
+- Milestone 8, what is left of it: printing (File > Print design info, with its Monte Carlo analysis report). The
+  File item is shown, disabled.
 - Milestone 9: packaged releases of the GUI, the splash screen, Help > Bug report.
 
 Not planned for QtRocket: RASAero import and export, Wavefront OBJ export, Photo Studio (with the motors' flames
