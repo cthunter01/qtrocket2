@@ -21,10 +21,10 @@ namespace QtRocket
 /// - FILL: Graphics2D.fill(Shape) (or fillPolygon()) of path() in color(), by the path's winding
 ///   rule (a java.awt.Polygon's is EVEN_ODD);
 /// - TEXT: Graphics2D.drawString() of a text at origin() in color(), in the sans-serif font of
-///   pointSize() points (Java's Graphics default, Helvetica in OpenRocket's PDF; plain), turned
-///   by rotation() radians about the origin (Graphics2D.rotate(theta, x, y) before drawing: a
-///   positive angle turns +x towards +y, clockwise on the page), aligned by
-///   horizontalAlignment() and verticalAlignment().
+///   pointSize() points (Java's Graphics default, plain: Helvetica in OpenRocket's PDF, the
+///   bundled DejaVu Sans in QtRocket's, Font::SANS_SERIF), turned by rotation() radians about the
+///   origin (Graphics2D.rotate(theta, x, y) before drawing: a positive angle turns +x towards
+///   +y, clockwise on the page), aligned by horizontalAlignment() and verticalAlignment().
 ///
 /// A text is either one of the templates' fixed texts (text() other than VERBATIM: the GUI shows
 /// the tr() of textKey(), or of the English text for one OpenRocket writes without a key), or
@@ -70,7 +70,9 @@ public:
     /// The font of a TEXT.
     enum class Font
     {
-        /// The sans-serif font of the templates' texts (Java's Graphics default).
+        /// The sans-serif font of the templates' texts (Java's Graphics default): Helvetica in
+        /// OpenRocket's PDF; printed in the bundled DejaVu Sans, which QtRocket's PDF embeds (the
+        /// user's decision for Milestone 8: a page looks the same on every machine).
         SANS_SERIF,
         /// The reports' font, the bundled DejaVu Serif.
         REPORT_SERIF,

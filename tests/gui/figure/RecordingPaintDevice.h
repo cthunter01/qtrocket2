@@ -1,11 +1,13 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 #include <span>
 #include <vector>
 
 #include <QBrush>
 #include <QFont>
+#include <QImage>
 #include <QPaintDevice>
 #include <QPainter>
 #include <QPainterPath>
@@ -41,7 +43,8 @@ struct RecordedPaint
         POINTS,
         /// drawText(): text(), position() and font() tell what.
         TEXT,
-        /// drawPixmap(), drawImage(), drawTiledPixmap(): the path is the target rectangle.
+        /// drawPixmap(), drawImage(), drawTiledPixmap(): the path is the target rectangle and
+        /// image the picture.
         IMAGE,
     };
 
@@ -54,21 +57,30 @@ struct RecordedPaint
     QTransform transform;
     /// Whether QPainter::Antialiasing was on.
     bool antialiased{false};
+    /// The painter's clip in the device's coordinates (setClipPath(), setClipRect() and
+    /// setClipRegion(), those of the states around this one included), or nothing where it does
+    /// not clip. An empty path is a clip that lets nothing through.
+    std::optional<QPainterPath> clip;
+    /// Whether QPainter::LosslessImageRendering was on.
+    bool losslessImages{false};
     /// The text and its baseline origin of a TEXT record.
     QString text;
     QPointF position;
     QFont   font;
+    /// The whole picture of an IMAGE record (a pixmap as an image), null for the others.
+    QImage image;
 
     /// path() mapped by transform(): where it lands on the device.
     [[nodiscard]] QPainterPath devicePath() const { return transform.map(path); }
 };
 
 /// A paint device that draws nothing and records every call a QPainter makes on it, with the pen,
-/// the brush, the transform and the antialiasing of the moment (RecordedPaint), for tests that
-/// check what is painted (shapes, pens, dashes, colours, texts) without looking at pixels. Its
-/// engine takes every QPainter feature, so that QPainter hands it the primitives as they are,
-/// with the transform in the state, and never turns them into polygons or pixels first. It
-/// reports 96 dots per inch, 32 bits per pixel and a device pixel ratio of 1.
+/// the brush, the transform, the clip, the antialiasing and the lossless pictures of the moment
+/// (RecordedPaint), for tests that check what is painted (shapes, pens, dashes, colours, texts,
+/// pictures) without looking at pixels. Nothing is cut at the clip: a call is recorded whole, with
+/// the clip beside it. Its engine takes every QPainter feature, so that QPainter hands it the
+/// primitives as they are, with the transform in the state, and never turns them into polygons or
+/// pixels first. It reports 96 dots per inch, 32 bits per pixel and a device pixel ratio of 1.
 ///
 /// A QWidget paints into it with QWidget::render(&device, QPoint(), QRegion(), {}).
 class RecordingPaintDevice : public QPaintDevice

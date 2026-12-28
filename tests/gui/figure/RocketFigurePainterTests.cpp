@@ -1,10 +1,12 @@
 #include "QtRocket/gui/figure/RocketFigurePainter.h"
 
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <limits>
 #include <memory>
 #include <optional>
+#include <set>
 #include <span>
 #include <vector>
 
@@ -31,9 +33,14 @@
 #include "QtRocket/figure/FigureView.h"
 #include "QtRocket/figure/RocketFigureGeometry.h"
 #include "QtRocket/figure/WindingRule.h"
+#include "QtRocket/gui/settings/SettingsPreferences.h"
+#include "QtRocket/gui/util/QtStrings.h"
+#include "QtRocket/gui/util/ThemeColors.h"
 #include "QtRocket/preferences/InMemoryPreferences.h"
+#include "QtRocket/preferences/PreferenceKeys.h"
 #include "QtRocket/rocket/ComponentFactory.h"
 #include "QtRocket/rocket/ComponentKind.h"
+#include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/util/Color.h"
 #include "QtRocket/util/Geometry2D.h"
@@ -41,6 +48,7 @@
 #include "QtRocket/util/Uuid.h"
 #include "RecordingPaintDevice.h"
 #include "ScopedApplicationPalette.h"
+#include "TestTempDir.h"
 #include "rocket/TestRockets.h"
 
 namespace QtRocket::Gui
@@ -402,6 +410,146 @@ TEST_F(RocketFigurePainterTest, SkipsHiddenComponentsInvisibleShapesAndTranspare
     }
     EXPECT_GT(noseShapes, 0U);
     EXPECT_EQ(paintRecords(painter, geometry).size(), withoutBody - noseShapes);
+}
+
+/// The records of @p rocket's side view, the components with the ids @p selection selected, with a
+/// painter of 1200 / 72 pixels a point, a figure's pixel @p pixelSize points (nothing: a pixel
+/// of the device).
+[[nodiscard]] std::vector<RecordedPaint> printedRecords(const Rocket&         rocket,
+                                                        std::span<const Uuid> selection,
+                                                        std::optional<double> pixelSize)
+{
+    const InMemoryPreferences  preferences;
+    const RocketFigurePainter  painter(preferences, ScopedApplicationPalette::light());
+    const RocketFigureGeometry geometry = RocketFigureGeometry::build(
+        rocket.getSelectedConfiguration(), FigureView::SIDE, 0.0, {}, false);
+    RecordingPaintDevice device(QSize(1000, 700));
+    QPainter             qpainter(&device);
+    qpainter.scale(1200.0 / 72, 1200.0 / 72);
+    painter.paint(qpainter, geometry, testProjection(), selection, pixelSize);
+    qpainter.end();
+    return device.records();
+}
+
+/// Success when @p printed is @p shown, its lines 0.4 points wide, in pixels of 72 / 1200 points,
+/// where @p shown's is a pixel, and the same but for that.
+[[nodiscard]] ::testing::AssertionResult isAsWideInPoints(const RecordedPaint& printed,
+                                                          const RecordedPaint& shown)
+{
+    constexpr double kPixelOfTheFigure = 0.4 * 1200 / 72;
+    if (printed.path != shown.path || printed.brush != shown.brush ||
+        printed.pen.style() != shown.pen.style() || printed.pen.color() != shown.pen.color())
+    {
+        return ::testing::AssertionFailure() << "another drawing";
+    }
+    if (shown.pen.style() == Qt::NoPen)
+    {
+        return ::testing::AssertionSuccess();
+    }
+    if (std::abs(printed.pen.widthF() - (shown.pen.widthF() * kPixelOfTheFigure)) > 1e-9)
+    {
+        return ::testing::AssertionFailure() << "a pen " << printed.pen.widthF() << " wide";
+    }
+    if (!printed.pen.isCosmetic() || printed.pen.dashPattern() != shown.pen.dashPattern())
+    {
+        return ::testing::AssertionFailure() << "another pen";
+    }
+    return ::testing::AssertionSuccess();
+}
+
+/// The widths of the pens of @p records, each once, in rising order.
+[[nodiscard]] std::set<double> penWidths(const std::vector<RecordedPaint>& records)
+{
+    std::set<double> widths;
+    for (const RecordedPaint& record : records)
+    {
+        if (record.pen.style() != Qt::NoPen)
+        {
+            widths.insert(record.pen.widthF());
+        }
+    }
+    return widths;
+}
+
+/// Expects each record of @p printed to be @p shown's by isAsWideInPoints().
+void expectAsWideInPoints(const std::vector<RecordedPaint>& printed,
+                          const std::vector<RecordedPaint>& shown)
+{
+    ASSERT_EQ(printed.size(), shown.size());
+    for (std::size_t index = 0; index < printed.size(); ++index)
+    {
+        EXPECT_TRUE(isAsWideInPoints(printed[index], shown[index])) << index;
+    }
+}
+
+TEST_F(RocketFigurePainterTest, APrintedFiguresPixelsHaveTheirSizeInPoints)
+{
+    // The design report's figure: Java's lines are 1 / scale metres wide, 0.4 points at the
+    // report's scale of 0.4 points a pixel; a PDF's own pixels are a 1200th of an inch.
+    const QtRocket::Test::TestBeta beta;
+    beta.fins->setLineStyle(LineStyle::DASHED);
+    const std::array<Uuid, 1>        selection{beta.nose->getId()};
+    const std::vector<RecordedPaint> shown = printedRecords(*beta.rocket, selection, std::nullopt);
+    const std::vector<RecordedPaint> printed = printedRecords(*beta.rocket, selection, 0.4);
+    expectAsWideInPoints(printed, shown);
+    EXPECT_EQ(penWidths(shown), (std::set<double>{1.0, 2.0}));
+    const std::set<double> widths = penWidths(printed);
+    ASSERT_EQ(widths.size(), 2U);
+    EXPECT_NEAR(*widths.begin(), 6.667, 0.001);
+    EXPECT_NEAR(*widths.rbegin(), 13.333, 0.001);
+}
+
+TEST_F(RocketFigurePainterTest, PensTakeTheSizeOfAPixel)
+{
+    const QPen selected =
+        RocketFigurePainter::componentPen(Qt::black, LineStyle::DASHED, true, 5.0);
+    EXPECT_EQ(selected.widthF(), 10.0);
+    // In widths of the pen: 6 and 4 pixels for a pen of 2 pixels.
+    EXPECT_EQ(selected.dashPattern(), QList<qreal>({3, 2}));
+    EXPECT_EQ(RocketFigurePainter::motorPen(Qt::black, 5.0).widthF(), 5.0);
+}
+
+/// The colour of a new component of @p kind in @p painter's figure.
+[[nodiscard]] QColor newComponentsColor(const RocketFigurePainter& painter, ComponentKind kind)
+{
+    const std::unique_ptr<RocketComponent> component =
+        ComponentFactory::createWithBuiltinMaterials(kind);
+    return painter.shapeColor(ComponentShape(FigureShape{FigureRect{0, 0, 1, 1}}, *component));
+}
+
+TEST_F(RocketFigurePainterTest, AGivenThemesDefaultColoursAreNotTheApplications)
+{
+    // The program's preferences, whose default colours follow the application's theme, under a
+    // dark one: paper gets the light theme's colours.
+    const QtRocket::Test::TempDir  directory;
+    SettingsPreferences            preferences(QtStrings::fromPath(directory.resolve("prefs.ini")));
+    const ScopedApplicationPalette dark(ScopedApplicationPalette::dark());
+    const RocketFigurePainter      shown(preferences, ScopedApplicationPalette::light());
+    const RocketFigurePainter      printed(preferences, ScopedApplicationPalette::light(),
+                                           ThemeColors::Theme::LIGHT);
+    EXPECT_NE(newComponentsColor(shown, ComponentKind::BODY_TUBE), QColor(0, 0, 240));
+    EXPECT_EQ(newComponentsColor(printed, ComponentKind::BODY_TUBE), QColor(0, 0, 240));
+    EXPECT_EQ(newComponentsColor(printed, ComponentKind::MASS_COMPONENT), QColor(0, 0, 0));
+    // A kind without a colour of its class.
+    EXPECT_EQ(newComponentsColor(printed, ComponentKind::AXIAL_STAGE), QColor(0, 0, 0));
+    const RocketFigurePainter darkPrinted(preferences, ScopedApplicationPalette::light(),
+                                          ThemeColors::Theme::DARK);
+    EXPECT_EQ(newComponentsColor(darkPrinted, ComponentKind::BODY_TUBE),
+              newComponentsColor(shown, ComponentKind::BODY_TUBE));
+
+    // The colour the user saved as the default of a class wins, a text that is none is black, as
+    // Preferences::getDefaultColor() has it, and a component's own colour comes first.
+    preferences.setDefaultColor("BodyTube", Color(1, 2, 3));
+    EXPECT_EQ(newComponentsColor(printed, ComponentKind::BODY_TUBE), QColor(1, 2, 3));
+    EXPECT_EQ(newComponentsColor(printed, ComponentKind::NOSE_CONE), QColor(0, 0, 240));
+    preferences.putString(PreferenceKeys::kComponentColorsNode, "BodyTube", "none");
+    EXPECT_EQ(newComponentsColor(printed, ComponentKind::BODY_TUBE), QColor(0, 0, 0));
+    EXPECT_EQ(newComponentsColor(shown, ComponentKind::BODY_TUBE), QColor(0, 0, 0));
+    const std::unique_ptr<RocketComponent> tube =
+        ComponentFactory::createWithBuiltinMaterials(ComponentKind::BODY_TUBE);
+    tube->setColor(Color(10, 20, 30, 40));
+    EXPECT_EQ(printed.shapeColor(ComponentShape(FigureShape{FigureRect{0, 0, 1, 1}}, *tube)),
+              QColor(10, 20, 30, 40));
 }
 
 TEST_F(RocketFigurePainterTest, SelectedComponentsAreDrawnTwoPixelsWide)

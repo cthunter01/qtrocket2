@@ -6,6 +6,8 @@
 #include <cstddef>
 #include <optional>
 #include <span>
+#include <string>
+#include <string_view>
 #include <utility>
 
 #include <QColor>
@@ -26,6 +28,7 @@
 #include "QtRocket/figure/WindingRule.h"
 #include "QtRocket/gui/util/ColorConversion.h"
 #include "QtRocket/gui/util/ThemeColors.h"
+#include "QtRocket/preferences/PreferenceKeys.h"
 #include "QtRocket/preferences/Preferences.h"
 #include "QtRocket/rocket/ComponentKind.h"
 #include "QtRocket/rocket/RocketComponent.h"
@@ -104,17 +107,51 @@ namespace
     return std::ranges::find(selection, id) != selection.end();
 }
 
+/// The default colour of a component of @p kind in @p theme, whatever theme the application shows:
+/// Preferences::getDefaultColor() with @p theme's table, the user's entries before it.
+[[nodiscard]] Color defaultColorInTheme(const Preferences& preferences, ComponentKind kind,
+                                        ThemeColors::Theme theme)
+{
+    const std::span<const std::string_view> classChain = componentClassChain(kind);
+    for (const std::string_view className : classChain)
+    {
+        if (const std::optional<std::string> color =
+                preferences.getInNode(PreferenceKeys::kComponentColorsNode, className))
+        {
+            return Preferences::parseColor(*color).value_or(Color::black());
+        }
+    }
+    const ComponentDefaults defaults = ThemeColors::defaultComponentColors(theme);
+    for (const std::string_view className : classChain)
+    {
+        const auto entry = std::ranges::find(defaults, className,
+                                             &std::pair<std::string_view, std::string_view>::first);
+        if (entry != defaults.end())
+        {
+            return Preferences::parseColor(entry->second).value_or(Color::black());
+        }
+    }
+    return Color::black();
+}
+
 }  // namespace
 
-RocketFigurePainter::RocketFigurePainter(const Preferences& preferences, QPalette palette)
-  : m_preferences(&preferences), m_palette(std::move(palette))
+RocketFigurePainter::RocketFigurePainter(const Preferences& preferences, QPalette palette,
+                                         std::optional<ThemeColors::Theme> componentTheme)
+  : m_preferences(&preferences), m_palette(std::move(palette)), m_componentTheme(componentTheme)
 {
 }
 
 void RocketFigurePainter::paint(QPainter& painter, const RocketFigureGeometry& geometry,
-                                const QTransform& projection, std::span<const Uuid> selection) const
+                                const QTransform& projection, std::span<const Uuid> selection,
+                                std::optional<double> pixelSize) const
 {
     const QTransform toDevice = projection * painter.worldTransform();
+    // The shapes are drawn in the device's coordinates: a pixel of the figure in those.
+    const double devicePixels =
+        pixelSize.has_value()
+            ? *pixelSize * std::sqrt(std::abs(painter.worldTransform().determinant()))
+            : 1.0;
 
     painter.save();
     painter.setWorldTransform(QTransform{});
@@ -140,14 +177,14 @@ void RocketFigurePainter::paint(QPainter& painter, const RocketFigureGeometry& g
         {
             continue;
         }
-        painter.setPen(
-            componentPen(color, shapeLineStyle(shape), isSelected(component.getId(), selection)));
+        painter.setPen(componentPen(color, shapeLineStyle(shape),
+                                    isSelected(component.getId(), selection), devicePixels));
         painter.drawPath(*path);
     }
 
     // Draw motors
     const QColor fillColor = motorFillColor();
-    const QPen   border    = motorPen(motorBorderColor());
+    const QPen   border    = motorPen(motorBorderColor(), devicePixels);
     for (const RocketFigureGeometry::MotorShape& motor : geometry.motors())
     {
         const std::optional<QPainterPath> path = devicePath(motor.shape, toDevice);
@@ -172,8 +209,10 @@ QColor RocketFigurePainter::shapeColor(const ComponentShape& shape) const
     {
         return ColorConversion::toQColor(*color);
     }
+    const ComponentKind kind = shape.component().kind();
     return ColorConversion::toQColor(
-        m_preferences->getDefaultColor(componentClassChain(shape.component().kind())));
+        m_componentTheme.has_value() ? defaultColorInTheme(*m_preferences, kind, *m_componentTheme)
+                                     : m_preferences->getDefaultColor(componentClassChain(kind)));
 }
 
 LineStyle RocketFigurePainter::shapeLineStyle(const ComponentShape& shape) const
@@ -195,10 +234,11 @@ QColor RocketFigurePainter::motorBorderColor() const
     return ThemeColors::color(ThemeColors::Key::MOTOR_BORDER, m_palette);
 }
 
-QPen RocketFigurePainter::componentPen(const QColor& color, LineStyle style, bool selected)
+QPen RocketFigurePainter::componentPen(const QColor& color, LineStyle style, bool selected,
+                                       double devicePixels)
 {
     const double width = selected ? kSelectedWidth : kNormalWidth;
-    QPen         pen(color, width, Qt::SolidLine, Qt::FlatCap, Qt::BevelJoin);
+    QPen         pen(color, width * devicePixels, Qt::SolidLine, Qt::FlatCap, Qt::BevelJoin);
     pen.setCosmetic(true);
     if (const QList<qreal> pattern = dashPattern(style, width); !pattern.isEmpty())
     {
@@ -207,9 +247,9 @@ QPen RocketFigurePainter::componentPen(const QColor& color, LineStyle style, boo
     return pen;
 }
 
-QPen RocketFigurePainter::motorPen(const QColor& color)
+QPen RocketFigurePainter::motorPen(const QColor& color, double devicePixels)
 {
-    QPen pen(color, kNormalWidth, Qt::SolidLine, Qt::FlatCap, Qt::BevelJoin);
+    QPen pen(color, kNormalWidth * devicePixels, Qt::SolidLine, Qt::FlatCap, Qt::BevelJoin);
     pen.setCosmetic(true);
     return pen;
 }
