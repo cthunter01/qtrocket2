@@ -41,7 +41,8 @@ CI ever needs Java. They change only through this tool. Each subdirectory is one
 | `custom-expressions` | `tests/data/goldens/gui/custom-expressions/` (`custom-expressions.json` and the three designs OpenRocket saved, `builder-probe.ork`, `simple-model-rocket.ork`, `unparsable.ork`, with `decals/`) | `CustomExpressionsDialogProbe` | `gen_custom_expressions_pins.py` | `tests/core/simulation/customexpression/CustomExpressionsDialogPins.h` (`QtRocket_test_support`): `custom_expressions_dialog_pins_golden_tests.cpp` (`CustomExpressionsDialogPinsGolden`: the designs load in QtRocket with OpenRocket's expressions, the LEDs are QtRocket's checks, the units and the run's custom types the expressions' types'); Milestone 7's run 4: `CustomExpressionsExitGolden` (`tests/gui/exit/custom_expressions_exit_tests.cpp`, through `CustomExpressionsDialogPinChecks.h`) |
 | `simulation-extensions` | `tests/data/goldens/gui/simulation-extensions/simulation-extensions.json` | `SimulationExtensionsProbe` | `gen_simulation_extensions_pins.py` | `tests/core/simulation/extension/SimulationExtensionsDialogPins.h` (`QtRocket_test_support`): `simulation_extensions_dialog_pins_golden_tests.cpp` (`SimulationExtensionsDialogPinsGolden`: the examples load in QtRocket with OpenRocket's extensions, the edits' names and configurations are QtRocket's extensions'); Milestone 7's run 4: `SimulationExtensionsExitGolden` (`tests/gui/exit/simulation_extensions_exit_tests.cpp`, through `SimulationExtensionsDialogPinChecks.h`) |
 | `svg-options-dialog` | `tests/data/goldens/gui/svg-options-dialog/svg-options-dialog.json` | `SvgOptionsDialogProbe` (with `optimizer`'s `OptimizerEnvironment`) | `gen_svg_options_dialog_pins.py` (the stored options and the offered components checked against `tests/data/goldens/interchange/svg-export/`) | `SvgOptionsDialogGolden` (`tests/gui/dialogs/svg_options_dialog_golden_tests.cpp`, through `SvgOptionsDialogPins.h`): QtRocket's `dialogs/SvgOptionsDialog` |
-| `print-dialog` | `tests/data/goldens/gui/print-dialog/print-dialog.json` | `PrintDialogProbe` (with `optimizer`'s `OptimizerEnvironment`) | `gen_print_dialog_pins.py` | `tests/gui/dialogs/print/PrintDialogPins.h`: `PrintTreeModelGolden` and `PrintTreeModelGoldenSteps` (`tests/gui/dialogs/print/print_tree_model_golden_tests.cpp`): QtRocket's `dialogs/print/PrintTreeModel`; the dialogs' part is for QtRocket's print dialog and print settings dialog (Milestone 8's run 3) |
+| `print-dialog` | `tests/data/goldens/gui/print-dialog/print-dialog.json` | `PrintDialogProbe` (with `optimizer`'s `OptimizerEnvironment`) | `gen_print_dialog_pins.py` | `tests/gui/dialogs/print/PrintDialogPins.h`: `PrintTreeModelGolden` and `PrintTreeModelGoldenSteps` (`tests/gui/dialogs/print/print_tree_model_golden_tests.cpp`): QtRocket's `dialogs/print/PrintTreeModel`; `PrintDialogGolden` and `PrintSettingsDialogGolden` (`print_dialog_golden_tests.cpp` and `print_settings_dialog_golden_tests.cpp` there): QtRocket's `dialogs/print/PrintDialog` and `PrintSettingsDialog` |
+| `monte-carlo-report-options` | `tests/data/goldens/gui/monte-carlo-report-options/monte-carlo-report-options.json` | `MonteCarloReportOptionsProbe` (with `MonteCarloReportOptionsAccess` in OpenRocket's package and `optimizer`'s `OptimizerEnvironment`) | `gen_monte_carlo_report_options_pins.py` | `MonteCarloReportOptionsGolden` (`tests/gui/dialogs/print/monte_carlo_report_options_golden_tests.cpp`, through `MonteCarloReportOptionsPins.h`): QtRocket's `dialogs/print/MonteCarloReportOptionsDialog` and `MonteCarloReportTableModel` |
 
 `shared/probe/DelegatingGraphics2D.java` is a `Graphics2D` that forwards every call to another one (written
 once from the JDK's `Graphics2D` with a reflection helper that is not kept; edit it by hand); `figure-paint`
@@ -1764,6 +1765,51 @@ difference. It writes no value of its own but the fixes' titles.
 `PrintTreeModelGolden` (`tests/gui/dialogs/print/print_tree_model_golden_tests.cpp`, through `PrintDialogPins.h`) makes
 QtRocket's two trees over every example, settled, and compares their rows and selections with the fixed form, exactly;
 `PrintTreeModelGoldenSteps` repeats the steps.
+`PrintDialogGolden` and `PrintSettingsDialogGolden` (`print_dialog_golden_tests.cpp` and
+`print_settings_dialog_golden_tests.cpp` in the same directory) compare the two dialogs, their facts, their walks and
+their states or settings, with the fixed form, and check that OpenRocket's form differs from it by the fixed bugs alone.
+
+## monte-carlo-report-options
+
+Milestone 8's run 3, part D4: OpenRocket's choice of the simulations of the Monte Carlo report
+(`gui/dialogs/MonteCarloReportOptionsPanel`, which `PrintDialog` shows in a JOptionPane when "Monte Carlo report" is
+ticked), for QtRocket's `dialogs/print/`. One JSON document,
+`tests/data/goldens/gui/monte-carlo-report-options/monte-carlo-report-options.json`, written whole, from
+`MonteCarloReportOptionsProbe` (under `xvfb-run`) in the family `optimizer`'s environment
+(`optimizer/probe/OptimizerEnvironment.java`, compiled with it: `probe_sources` in `generate.sh`). The panel's class and
+its methods are package private: `MonteCarloReportOptionsAccess`, a class of the probe's own in the package
+`info.openrocket.swing.gui.dialogs`, reaches them.
+
+The probe loads the example "A simple model rocket", settles it, and configures its five simulations in every way the
+panel tells apart: settings of 40 runs with their result in the cache; settings of 1500 runs with the result of 1000
+runs there; settings of 25 runs without a result; and twice nothing. The results are made by hand: nothing is flown.
+The panel is never shown. The Monte Carlo setup dialogs it opens are, on the virtual display; a timer finds each one,
+stores the step's settings through the API, or none, and disposes it.
+
+No bug of OpenRocket's that QtRocket fixes lies in the panel, so everything is there once, as OpenRocket has it.
+`monte-carlo-report-options.json` holds:
+- "design": the example's "file", its "rocket"'s name and its "simulations", each with its "name", the run count of its
+  settings ("runs", or null) and that of the result in the cache ("cachedRuns", or null);
+- "panel": its "preferredSize", its table's "columns" ("name", "preferredWidth", "maxWidth" or null for none, "class",
+  the model's column class) and the text of its button, "configure";
+- "states": the panel as it opens and after each of nine steps, one after the other. A state is its "action" ("open";
+  "tick" and "untick", `JTable.setValueAt()` of the "row"'s first cell; "select", the row selected; "configure", the
+  button's `doClick()`; "refresh", `refreshStatuses()` after the row's simulation lost its settings), the "setup" dialog
+  the step opened (null, or the "simulation" it was opened for and the "runs" of the settings it stored, or null), the
+  "rows" (each cell its "value" and Java "class"), "configureEnabled", the "selectedRow" (or null) and "chosen", the
+  names `getSelectedSimulations()` answers. The steps: a tick taken away and given back; a tick on a simulation without
+  settings whose setup dialog stores none (it stays unticked) and again with 60 runs (it is ticked); that tick taken
+  away, and 90 runs stored through the button (it stays unticked); and settings that went (the row stays ticked, and is
+  not chosen).
+
+The generator refuses a table whose simulations or steps are other ones, or whose states contradict the panel's rules
+(the status by the settings and the cache, what a tick and a setup dialog change, which simulations are chosen). It
+writes no value of its own.
+
+`MonteCarloReportOptionsGolden` (`tests/gui/dialogs/print/monte_carlo_report_options_golden_tests.cpp`, through
+`MonteCarloReportOptionsPins.h`) repeats the steps in QtRocket's dialog over the same design and compares every state,
+exactly. One difference is expected, after the last step: Java's `refreshStatuses()` clears the table's selection, which
+disables Configure, and QtRocket's `refresh()` keeps both.
 
 ## Regenerating
 
@@ -1789,9 +1835,9 @@ Requirements:
   and refuses classes of another commit (`ALLOW_OTHER_COMMIT=1` overrides).
 - `python3`, `clang-format` and, for `rocket-panel`, `thrust-curves`, `flight-config`, `preset-chooser`,
   `open-designs`, `simulation-table`, `simulation-dialog`, `plot-dialog`, `scale-dialog`, `design-tab`,
-  `appearance-panel`, `materials`, `svg-options-dialog` and `print-dialog`, `xvfb-run`; for `design-tab`, an Xvfb whose
-  GLX gives OpenGL 3.3 (Mesa's llvmpipe does: OpenRocket's 3D view is made for its Milestone 6 surfaces; LWJGL's
-  natives come from the jars of the class path).
+  `appearance-panel`, `materials`, `svg-options-dialog`, `print-dialog` and `monte-carlo-report-options`, `xvfb-run`;
+  for `design-tab`, an Xvfb whose GLX gives OpenGL 3.3 (Mesa's llvmpipe does: OpenRocket's 3D view is made for its
+  Milestone 6 surfaces; LWJGL's natives come from the jars of the class path).
 
 ```sh
 OPENROCKET_DIR=/path/to/openrocket OPENROCKET_CLASSPATH=... tools/openrocket-gui-pins/generate.sh        # every family
@@ -1955,6 +2001,10 @@ UI font, are those outside any desktop session, where the family runs as the oth
 `print-dialog` (Milestone 8) reseeds from the design's file name before each load in the same way (the table shows no
 UUID); it prints no size and no time, and the one thing it would read from the machine, the default paper size, is given
 by `PAPERSIZE=A4`. Two runs gave the same table.
+`monte-carlo-report-options` (Milestone 8) reseeds from the design's file name before its load in the same way (the
+table shows no UUID); its setup dialogs are answered from a timer, but what it prints does not depend on when the timer
+fires (the step waits for its modal dialog), and it prints no size but the panel's preferred one, a constant. Two runs
+gave the same table.
 `figure3d-meshes` (Milestone 6) reseeds from the design's name before each design and from "case <name>" before each
 case (a case builds its design, which draws UUIDs; nothing it prints depends on them: the components are printed in
 tree order); it runs headless, outside any desktop session as the other families, and prints nothing that depends on
@@ -2191,6 +2241,10 @@ Milestone 8's run 3, part D1, added `print-dialog` (OpenRocket's Print or export
 of what can be printed in both shapes, clicks on the boxes of three of them, and the dialog and the Print settings
 dialog themselves), each as OpenRocket has it and with QtRocket's fixes of OpenRocket bugs 246 to 249 and 251 made by
 the probe. Two runs of `--check` gave the same table.
+
+Milestone 8's run 3, part D4, added `monte-carlo-report-options` (OpenRocket's choice of the simulations of the Monte
+Carlo report over "A simple model rocket", as it opens and after nine steps), as OpenRocket has it: no fix is applied.
+Two runs of `--check` gave the same table.
 
 The other generators of GUI-related tables: `tools/openrocket-panel-pins` (the configuration panels' pins),
 `tools/openrocket-goldens/figure-pins` (the core's figure shapes), `tools/openrocket-component-factory`,

@@ -115,6 +115,11 @@
 #                      Print settings dialog: the tree of what can be printed, unstaged and staged, for each example
 #                      design, the ticks after some clicks, the two dialogs' walks and states, as OpenRocket has them and
 #                      with QtRocket's fixes of OpenRocket's bugs 246 to 249 and 251; the probe runs under xvfb-run)
+#   monte-carlo-report-options
+#                      tests/data/goldens/gui/monte-carlo-report-options/monte-carlo-report-options.json (OpenRocket's
+#                      choice of the Monte Carlo report's simulations over the example "A simple model rocket", its
+#                      simulations configured in every way it tells apart: its table as it opens and after ticks and
+#                      setup dialogs, and which simulations it then answers; the probe runs under xvfb-run)
 #
 # Every table is written into the work directory first (a spliced test file into a copy of the committed
 # one) and compared with the committed file byte for byte: an equal table leaves the committed file as it
@@ -151,7 +156,7 @@
 # .clang-format) and, for rocket-panel, thrust-curves, flight-config, preset-chooser, open-designs,
 # simulation-table, simulation-dialog, plot-dialog, scale-dialog, design-tab, appearance-panel, materials,
 # optimizer, landing-dispersion, component-analysis, custom-expressions, simulation-extensions,
-# svg-options-dialog and print-dialog, xvfb-run.
+# svg-options-dialog, print-dialog and monte-carlo-report-options, xvfb-run.
 set -euo pipefail
 
 all_families=(figure-paint rocket-info ribbon rocket-panel preferences scale-figure material-binding
@@ -163,7 +168,8 @@ all_families=(figure-paint rocket-info ribbon rocket-panel preferences scale-fig
     custom-expressions
     simulation-extensions
     svg-options-dialog
-    print-dialog)
+    print-dialog
+    monte-carlo-report-options)
 
 check=false
 families=()
@@ -230,7 +236,7 @@ for family in rocket-panel thrust-curves flight-config preset-chooser open-desig
 done
 # The families of Milestone 5, run 1, group N, of Milestone 7 and of Milestone 8 that need a display.
 for family in design-tab appearance-panel materials optimizer landing-dispersion component-analysis \
-    custom-expressions simulation-extensions svg-options-dialog print-dialog; do
+    custom-expressions simulation-extensions svg-options-dialog print-dialog monte-carlo-report-options; do
     if [[ " ${families[*]} " == *" ${family} "* ]] && ! command -v xvfb-run > /dev/null; then
         echo "error: xvfb-run is not on PATH (${family}'s probe needs a display)" >&2
         exit 1
@@ -890,6 +896,20 @@ for family in "${families[@]}"; do
         file=tests/data/goldens/gui/print-dialog/print-dialog.json
         python3 -I "${here}/${family}/gen_print_dialog_pins.py" "${work}/PrintDialogProbe.txt" "${examples}" \
             "${out}/$(basename "${file}")" "${commit}"
+        ;;
+    monte-carlo-report-options)
+        # OpenRocket's choice of the Monte Carlo report's simulations (MonteCarloReportOptionsPanel, a panel of the package
+        # info.openrocket.swing.gui.dialogs, which the probe reaches through MonteCarloReportOptionsAccess in that package)
+        # over the example "A simple model rocket", whose simulations the probe configures and gives hand-made results. The
+        # panel is never shown; the Monte Carlo setup dialogs it opens are (JDialogs, on the virtual display), and a timer
+        # disposes them. The probe loads the design in the family optimizer's environment (its OptimizerEnvironment). A
+        # JSON document, written whole (nothing to copy first).
+        probe_sources=("${here}/optimizer/probe/OptimizerEnvironment.java")
+        run_probe "${family}" MonteCarloReportOptionsProbe xvfb "${repo}" "${repo}/data/components"
+        probe_sources=()
+        file=tests/data/goldens/gui/monte-carlo-report-options/monte-carlo-report-options.json
+        python3 -I "${here}/${family}/gen_monte_carlo_report_options_pins.py" \
+            "${work}/MonteCarloReportOptionsProbe.txt" "${out}/$(basename "${file}")" "${commit}"
         ;;
     esac
     finish "${file}"

@@ -1,0 +1,480 @@
+{
+ "design": {
+  "file": "A simple model rocket.ork",
+  "rocket": "A simple model rocket",
+  "simulations": [
+   {"cachedRuns":40,"name":"Simulation 1","runs":40},
+   {"cachedRuns":1000,"name":"Simulation 2","runs":1500},
+   {"cachedRuns":null,"name":"Simulation 3 - too short delay","runs":25},
+   {"cachedRuns":null,"name":"Simulation 4","runs":null},
+   {"cachedRuns":null,"name":"Simulation 5","runs":null}
+  ]
+ },
+ "generator": "tools/openrocket-gui-pins/generate.sh monte-carlo-report-options (MonteCarloReportOptionsProbe)",
+ "openrocket": {"commit":"5f164fd0e05d6e188857b0185601293b7a6e9eaf"},
+ "panel": {
+  "columns": [
+   {"class":"java.lang.Boolean","maxWidth":55,"name":"Include","preferredWidth":55},
+   {"class":"java.lang.String","maxWidth":null,"name":"Simulation","preferredWidth":75},
+   {"class":"java.lang.String","maxWidth":null,"name":"Flight configuration","preferredWidth":145},
+   {"class":"java.lang.Integer","maxWidth":null,"name":"Runs","preferredWidth":60},
+   {"class":"java.lang.String","maxWidth":null,"name":"Result status","preferredWidth":90}
+  ],
+  "configure": "Configure\u2026",
+  "preferredSize": [700,240]
+ },
+ "schema": "monte-carlo-report-options",
+ "schemaVersion": 1,
+ "states": [
+  {
+   "action": "open",
+   "chosen": ["Simulation 1","Simulation 2","Simulation 3 - too short delay"],
+   "configureEnabled": false,
+   "row": null,
+   "rows": [
+    [
+     {"class":"java.lang.Boolean","value":true},
+     {"class":"java.lang.String","value":"Simulation 1"},
+     {"class":"java.lang.String","value":"[A8-3]"},
+     {"class":"java.lang.Integer","value":40},
+     {"class":"java.lang.String","value":"Cached"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":true},
+     {"class":"java.lang.String","value":"Simulation 2"},
+     {"class":"java.lang.String","value":"[B4-4]"},
+     {"class":"java.lang.Integer","value":1500},
+     {"class":"java.lang.String","value":"Must be run"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":true},
+     {"class":"java.lang.String","value":"Simulation 3 - too short delay"},
+     {"class":"java.lang.String","value":"[C6-3]"},
+     {"class":"java.lang.Integer","value":25},
+     {"class":"java.lang.String","value":"Must be run"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":false},
+     {"class":"java.lang.String","value":"Simulation 4"},
+     {"class":"java.lang.String","value":"[C6-5]"},
+     {"class":null,"value":null},
+     {"class":"java.lang.String","value":"Not configured"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":false},
+     {"class":"java.lang.String","value":"Simulation 5"},
+     {"class":"java.lang.String","value":"[C6-7]"},
+     {"class":null,"value":null},
+     {"class":"java.lang.String","value":"Not configured"}
+    ]
+   ],
+   "selectedRow": null,
+   "setup": null
+  },
+  {
+   "action": "untick",
+   "chosen": ["Simulation 2","Simulation 3 - too short delay"],
+   "configureEnabled": false,
+   "row": 0,
+   "rows": [
+    [
+     {"class":"java.lang.Boolean","value":false},
+     {"class":"java.lang.String","value":"Simulation 1"},
+     {"class":"java.lang.String","value":"[A8-3]"},
+     {"class":"java.lang.Integer","value":40},
+     {"class":"java.lang.String","value":"Cached"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":true},
+     {"class":"java.lang.String","value":"Simulation 2"},
+     {"class":"java.lang.String","value":"[B4-4]"},
+     {"class":"java.lang.Integer","value":1500},
+     {"class":"java.lang.String","value":"Must be run"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":true},
+     {"class":"java.lang.String","value":"Simulation 3 - too short delay"},
+     {"class":"java.lang.String","value":"[C6-3]"},
+     {"class":"java.lang.Integer","value":25},
+     {"class":"java.lang.String","value":"Must be run"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":false},
+     {"class":"java.lang.String","value":"Simulation 4"},
+     {"class":"java.lang.String","value":"[C6-5]"},
+     {"class":null,"value":null},
+     {"class":"java.lang.String","value":"Not configured"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":false},
+     {"class":"java.lang.String","value":"Simulation 5"},
+     {"class":"java.lang.String","value":"[C6-7]"},
+     {"class":null,"value":null},
+     {"class":"java.lang.String","value":"Not configured"}
+    ]
+   ],
+   "selectedRow": null,
+   "setup": null
+  },
+  {
+   "action": "tick",
+   "chosen": ["Simulation 1","Simulation 2","Simulation 3 - too short delay"],
+   "configureEnabled": false,
+   "row": 0,
+   "rows": [
+    [
+     {"class":"java.lang.Boolean","value":true},
+     {"class":"java.lang.String","value":"Simulation 1"},
+     {"class":"java.lang.String","value":"[A8-3]"},
+     {"class":"java.lang.Integer","value":40},
+     {"class":"java.lang.String","value":"Cached"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":true},
+     {"class":"java.lang.String","value":"Simulation 2"},
+     {"class":"java.lang.String","value":"[B4-4]"},
+     {"class":"java.lang.Integer","value":1500},
+     {"class":"java.lang.String","value":"Must be run"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":true},
+     {"class":"java.lang.String","value":"Simulation 3 - too short delay"},
+     {"class":"java.lang.String","value":"[C6-3]"},
+     {"class":"java.lang.Integer","value":25},
+     {"class":"java.lang.String","value":"Must be run"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":false},
+     {"class":"java.lang.String","value":"Simulation 4"},
+     {"class":"java.lang.String","value":"[C6-5]"},
+     {"class":null,"value":null},
+     {"class":"java.lang.String","value":"Not configured"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":false},
+     {"class":"java.lang.String","value":"Simulation 5"},
+     {"class":"java.lang.String","value":"[C6-7]"},
+     {"class":null,"value":null},
+     {"class":"java.lang.String","value":"Not configured"}
+    ]
+   ],
+   "selectedRow": null,
+   "setup": null
+  },
+  {
+   "action": "select",
+   "chosen": ["Simulation 1","Simulation 2","Simulation 3 - too short delay"],
+   "configureEnabled": true,
+   "row": 1,
+   "rows": [
+    [
+     {"class":"java.lang.Boolean","value":true},
+     {"class":"java.lang.String","value":"Simulation 1"},
+     {"class":"java.lang.String","value":"[A8-3]"},
+     {"class":"java.lang.Integer","value":40},
+     {"class":"java.lang.String","value":"Cached"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":true},
+     {"class":"java.lang.String","value":"Simulation 2"},
+     {"class":"java.lang.String","value":"[B4-4]"},
+     {"class":"java.lang.Integer","value":1500},
+     {"class":"java.lang.String","value":"Must be run"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":true},
+     {"class":"java.lang.String","value":"Simulation 3 - too short delay"},
+     {"class":"java.lang.String","value":"[C6-3]"},
+     {"class":"java.lang.Integer","value":25},
+     {"class":"java.lang.String","value":"Must be run"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":false},
+     {"class":"java.lang.String","value":"Simulation 4"},
+     {"class":"java.lang.String","value":"[C6-5]"},
+     {"class":null,"value":null},
+     {"class":"java.lang.String","value":"Not configured"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":false},
+     {"class":"java.lang.String","value":"Simulation 5"},
+     {"class":"java.lang.String","value":"[C6-7]"},
+     {"class":null,"value":null},
+     {"class":"java.lang.String","value":"Not configured"}
+    ]
+   ],
+   "selectedRow": 1,
+   "setup": null
+  },
+  {
+   "action": "tick",
+   "chosen": ["Simulation 1","Simulation 2","Simulation 3 - too short delay"],
+   "configureEnabled": true,
+   "row": 3,
+   "rows": [
+    [
+     {"class":"java.lang.Boolean","value":true},
+     {"class":"java.lang.String","value":"Simulation 1"},
+     {"class":"java.lang.String","value":"[A8-3]"},
+     {"class":"java.lang.Integer","value":40},
+     {"class":"java.lang.String","value":"Cached"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":true},
+     {"class":"java.lang.String","value":"Simulation 2"},
+     {"class":"java.lang.String","value":"[B4-4]"},
+     {"class":"java.lang.Integer","value":1500},
+     {"class":"java.lang.String","value":"Must be run"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":true},
+     {"class":"java.lang.String","value":"Simulation 3 - too short delay"},
+     {"class":"java.lang.String","value":"[C6-3]"},
+     {"class":"java.lang.Integer","value":25},
+     {"class":"java.lang.String","value":"Must be run"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":false},
+     {"class":"java.lang.String","value":"Simulation 4"},
+     {"class":"java.lang.String","value":"[C6-5]"},
+     {"class":null,"value":null},
+     {"class":"java.lang.String","value":"Not configured"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":false},
+     {"class":"java.lang.String","value":"Simulation 5"},
+     {"class":"java.lang.String","value":"[C6-7]"},
+     {"class":null,"value":null},
+     {"class":"java.lang.String","value":"Not configured"}
+    ]
+   ],
+   "selectedRow": 1,
+   "setup": {"runs":null,"simulation":"Simulation 4"}
+  },
+  {
+   "action": "tick",
+   "chosen": ["Simulation 1","Simulation 2","Simulation 3 - too short delay","Simulation 4"],
+   "configureEnabled": true,
+   "row": 3,
+   "rows": [
+    [
+     {"class":"java.lang.Boolean","value":true},
+     {"class":"java.lang.String","value":"Simulation 1"},
+     {"class":"java.lang.String","value":"[A8-3]"},
+     {"class":"java.lang.Integer","value":40},
+     {"class":"java.lang.String","value":"Cached"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":true},
+     {"class":"java.lang.String","value":"Simulation 2"},
+     {"class":"java.lang.String","value":"[B4-4]"},
+     {"class":"java.lang.Integer","value":1500},
+     {"class":"java.lang.String","value":"Must be run"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":true},
+     {"class":"java.lang.String","value":"Simulation 3 - too short delay"},
+     {"class":"java.lang.String","value":"[C6-3]"},
+     {"class":"java.lang.Integer","value":25},
+     {"class":"java.lang.String","value":"Must be run"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":true},
+     {"class":"java.lang.String","value":"Simulation 4"},
+     {"class":"java.lang.String","value":"[C6-5]"},
+     {"class":"java.lang.Integer","value":60},
+     {"class":"java.lang.String","value":"Must be run"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":false},
+     {"class":"java.lang.String","value":"Simulation 5"},
+     {"class":"java.lang.String","value":"[C6-7]"},
+     {"class":null,"value":null},
+     {"class":"java.lang.String","value":"Not configured"}
+    ]
+   ],
+   "selectedRow": 1,
+   "setup": {"runs":60,"simulation":"Simulation 4"}
+  },
+  {
+   "action": "untick",
+   "chosen": ["Simulation 1","Simulation 2","Simulation 3 - too short delay"],
+   "configureEnabled": true,
+   "row": 3,
+   "rows": [
+    [
+     {"class":"java.lang.Boolean","value":true},
+     {"class":"java.lang.String","value":"Simulation 1"},
+     {"class":"java.lang.String","value":"[A8-3]"},
+     {"class":"java.lang.Integer","value":40},
+     {"class":"java.lang.String","value":"Cached"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":true},
+     {"class":"java.lang.String","value":"Simulation 2"},
+     {"class":"java.lang.String","value":"[B4-4]"},
+     {"class":"java.lang.Integer","value":1500},
+     {"class":"java.lang.String","value":"Must be run"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":true},
+     {"class":"java.lang.String","value":"Simulation 3 - too short delay"},
+     {"class":"java.lang.String","value":"[C6-3]"},
+     {"class":"java.lang.Integer","value":25},
+     {"class":"java.lang.String","value":"Must be run"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":false},
+     {"class":"java.lang.String","value":"Simulation 4"},
+     {"class":"java.lang.String","value":"[C6-5]"},
+     {"class":"java.lang.Integer","value":60},
+     {"class":"java.lang.String","value":"Must be run"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":false},
+     {"class":"java.lang.String","value":"Simulation 5"},
+     {"class":"java.lang.String","value":"[C6-7]"},
+     {"class":null,"value":null},
+     {"class":"java.lang.String","value":"Not configured"}
+    ]
+   ],
+   "selectedRow": 1,
+   "setup": null
+  },
+  {
+   "action": "select",
+   "chosen": ["Simulation 1","Simulation 2","Simulation 3 - too short delay"],
+   "configureEnabled": true,
+   "row": 3,
+   "rows": [
+    [
+     {"class":"java.lang.Boolean","value":true},
+     {"class":"java.lang.String","value":"Simulation 1"},
+     {"class":"java.lang.String","value":"[A8-3]"},
+     {"class":"java.lang.Integer","value":40},
+     {"class":"java.lang.String","value":"Cached"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":true},
+     {"class":"java.lang.String","value":"Simulation 2"},
+     {"class":"java.lang.String","value":"[B4-4]"},
+     {"class":"java.lang.Integer","value":1500},
+     {"class":"java.lang.String","value":"Must be run"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":true},
+     {"class":"java.lang.String","value":"Simulation 3 - too short delay"},
+     {"class":"java.lang.String","value":"[C6-3]"},
+     {"class":"java.lang.Integer","value":25},
+     {"class":"java.lang.String","value":"Must be run"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":false},
+     {"class":"java.lang.String","value":"Simulation 4"},
+     {"class":"java.lang.String","value":"[C6-5]"},
+     {"class":"java.lang.Integer","value":60},
+     {"class":"java.lang.String","value":"Must be run"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":false},
+     {"class":"java.lang.String","value":"Simulation 5"},
+     {"class":"java.lang.String","value":"[C6-7]"},
+     {"class":null,"value":null},
+     {"class":"java.lang.String","value":"Not configured"}
+    ]
+   ],
+   "selectedRow": 3,
+   "setup": null
+  },
+  {
+   "action": "configure",
+   "chosen": ["Simulation 1","Simulation 2","Simulation 3 - too short delay"],
+   "configureEnabled": true,
+   "row": 3,
+   "rows": [
+    [
+     {"class":"java.lang.Boolean","value":true},
+     {"class":"java.lang.String","value":"Simulation 1"},
+     {"class":"java.lang.String","value":"[A8-3]"},
+     {"class":"java.lang.Integer","value":40},
+     {"class":"java.lang.String","value":"Cached"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":true},
+     {"class":"java.lang.String","value":"Simulation 2"},
+     {"class":"java.lang.String","value":"[B4-4]"},
+     {"class":"java.lang.Integer","value":1500},
+     {"class":"java.lang.String","value":"Must be run"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":true},
+     {"class":"java.lang.String","value":"Simulation 3 - too short delay"},
+     {"class":"java.lang.String","value":"[C6-3]"},
+     {"class":"java.lang.Integer","value":25},
+     {"class":"java.lang.String","value":"Must be run"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":false},
+     {"class":"java.lang.String","value":"Simulation 4"},
+     {"class":"java.lang.String","value":"[C6-5]"},
+     {"class":"java.lang.Integer","value":90},
+     {"class":"java.lang.String","value":"Must be run"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":false},
+     {"class":"java.lang.String","value":"Simulation 5"},
+     {"class":"java.lang.String","value":"[C6-7]"},
+     {"class":null,"value":null},
+     {"class":"java.lang.String","value":"Not configured"}
+    ]
+   ],
+   "selectedRow": 3,
+   "setup": {"runs":90,"simulation":"Simulation 4"}
+  },
+  {
+   "action": "refresh",
+   "chosen": ["Simulation 1","Simulation 2"],
+   "configureEnabled": false,
+   "row": 2,
+   "rows": [
+    [
+     {"class":"java.lang.Boolean","value":true},
+     {"class":"java.lang.String","value":"Simulation 1"},
+     {"class":"java.lang.String","value":"[A8-3]"},
+     {"class":"java.lang.Integer","value":40},
+     {"class":"java.lang.String","value":"Cached"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":true},
+     {"class":"java.lang.String","value":"Simulation 2"},
+     {"class":"java.lang.String","value":"[B4-4]"},
+     {"class":"java.lang.Integer","value":1500},
+     {"class":"java.lang.String","value":"Must be run"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":true},
+     {"class":"java.lang.String","value":"Simulation 3 - too short delay"},
+     {"class":"java.lang.String","value":"[C6-3]"},
+     {"class":null,"value":null},
+     {"class":"java.lang.String","value":"Not configured"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":false},
+     {"class":"java.lang.String","value":"Simulation 4"},
+     {"class":"java.lang.String","value":"[C6-5]"},
+     {"class":"java.lang.Integer","value":90},
+     {"class":"java.lang.String","value":"Must be run"}
+    ],
+    [
+     {"class":"java.lang.Boolean","value":false},
+     {"class":"java.lang.String","value":"Simulation 5"},
+     {"class":"java.lang.String","value":"[C6-7]"},
+     {"class":null,"value":null},
+     {"class":"java.lang.String","value":"Not configured"}
+    ]
+   ],
+   "selectedRow": null,
+   "setup": null
+  }
+ ]
+}
