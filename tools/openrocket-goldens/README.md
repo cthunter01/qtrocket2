@@ -9,6 +9,8 @@ QtRocket's golden tests (`tests/core/goldens/*_golden_tests.cpp`, plan section 6
 port against these files. The data is committed; neither CMake nor CI ever needs Java.
 
 - `generate.sh`: builds the dumper and regenerates `tests/data/goldens/` (see [Regenerating](#regenerating)).
+- `harness_classpath.sh`: how `generate.sh` and `interop.sh`, which source it, get the harness's class path: with
+  Gradle, or without it over `OPENROCKET_CLASSPATH` (see [Regenerating](#regenerating)).
 - `build.gradle`, `settings.gradle`: a stand-alone Gradle project that compiles OpenRocket's `core`,
   the shape providers of its Swing module's 2D rocket figure (the package
   `info.openrocket.swing.gui.rocketfigure`) and the quality settings of its 3D view
@@ -957,9 +959,30 @@ a run (the order of the events and of the listener calls, the warnings, the abor
 Requirements: JDK 17 (`java` on the path, or `JAVA=...`; `generate.sh` refuses any other version,
 because `Double.toString`, which writes every number, changed in JDK 19 (JDK-4511638) and would
 rewrite committed values), a checkout of OpenRocket (`OPENROCKET_DIR`, default `../openrocket` next
-to the QtRocket repository) with the `openrocket-database` submodule, and either network access or a
-Gradle cache that already holds OpenRocket's dependencies (building OpenRocket once fills it).
-OpenRocket's own Gradle wrapper is used; nothing is vendored here.
+to the QtRocket repository) with the `openrocket-database` submodule, and one of two ways to
+OpenRocket's classes (`harness_classpath.sh`, which `generate.sh` and `interop.sh` share):
+
+- **Gradle**, when `OPENROCKET_CLASSPATH` is not set: OpenRocket's own Gradle wrapper compiles
+  OpenRocket's core and the harness into `tools/openrocket-goldens/build/`; nothing is vendored here. It
+  needs network access or a Gradle cache that already holds OpenRocket's dependencies (building
+  OpenRocket once fills it), and leaves a daemon running: stop it afterwards
+  (`<openrocket>/gradlew --stop`).
+- **`OPENROCKET_CLASSPATH`**, the run-time class path of OpenRocket's swing module (its compiled classes
+  and resources, core's, and the jars of their dependencies), as the other tools take it: `javac`
+  (`JAVAC`, default the one on the path, Java 17) compiles `ServicesForTesting` of the checkout and the
+  harness against it into `tools/openrocket-goldens/build/classpath-branch/`, with the warnings as errors
+  as in `build.gradle`. Gradle is never started, leaves no daemon and touches no cache. The classes must
+  be built from the checkout's `HEAD`: the `build.version` in core's `build.properties`, which the goldens
+  hold as `creator=`, has to end in its 9-character commit hash (`python3` reads it). A variable that is
+  set but empty, an empty entry and an entry that does not exist are errors, never a reason to start
+  Gradle. `build/goldens-classpath.txt`, which Gradle writes, is not read.
+
+```sh
+OPENROCKET_CLASSPATH="$(cat openrocket-classpath.txt)" tools/openrocket-goldens/generate.sh   # without Gradle
+```
+
+Both ways write the same data: with `OPENROCKET_CLASSPATH` a full run at the commit of the goldens
+(Milestone 8, run 3, part E2) wrote the committed 618 files, byte for byte, in half a minute.
 
 To reproduce the committed data, check out the commit recorded in `manifest.json`
 (`openrocket.commit`) with its submodule first:
@@ -983,8 +1006,9 @@ initialized at the commit the superproject records or has local changes. It warn
 checkout's commit differs from the one in the existing `manifest.json`. It then records
 `git rev-parse HEAD` and the submodule's recorded commit in `manifest.json`, compiles OpenRocket's
 `core` (and `ServicesForTesting`, the figure's shape providers and the 3D view's quality settings) into
-`tools/openrocket-goldens/build/`, runs `GoldenDumper` with a fixed locale and time zone, and prints
-the size of the data. A run takes a few minutes. It deletes
+`tools/openrocket-goldens/build/` (with `OPENROCKET_CLASSPATH` only `ServicesForTesting`, beside the
+harness), runs `GoldenDumper` with a fixed locale and time zone, and prints
+the size of the data. A run takes a few minutes with Gradle. It deletes
 and rewrites only the `example-*`, `testrocket-*`, `legacy-*`, `coverage-*` and `rocksim-*`
 directories, `presets/presets.json` and `manifest.json`.
 
@@ -1093,9 +1117,11 @@ Plan section 7 asks that a design QtRocket saved opens in OpenRocket without a w
 asks more of every file: that OpenRocket gets from QtRocket's save the design it gets from its own
 save of the same input. It is run by hand, at a milestone exit or after a change to the saver; CI
 has no Java and never runs it. Its inputs are those of the manifest's `inputs` and
-`resaves.inputs` and the GUI's (below); the RockSim imports of `rocksim` are none (no saver of
-QtRocket's writes a RockSim file yet, and an import's `.ork` save is held to OpenRocket's re-save
-by `RockSimImportGolden`). Two steps:
+`resaves.inputs` and the GUI's (below), Milestone 8's two of the RockSim format among them: a RockSim
+design the GUI imported and saved, and a RockSim file it exported. The other RockSim imports of the
+manifest's `rocksim` are none: the C++ tests hold the `.ork` save of each import to OpenRocket's
+re-save (`RockSimImportGolden`, and `RockSimImportExitGolden` for the GUI's), and the text of each export
+to OpenRocket's (`RockSimExportGolden`, `RockSimExportExitGolden`). Two steps:
 
 ```sh
 # 1. QtRocket writes its saves (DISABLED_ tests, which ctest and CI never run), the core's first:
@@ -1115,7 +1141,7 @@ first (the files of the names it can write, and the GUI's saves below, nothing e
 files, each named `<input>.<form>.ork` after the input of `manifest.json` and the form of the save
 (`zip-data`, `zip-nodata`: an `.ork` archive of `GeneralRocketSaver` with or without the simulation
 data; `plain-data`, `plain-nodata`: the plain XML of `OpenRocketSaver`). A directory that holds any
-other `*.ork` file is refused: the test fails, names the files and writes nothing. Each save is the
+other `*.ork` or `*.rkt` file is refused: the test fails, names the files and writes nothing. Each save is the
 first save of a load of its own, as OpenRocket's save it is compared with. The GUI tests'
 `FromScratchInteropSave.DISABLED_WritesTheSaveForTheInteropCheck`
 (`tests/gui/exit/from_scratch_exit_tests.cpp`, the same `--interop-saves=<directory>`) then adds a
@@ -1204,10 +1230,20 @@ rows of `GUI_LANDING_DISPERSION_SPREADS` in the parameter table: a click on a di
 whose item is chosen; a double click on a spread cell opens its editor, whose text is typed and committed with
 Enter; the C++ tests' `kGuiLandingDispersionRuns`, `kGuiLandingDispersionSeed` and
 `kGuiLandingDispersionSpreads`), then Close, which keeps the settings in the simulation without a run: the
-save's `<landingdispersion>`. Each is saved with Save as, with the simulation data the file chooser offers. The
-filter `*InteropSave*` runs the twelve GUI writers (fourteen tests; where they write:
-`tests/gui/exit/InteropSaves.h`), and the core's writer removes their saves of an earlier run with its own
-(`guiInteropInputs()`).
+save's `<landingdispersion>`. Each is saved with Save as, with the simulation data the file chooser offers. Last,
+Milestone 8's two of the RockSim format (`tests/gui/exit/rocksim_interop_tests.cpp`, each in an
+`InteropApplication` too): `RockSimImportInteropSave` adds the 80th, `gui-rocksim-import.zip-nodata.ork`, the
+input `gui-rocksim-import` (`InteropCheck.GUI_IMPORT_INPUT`, the C++ tests' `kGuiRockSimImportInput`):
+`tests/data/rkt/apocdecals.rkt` (`GUI_IMPORT_FILE`, `kGuiRockSimImportFile`) through File > Import > RockSim,
+saved with Save as, which offers no storage option (an import brings no simulation). `RockSimExportInteropSave`
+adds the 81st, `gui-rocksim-export.rkt`, the only file of the check that is no `.ork`, the input
+`gui-rocksim-export` (`GUI_EXPORT_INPUT`, `kGuiRockSimExportInput`): "Three stage low power rocket"
+(`GUI_EXPORT_EXAMPLE`, `kGuiRockSimExportExample`) through File > Open, exported with File > Export as > RockSim,
+the warning of the format answered OK. The
+filter `*InteropSave*` runs the fourteen GUI writers (sixteen tests that write; where they write:
+`tests/gui/exit/InteropSaves.h`) and the two enabled tests beside the RockSim writers, which do the same steps
+into a directory of their own (ctest and CI run them, so that the writers stay sound where no Java is); the
+core's writer removes the GUI's saves of an earlier run with its own (`guiInteropInputs()`).
 
 | Inputs | Loaded by QtRocket | Saved as |
 |---|---|---|
@@ -1220,6 +1256,8 @@ filter `*InteropSave*` runs the twelve GUI writers (fourteen tests; where they w
 | the 2 flights QtRocket ran | opened (File > Open) from `data/examples` in QtRocket's running application, the first simulation run in its Flight simulations tab on the application's executor (`FlightDataInteropSave`); the input is the example, loaded by OpenRocket as for its own saves | Save as: an archive with the simulation data (the document's default, which the file chooser offers) |
 | the design with the 3D document preferences | opened (File > Open) from `data/examples` in a design window whose services load as the examples' own saves (`DesignFileEnvironment`: the bundled motors, the six presets of the examples) and whose 3D view is live on the tests' headless backend, the eleven 3D preferences of `GUI_DOCPREFS` set in View settings (`View3DSettingsInteropSave`); the input is the example, loaded by OpenRocket as for its own saves, its expected document preferences those of OpenRocket's load of its own save of the example with the table's eleven put (`guiDocprefsReference()`) | Save as: an archive with the simulation data (the document's default, which the file chooser offers) |
 | the 4 examples changed with the analysis tools | opened (File > Open) from `data/examples` in QtRocket's running application and changed through its dialogs (`analysis_interop_tests.cpp`: a simulation's extensions, the custom expressions with a run of the first simulation on the application's executor, an applied stability optimization, the Monte Carlo settings of the first simulation kept with Close); the input is the example, loaded by OpenRocket as for its own saves and changed by OpenRocket's own API as QtRocket's GUI changed it (`GuiEdit`'s `ReferenceEdit`: `extensionsEdit()`, `customExpressionsEdit()`, `optimizedEdit()`, `landingDispersionEdit()`: the settings built as OpenRocket's setup dialog builds them, its rows' units and default spreads replicated, and saved with `Simulation.setLandingDispersionSettings()`) | Save as: an archive with the simulation data (the document's default, which the file chooser offers) |
+| the RockSim design the GUI imported | imported (File > Import > RockSim) from `tests/data/rkt/apocdecals.rkt` in QtRocket's running application (`RockSimImportInteropSave`): 30 components, two launch lugs among them, no import warning, and nothing that QtRocket's fixes of OpenRocket's import (bugs 206, 207 and 221) change; the input is the `.rkt` (with the SHA-256 `manifest.json` records), which OpenRocket's own `GeneralRocketLoader` imports | Save as: an archive with the document's default storage options (no data: an import brings no simulation) |
+| the RockSim file the GUI exported | opened (File > Open) from `data/examples` in QtRocket's running application (`RockSimExportInteropSave`): three stages and two launch lugs, no warning of the export; the input is OpenRocket's own export of the example, `tests/data/goldens/interchange/rocksim-export/<example>/export.rkt` (`tools/openrocket-interchange`), with what its `export.json` records of OpenRocket's import of it | File > Export as > RockSim: `gui-rocksim-export.rkt` |
 
 `interop.sh` needs what `generate.sh` needs (Java 17; the OpenRocket checkout at the commit of the
 goldens with its preset submodule, without local changes, or `ALLOW_DIRTY=1`; it warns when the
@@ -1228,8 +1266,9 @@ commit is not the one `manifest.json` records), builds the harness as `generate.
 standard output, every file with what was checked, what was allowed and why, what was not compared
 and why, and what failed, and exits with 0 when every file passes and every allowance of the list
 below was used exactly as often as the list says (`InteropCheck.EXPECTED_ALLOWANCES`), 1 otherwise
-and 2 on a usage error. A file that is missing, or an `.ork` file of the directory that belongs to no
-input, fails too. Gradle leaves a daemon running: stop it afterwards (`<openrocket>/gradlew --stop`).
+and 2 on a usage error. A file that is missing, or an `.ork` or `.rkt` file of the directory that belongs to
+no input, fails too. With `OPENROCKET_CLASSPATH` it starts no Gradle and leaves no daemon; without it Gradle
+leaves one running ([Regenerating](#regenerating)).
 
 Each input is loaded in the environment of its goldens: the harness's (the examples and the coverage
 documents), the legacy files' (six presets) or, for the test rockets, a motor database of exactly
@@ -1241,13 +1280,17 @@ materials the start-up stores (Balsa for fin sets, Polystyrene for nose cones), 
 otherwise (`InteropCheck.guiInjector()`); the designs of the tabs' scenarios in that of the start-up of
 versions 2 to 6 (`GuiReferenceEnvironment(Databases::BUNDLED)`): the bundled motors and component presets
 (the harness's: 1458 motor sets of 1588 motors, 5228 presets) with the same default component materials
-(`InteropCheck.guiTabInjector()`); the flights QtRocket ran, the design with the 3D document preferences and
-the examples changed with the analysis tools in the harness's, as their examples. The design file a scenario opens is the one its `state.json` names
-(`input.file`), with the SHA-256 recorded there; another one stops the check (exit status 1) before
-any file is read. With Q OpenRocket's load of QtRocket's save,
+(`InteropCheck.guiTabInjector()`); the flights QtRocket ran, the design with the 3D document preferences and the
+examples changed with the analysis tools in the harness's, as their examples, and so is the RockSim file the GUI
+exported; the RockSim design it imported in `guiTabInjector()`'s: an imported fin set keeps the default material
+of a new one for its fillets, which no RockSim file names and every save writes, in a started GUI the start-up's
+Balsa, in the harness's environment the Cardboard of the test preferences. The design file a scenario opens is
+the one its `state.json` names (`input.file`), with the SHA-256 recorded there; another one stops the check
+(exit status 1) before any file is read.
+With Q OpenRocket's load of QtRocket's save,
 O its load of the input (for an example changed with the analysis tools, `GUI_EDITS`, the input with the same
 changes made by OpenRocket's own API: the reference, `GuiEdit`) and OO its load of its own save of O in the same
-form, a file passes when:
+form, an `.ork` file passes when (the RockSim file: below the list):
 
 - every load warning of Q is on the allow-list below and O gives the same warning;
 - Q is not empty: it has the components and simulations of O and OO (OpenRocket makes an empty rocket,
@@ -1258,7 +1301,8 @@ form, a file passes when:
   line, the ids the loaders drew for a design that names none numbered by their first occurrence
   (`withDrawnIdsNumbered()` of `GoldenResaves.h`; every id for the GUI's from-scratch design, whose ids
   QtRocket's GUI drew at random and the reference tool's `DeterministicUuids` for OpenRocket's save of
-  the scenario; for a design of the tab's scenarios, every id the file it opens does not name: those of
+  the scenario, and for the design it imported, as a RockSim file names no id; for a design of the tab's
+  scenarios, every id the file it opens does not name: those of
   the configurations New and Duplicate made), and with the `<pref>` lines of `<docprefs>` in one order on
   both sides (`withSortedDocprefLines()`: OpenRocket's saver writes them in the order of its `HashMap`,
   which for keys of one bucket follows the order of the file its load read, and the files of QtRocket and of
@@ -1275,7 +1319,8 @@ form, a file passes when:
   files of the formats 1.0 to 1.8 name no component id, so the two loaders draw other ones, and
   OpenRocket's sums follow the ids in the last bit: the report lists these seventeen under "not
   compared", and the GUI's from-scratch design, whose components have other ids than in OpenRocket's
-  save of the scenario; it has no goldens of its own either); and those of OO for a design of the tab's
+  save of the scenario, and the RockSim design it imported, whose ids each import drew; neither has goldens
+  of its own here); and those of OO for a design of the tab's
   scenarios, whose components keep the ids of the file it opens, the ids of the configurations the
   scenario made numbered on both sides as in the re-saves (the dumps name the configurations by id); and
   those of OO for an example changed with the analysis tools (Apply optimization changes the design: OO is
@@ -1390,9 +1435,21 @@ form, a file passes when:
   reads it as a PNG image 1000 pixels wide and 600 to 800 high (`checkPreview()`; its pixels hold
   text and are never compared).
 
+The RockSim file the GUI exported has a check of its own (`checkRockSimExport()`), with Q OpenRocket's import of
+it and O OpenRocket's import of its own export of the example, the committed `export.rkt`. It passes when:
+
+- Q loads without a warning;
+- the depth, class and name of every component of Q, in the tree's order, are the `reimportComponents` that
+  `export.json` beside the committed export records of OpenRocket's import of its own;
+- OpenRocket's re-save of Q is its re-save of O, line for line, every id numbered (a RockSim file names none)
+  and each number within 1e-9, relative to the larger or absolute (the two exports' masses and angles come from
+  Java's and the C++ library's functions, which differ in the last bits; the report says how many lines hold
+  such a number).
+
 The allow-list (`InteropCheck.ALLOWED_WARNINGS`, `ALLOWED_RESAVE_CHANGES`, and the thrust curves:
 a synthetic digest in a test rocket, `ALLOWED_CURVES` in any other input). Each allowance has to be
-used exactly as often as `EXPECTED_ALLOWANCES` says over all 79 files (the counts below), so that it
+used exactly as often as `EXPECTED_ALLOWANCES` says over all 81 files, 80 `.ork` and one `.rkt` (the counts
+below), so that it
 cannot hide a new case of its kind:
 
 | What | Where | Why |
@@ -1403,7 +1460,7 @@ cannot hide a new case of its kind:
 | re-save lines `<simulation status="outdated">` where OpenRocket's own has `status="loaded"` | `gui-extensions` (3: the three simulations whose extensions QtRocket's GUI changed) | OpenRocket bug 136, which QtRocket fixes: a simulation whose extensions changed is out of date (`Simulation::notifyExtensionsChanged()`, the `SimulationExtensionSnapshot` of its run's record), so QtRocket's save writes it outdated; OpenRocket's `Simulation.getStatus()` compares the options and the configuration alone, so its reference's simulations stay loaded |
 | a thrust curve whose digest no curve of it gives | the 26 of the test rockets, each named by a synthetic digest (`digest <designation> test`) | the synthetic digests of TestRockets ("digest A8 test"); OpenRocket's own archive has the same bytes |
 | the same | `thrustcurves/e5b53def203dd437ebf0d67846f6cd3b.rse` of "Pods--powered with recovery deployment" (1; this input and this entry only) | the RockSim text of the bundled database's Estes A10 of that digest, which read back gives a curve of the digest 6c22c2c6a938ec433d9e0208c31f4476: OpenRocket's RockSim writer does not keep this digest, and its own archive has the same bytes (its loader takes the database motor of the digest first and never reads the entry) |
-| the entry `preview.png` that only QtRocket's archive has | the fourteen GUI saves: `gui-from-scratch`, `gui-flight-configurations`, `gui-multi-stage`, `gui-simulations`, `gui-design-tab-edits`, `gui-design-view-3d`, `gui-analysis-tools`, the two `gui-run-<example>`, `gui-3d-docprefs`, `gui-extensions`, `gui-run-custom-expressions`, `gui-optimized` and `gui-landing-dispersion` (14) | QtRocket's GUI saves the preview of the design view, the PNG of its 2D figure, right after `rocket.ork`, as OpenRocket's GUI does (`BasicFrame.generatePreviewImage()`, plan section 12.6 E6); OpenRocket's own archive of the input is its core's save, which has none. Allowed when it is the second entry and ImageIO reads it as a PNG image of 1000 x 600..800 (`InteropCheck.checkPreview()`); the core's saves (`OrkInteropSaves`) hold no preview |
+| the entry `preview.png` that only QtRocket's archive has | the fifteen `.ork` saves of the GUI: `gui-from-scratch`, `gui-flight-configurations`, `gui-multi-stage`, `gui-simulations`, `gui-design-tab-edits`, `gui-design-view-3d`, `gui-analysis-tools`, the two `gui-run-<example>`, `gui-3d-docprefs`, `gui-extensions`, `gui-run-custom-expressions`, `gui-optimized`, `gui-landing-dispersion` and `gui-rocksim-import` (15; the RockSim export is no archive and has none) | QtRocket's GUI saves the preview of the design view, the PNG of its 2D figure, right after `rocket.ork`, as OpenRocket's GUI does (`BasicFrame.generatePreviewImage()`, plan section 12.6 E6); OpenRocket's own archive of the input is its core's save, which has none. Allowed when it is the second entry and ImageIO reads it as a PNG image of 1000 x 600..800 (`InteropCheck.checkPreview()`); the core's saves (`OrkInteropSaves`) hold no preview |
 
 The run of tier 10 (run 10b, QtRocket at the commit of the run, OpenRocket 5f164fd0e, JDK 17):
 65 files of 49 inputs, 0 failed; allowed: U8 13, D1 and E4 2, D11 and L10 1, the test rockets'
@@ -1553,6 +1610,21 @@ sides). OpenRocket logs nothing for it. The new check of the extensions of a des
 and a save whose Stop Simulation's stop step is 4001 (mutations of `InteropCheck` and of the save, reverted)
 each fail this input alone, the second in the new check and in the re-save. The saves of the debug, asan and
 ci-gcc builds pass alike. About 30 s.
+The run of Milestone 8's run 3 (part E2, the two of the RockSim format: QtRocket at the commit of the part,
+OpenRocket 5f164fd0e, JDK 17, with `OPENROCKET_CLASSPATH`, no Gradle): 81 files of 65 inputs, 80 `.ork` and one
+`.rkt`, 0 failed; allowed: U8 13, D1 and E4 2, D11 and L10 1, the test rockets' thrust curves 26, OpenRocket's
+RockSim writer 1, QtRocket's preview image 15, each a PNG image of 1000 x 600, and bug 136 3; not compared: the
+same dumps and those of `gui-rocksim-import`. `gui-rocksim-import` (the rocket and its 30 components, no
+simulation; an archive of `rocket.ork` and the preview; a re-save of 813 lines) passes every check: no load
+warning; its 10 document materials as OpenRocket's own import has them; its re-save line for line, every id
+numbered. In the harness's environment its twelve `<filletmaterial>` lines differ (Balsa, where OpenRocket's
+import with the test preferences has Cardboard) and nothing else: the default material of a new fin set, which
+an import keeps, so the input is loaded as the start-up leaves OpenRocket's GUI. `gui-rocksim-export` (the rocket
+and its 27 components; 53368 bytes) is imported without a warning; its components are those of `export.json`, and
+OpenRocket's re-save of it, 517 lines, is that of its import of its own export, every line alike. OpenRocket logs
+nothing for either. An export with a length changed by a millionth, one with a renamed component and a second `.rkt`
+in the directory each fail the check; a length changed by 1e-12 of itself passes, and the report counts its line.
+The saves of the debug, asan and ci-gcc builds pass alike. About 25 s.
 
 ## Figure pin tables
 
@@ -1636,10 +1708,13 @@ with the checkout at the commit of the goldens and Java 17 (the numbers go throu
 small values differ in later JDKs, JDK-8300869):
 
 ```sh
-"$OPENROCKET_DIR/gradlew" --quiet -p tools/openrocket-goldens -PopenrocketDir="$OPENROCKET_DIR" goldensClasspath
-java -Djava.awt.headless=true -Duser.language=en -Duser.country=US -Duser.timezone=UTC -Dfile.encoding=UTF-8 \
-    -cp "$(cat tools/openrocket-goldens/build/goldens-classpath.txt)" info.qtrocket.goldens.CsvExportDumper \
-    --examples data/examples --motors data/motors/initial_motors.db --out tests/data/csv
+(   # with OPENROCKET_CLASSPATH set: no Gradle ("Regenerating"); a subshell, as the function ends it on an error
+    source tools/openrocket-goldens/harness_classpath.sh
+    set_harness_classpath "$PWD/tools/openrocket-goldens" "$OPENROCKET_DIR" &&
+    java -Djava.awt.headless=true -Duser.language=en -Duser.country=US -Duser.timezone=UTC -Dfile.encoding=UTF-8 \
+        -cp "$harness_classpath" info.qtrocket.goldens.CsvExportDumper \
+        --examples data/examples --motors data/motors/initial_motors.db --out tests/data/csv
+)
 ```
 
 (`data/motors/initial_motors.db` is OpenRocket's bundled database, byte for byte.) The gzip bytes

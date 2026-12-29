@@ -30,10 +30,12 @@
 // gui-extensions.<form>.ork, gui-run-custom-expressions.<form>.ork, gui-optimized.<form>.ork and
 // gui-landing-dispersion.<form>.ork of ExtensionsInteropSave, CustomExpressionsInteropSave,
 // OptimizedInteropSave and LandingDispersionInteropSave,
-// tests/gui/exit/analysis_interop_tests.cpp), so that the writers can run in turn. It
+// tests/gui/exit/analysis_interop_tests.cpp; Milestone 8's gui-rocksim-import.<form>.ork and
+// gui-rocksim-export.rkt, a RockSim file, of RockSimImportInteropSave and RockSimExportInteropSave,
+// tests/gui/exit/rocksim_interop_tests.cpp), so that the writers can run in turn. It
 // removes no other file: a directory that holds another
-// *.ork file (a design of the user's, say) is refused, and nothing is written into it (the check
-// fails on an .ork file that is no save of an input). Each save is the
+// *.ork or *.rkt file (a design of the user's, say) is refused, and nothing is written into it (the
+// check fails on a file of either kind that is no save of an input). Each save is the
 // first save of a load of its own: a save stores the automatic dimensions its getters compute, so
 // the saves of one loaded document can differ (kDualParachuteSaves of
 // ork_resave_diff_golden_tests.cpp), and OpenRocket's own save, which the check compares with, is
@@ -136,8 +138,8 @@ constexpr std::array<std::string_view, 4> kForms{"zip-data", "zip-nodata", "plai
 
 /// The names of the files this test removes as saves of an earlier run: <input>.<form>.ork for
 /// every input of the manifest and every form, which it writes, and for the GUI's saves
-/// (guiInteropInputs() of GuiInteropInputs.h), which the GUI tests write after it; what went
-/// wrong goes to @p problems.
+/// (guiInteropInputs() of GuiInteropInputs.h), which the GUI tests write after it, with the RockSim
+/// file among them (guiRockSimExportFile()); what went wrong goes to @p problems.
 [[nodiscard]] std::set<std::string> saveNames(std::string& problems)
 {
     std::vector<std::string> inputs = QtRocket::Test::guiInteropInputs();
@@ -158,7 +160,7 @@ constexpr std::array<std::string_view, 4> kForms{"zip-data", "zip-nodata", "plai
             inputs.push_back(input.name);
         }
     }
-    std::set<std::string> names;
+    std::set<std::string> names{QtRocket::Test::guiRockSimExportFile()};
     for (const std::string& input : inputs)
     {
         for (const std::string_view form : kForms)
@@ -169,10 +171,17 @@ constexpr std::array<std::string_view, 4> kForms{"zip-data", "zip-nodata", "plai
     return names;
 }
 
+/// Whether the check reads the file @p file among the saves: a design (*.ork) or a RockSim file
+/// (*.rkt).
+[[nodiscard]] bool isReadByTheCheck(const std::filesystem::path& file)
+{
+    return file.extension() == ".ork" || file.extension() == ".rkt";
+}
+
 /// Makes @p directory and removes the saves of an earlier run from it (saveNames(): the GUI's saves
 /// too, which the GUI tests write again after this test), so that the check reads the saves of
-/// this run alone; what went wrong, or "". A directory that holds any other file named *.ork is
-/// refused, and nothing is removed from it.
+/// this run alone; what went wrong, or "". A directory that holds any other file named *.ork or
+/// *.rkt is refused, and nothing is removed from it.
 [[nodiscard]] std::string preparedDirectory(const std::filesystem::path& directory)
 {
     std::string                 problems;
@@ -184,7 +193,7 @@ constexpr std::array<std::string_view, 4> kForms{"zip-data", "zip-nodata", "plai
     for (const std::filesystem::directory_entry& entry :
          std::filesystem::directory_iterator(directory, error))
     {
-        if (!entry.is_regular_file() || entry.path().extension() != ".ork")
+        if (!entry.is_regular_file() || !isReadByTheCheck(entry.path()))
         {
             continue;
         }
@@ -204,7 +213,7 @@ constexpr std::array<std::string_view, 4> kForms{"zip-data", "zip-nodata", "plai
     if (!others.empty())
     {
         return problems + std::format(
-                              "{} holds .ork files that are no saves of this test, which "
+                              "{} holds .ork or .rkt files that are no saves of this test, which "
                               "it does not remove: name an empty directory, or move "
                               "them:{}\n",
                               QtRocket::pathToUtf8(directory), others);

@@ -13,6 +13,11 @@
 # Environment:
 #   OPENROCKET_DIR   the OpenRocket checkout (default: "openrocket" next to the QtRocket repository)
 #   JAVA             the java executable (default: java on PATH); it must be Java 17
+#   OPENROCKET_CLASSPATH  the run-time class path of OpenRocket's swing module, built from the checkout's HEAD: the
+#                    harness is then compiled against it with javac, and Gradle is never started (no daemon is left).
+#                    When it is not set, OpenRocket's Gradle wrapper builds the harness and OpenRocket's core; set but
+#                    empty is an error (harness_classpath.sh)
+#   JAVAC            the javac executable for OPENROCKET_CLASSPATH (default: javac on PATH), of Java 17
 #   ALLOW_DIRTY=1    accept an OpenRocket checkout with modified, untracked or ignored source files, or a
 #                    preset submodule that is not at its recorded commit (manifest.json records "dirty")
 #   GOLDENS_OUT      write into this directory instead of tests/data/goldens (a scratch copy of the data)
@@ -35,7 +40,7 @@
 # The checkout is only read: OpenRocket's core (and the shape providers of the Swing module's 2D rocket
 # figure, swing/.../gui/rocketfigure, and the quality settings of its 3D view, swing/.../gui/figure3d/scene/
 # properties/GraphicsQualitySettings.java, which InteropCheck reads) is compiled into
-# tools/openrocket-goldens/build.
+# tools/openrocket-goldens/build, or with OPENROCKET_CLASSPATH taken from there.
 # motors.json (and tools/openrocket-goldens/motors/) are produced by motors/dump-motors.sh, not here.
 set -euo pipefail
 
@@ -191,9 +196,9 @@ if [[ "$presets_only" == true ]]; then
     fi
 fi
 
-# Build with OpenRocket's own Gradle wrapper (no wrapper is vendored here). The project directory
-# is this one, so nothing is written into the checkout.
-"$openrocket/gradlew" --quiet --console=plain -p "$here" -PopenrocketDir="$openrocket" goldensClasspath
+# Build the harness: with javac over OPENROCKET_CLASSPATH, or with Gradle when it is not set.
+source "$here/harness_classpath.sh"
+set_harness_classpath "$here" "$openrocket"
 
 work="$here/build/work"
 mkdir -p "$out" "$work"
@@ -203,13 +208,13 @@ out="$(cd "$out" && pwd)"
 if [[ "$presets_only" == true ]]; then
     "$java" -Djava.awt.headless=true -Duser.language=en -Duser.country=US -Duser.timezone=UTC \
         -Dfile.encoding=UTF-8 \
-        -cp "$(cat "$here/build/goldens-classpath.txt")" info.qtrocket.goldens.PresetDumper \
+        -cp "$harness_classpath" info.qtrocket.goldens.PresetDumper \
         --openrocket "$openrocket" --out "$out"
     exit 0
 fi
 "$java" -Djava.awt.headless=true -Duser.language=en -Duser.country=US -Duser.timezone=UTC \
     -Dfile.encoding=UTF-8 \
-    -cp "$(cat "$here/build/goldens-classpath.txt")" info.qtrocket.goldens.GoldenDumper \
+    -cp "$harness_classpath" info.qtrocket.goldens.GoldenDumper \
     --openrocket "$openrocket" --examples "$repo/data/examples" --legacy "$repo/tests/data/ork" \
     --rocksim "$repo/tests/data/rkt" \
     --out "$out" --work "$work" \

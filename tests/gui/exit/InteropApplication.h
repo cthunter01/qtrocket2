@@ -1,12 +1,14 @@
 #pragma once
 
 // The application of an interop writer of Milestone 7 (tests/gui/exit/analysis_interop_tests.cpp;
-// plan section 14.6, "Interop"; tools/openrocket-goldens/README.md, "Interop check"): QtRocket
+// plan section 14.6, "Interop"; tools/openrocket-goldens/README.md, "Interop check") and of
+// Milestone 8 (rocksim_interop_tests.cpp, a RockSim design imported and one exported): QtRocket
 // started as main() starts it (an ApplicationSession over a preferences file of the test's own),
 // so that the Tools items are served by the session's request files, the tab's Edit opens the
 // application's settings dialog and its Run button runs on the application's own executor, and
 // worked on only through the GUI: File > Open of an example, the tab's buttons, the dialogs, File >
-// Save as. As FlightDataInteropSave's application (flight_data_interop_tests.cpp), with the
+// Save as (or File > Import > RockSim, and File > Export as > RockSim). As
+// FlightDataInteropSave's application (flight_data_interop_tests.cpp), with the
 // extensions' reports discarded (SimulationExtensionOutput::quiet()) and the run dialog the
 // script's to choose (answerRunSimulations() for a question the writer cancels,
 // answerRunSimulationsWith() with exit/AnalysisExitSupport.h's RunDialogWithSafetyNet for a run).
@@ -35,15 +37,16 @@ namespace QtRocket::Gui::Test
 
 /// The questions of an InteropApplication: the test's script (ScriptedUserPrompts: the file of
 /// File > Open, the design information of Save as, the run dialog, a test failure for every other
-/// question), but for the file chooser of Save as, which these answer with the file saveAs() names
-/// and the storage option the chooser offers, noting what it offered.
+/// question), but for the file chooser of Save as and of an export, which these answer with the
+/// file saveAs() or exportRockSim() names and the storage option the chooser offers (none for an
+/// export), noting what it offered.
 class InteropPrompts final : public ForwardingUserPrompts
 {
 public:
     /// The prompts over the test's script @p script, which outlives them.
     explicit InteropPrompts(UserPrompts& script) : ForwardingUserPrompts(script) { }
 
-    /// The file the next Save as saves to.
+    /// The file the next Save as, or the next export, saves to.
     void setSaveAs(std::filesystem::path file) { m_saveAs = std::move(file); }
 
     [[nodiscard]] std::optional<SaveFileAnswer> askSaveFile(QWidget* /*parent*/,
@@ -55,7 +58,8 @@ public:
                               .saveSimulationData = request.saveSimulationData};
     }
 
-    /// The storage option each file chooser of Save as offered (nullopt: none), in order.
+    /// The storage option each file chooser of Save as or of an export offered (nullopt: none), in
+    /// order.
     [[nodiscard]] const std::vector<std::optional<bool>>& offeredStorage() const noexcept
     {
         return m_offeredStorage;
@@ -84,7 +88,8 @@ public:
     InteropApplication(InteropApplication&&)                 = delete;
     InteropApplication& operator=(InteropApplication&&)      = delete;
 
-    /// The test's script, which every question but Save as's file chooser goes to.
+    /// The test's script, which every question but the file chooser of Save as and of an export
+    /// goes to.
     [[nodiscard]] ScriptedUserPrompts& script() noexcept { return m_script; }
     /// The questions the application asks.
     [[nodiscard]] const InteropPrompts& prompts() const noexcept { return *m_prompts; }
@@ -96,10 +101,22 @@ public:
     [[nodiscard]] MainWindow* openThroughTheMenu(const std::filesystem::path& file,
                                                  std::string&                 problem);
 
+    /// File > Import > RockSim (.rkt) of @p file from the window the application started with, as
+    /// openThroughTheMenu(): the window of the imported design, or null with what went wrong in
+    /// @p problem.
+    [[nodiscard]] MainWindow* importThroughTheMenu(const std::filesystem::path& file,
+                                                   std::string&                 problem);
+
     /// File > Save as of @p window to @p file: the design information left as it is by the script,
     /// the file chooser answered with @p file and the storage option it offers (InteropPrompts).
     /// What went wrong, or "".
     [[nodiscard]] std::string saveAs(const MainWindow& window, const std::filesystem::path& file);
+
+    /// File > Export as > RockSim (.rkt) of @p window to @p file, which does not exist: the file
+    /// chooser answered with it (InteropPrompts), the warning of the format answered OK by the
+    /// script. What went wrong, or ""; warnings of the export would be a message of the script's.
+    [[nodiscard]] std::string exportRockSim(const MainWindow&            window,
+                                            const std::filesystem::path& file);
 
     /// Waits in the event loop until the application's executor polls no more (no job is left),
     /// at most a safety net of 30 s; whether it does not.

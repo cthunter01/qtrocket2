@@ -398,6 +398,36 @@ inline constexpr std::array<GuiLandingDispersionSpread, 7> kGuiLandingDispersion
     return std::nullopt;
 }
 
+/// InteropCheck's name of the save of the RockSim design QtRocket's GUI imported (Milestone 8;
+/// RockSimImportInteropSave of tests/gui/exit/rocksim_interop_tests.cpp,
+/// InteropCheck.GUI_IMPORT_INPUT): kGuiRockSimImportFile through File > Import > RockSim, saved
+/// with Save as, which offers no storage option (an import brings no simulation): an archive
+/// without simulation data.
+inline constexpr std::string_view kGuiRockSimImportInput = "gui-rocksim-import";
+
+/// The RockSim file of kGuiRockSimImportInput, one of tests/data/rkt
+/// (InteropCheck.GUI_IMPORT_FILE): 30 components, two launch lugs among them, imported without a
+/// warning, and with nothing that QtRocket's fixes of OpenRocket's import (bugs 206, 207 and 221)
+/// would change: both programs import one design.
+inline constexpr std::string_view kGuiRockSimImportFile = "apocdecals.rkt";
+
+/// InteropCheck's name of the RockSim file QtRocket's GUI exports (Milestone 8;
+/// RockSimExportInteropSave of tests/gui/exit/rocksim_interop_tests.cpp,
+/// InteropCheck.GUI_EXPORT_INPUT): kGuiRockSimExportExample opened with File > Open and exported
+/// with File > Export as > RockSim. Its file is guiRockSimExportFile(), not "<input>.<form>.ork".
+inline constexpr std::string_view kGuiRockSimExportInput = "gui-rocksim-export";
+
+/// The example kGuiRockSimExportInput exports, an input of the goldens' manifest and of the RockSim
+/// export goldens (InteropCheck.GUI_EXPORT_EXAMPLE): three stages and two launch lugs, exported
+/// without a warning.
+inline constexpr std::string_view kGuiRockSimExportExample = "example-three-stage-low-power-rocket";
+
+/// The name of the file of kGuiRockSimExportInput among the interop check's saves.
+[[nodiscard]] inline std::string guiRockSimExportFile()
+{
+    return std::format("{}.rkt", kGuiRockSimExportInput);
+}
+
 /// Every input of the GUI's saves, in InteropCheck's order: kGuiFromScratchInput; "gui-<scenario>"
 /// of the scenarios of the tabs (kGuiTabScenarios, the Motors & Configuration tab's, then
 /// kGuiSimulationsScenario, the Flight simulations tab's, then kGuiDesignTabScenario, the Design
@@ -407,7 +437,9 @@ inline constexpr std::array<GuiLandingDispersionSpread, 7> kGuiLandingDispersion
 /// SimulationsInteropSave of simulations_exit_tests.cpp, DesignTabInteropSave of
 /// design_tab_exit_tests.cpp, DesignView3DInteropSave of design_view_3d_exit_tests.cpp and
 /// AnalysisToolsInteropSave of analysis_tools_exit_tests.cpp, InteropCheck.GUI_TAB_SCENARIOS); then
-/// the inputs of kGuiFlightRuns; then kGuiDocprefsInput; last the inputs of kGuiEdits.
+/// the inputs of kGuiFlightRuns; then kGuiDocprefsInput; then the inputs of kGuiEdits; last
+/// Milestone 8's two of the RockSim format, kGuiRockSimImportInput and kGuiRockSimExportInput
+/// (whose file is the only one that is no .ork).
 [[nodiscard]] inline std::vector<std::string> guiInteropInputs()
 {
     std::vector<std::string> inputs{std::string(kGuiFromScratchInput)};
@@ -428,6 +460,8 @@ inline constexpr std::array<GuiLandingDispersionSpread, 7> kGuiLandingDispersion
     {
         inputs.emplace_back(edit.input);
     }
+    inputs.emplace_back(kGuiRockSimImportInput);
+    inputs.emplace_back(kGuiRockSimExportInput);
     return inputs;
 }
 

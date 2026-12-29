@@ -4,8 +4,10 @@
 #include <format>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <utility>
 
+#include <QAction>
 #include <QCoreApplication>
 #include <QEvent>
 #include <QPointer>
@@ -26,6 +28,7 @@
 #include "QtRocket/simulation/extension/SimulationExtensionOutput.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/FileIo.h"
+#include "ScriptedUserPrompts.h"
 #include "exit/ScenarioInput.h"
 
 namespace QtRocket::Gui::Test
@@ -39,6 +42,45 @@ namespace Input = ScenarioInput;
 /// How long the test waits for the application's executor to have nothing left to poll: a safety
 /// net only a defect reaches.
 constexpr int kIdleSafetyNetMilliseconds = 30000;
+
+/// An item of the File menu that opens a design: its action, and its name for the messages.
+struct OpeningItem
+{
+    QAction* (*action)(const MainMenus& menus);
+    std::string_view name;
+};
+
+/// The item @p item of the window @p session started with triggered, its file chooser answered with
+/// @p file by @p script: the window of the design (the start's New design replaced), or null with
+/// what went wrong in @p problem.
+[[nodiscard]] MainWindow* openWithTheItem(const ApplicationSession& session,
+                                          ScriptedUserPrompts& script, const OpeningItem& item,
+                                          const std::filesystem::path& file, std::string& problem)
+{
+    const WindowManager& windows = session.windows();
+    if (windows.windowCount() != 1)
+    {
+        problem = std::format("{} windows at the start, not one", windows.windowCount());
+        return nullptr;
+    }
+    const MainWindow* const first = windows.windows().front();
+    QTROCKET_ASSERT(first != nullptr);
+    const QPointer<const MainWindow> start = first;
+    script.answerOpenFiles(
+        UserPrompts::OpenFileAnswer{.files = {file}, .directory = file.parent_path()});
+    if (problem = Input::triggerAction(item.action(first->menus()), item.name); !problem.empty())
+    {
+        return nullptr;
+    }
+    Input::settleAndDelete();
+    if (windows.windowCount() != 1 || !start.isNull())
+    {
+        problem = std::format("{} windows after {}, the start's closed: {}", windows.windowCount(),
+                              item.name, start.isNull());
+        return nullptr;
+    }
+    return windows.windows().front();
+}
 
 }  // namespace
 
@@ -72,30 +114,21 @@ InteropApplication::~InteropApplication()
 MainWindow* InteropApplication::openThroughTheMenu(const std::filesystem::path& file,
                                                    std::string&                 problem)
 {
-    const WindowManager& windows = m_session->windows();
-    if (windows.windowCount() != 1)
-    {
-        problem = std::format("{} windows at the start, not one", windows.windowCount());
-        return nullptr;
-    }
-    MainWindow* const first = windows.windows().front();
-    QTROCKET_ASSERT(first != nullptr);
-    const QPointer<MainWindow> start = first;
-    m_script.answerOpenFiles(
-        UserPrompts::OpenFileAnswer{.files = {file}, .directory = file.parent_path()});
-    if (problem = Input::triggerAction(first->menus().openAction(), "File > Open");
-        !problem.empty())
-    {
-        return nullptr;
-    }
-    Input::settleAndDelete();
-    if (windows.windowCount() != 1 || !start.isNull())
-    {
-        problem = std::format("{} windows after File > Open, the start's closed: {}",
-                              windows.windowCount(), start.isNull());
-        return nullptr;
-    }
-    return windows.windows().front();
+    return openWithTheItem(
+        *m_session, m_script,
+        OpeningItem{.action = [](const MainMenus& menus) { return menus.openAction(); },
+                    .name   = "File > Open"},
+        file, problem);
+}
+
+MainWindow* InteropApplication::importThroughTheMenu(const std::filesystem::path& file,
+                                                     std::string&                 problem)
+{
+    return openWithTheItem(
+        *m_session, m_script,
+        OpeningItem{.action = [](const MainMenus& menus) { return menus.importRockSimAction(); },
+                    .name   = "File > Import > RockSim"},
+        file, problem);
 }
 
 std::string InteropApplication::saveAs(const MainWindow& window, const std::filesystem::path& file)
@@ -107,6 +140,22 @@ std::string InteropApplication::saveAs(const MainWindow& window, const std::file
     {
         return problem;
     }
+    Input::settleAndDelete();
+    return {};
+}
+
+std::string InteropApplication::exportRockSim(const MainWindow&            window,
+                                              const std::filesystem::path& file)
+{
+    m_prompts->setSaveAs(file);
+    m_script.answerRockSimExport(true);
+    if (std::string problem = Input::triggerAction(window.menus().exportRockSimAction(),
+                                                   "File > Export as > RockSim");
+        !problem.empty())
+    {
+        return problem;
+    }
+    // The export begins a turn of the event loop after the item was chosen.
     Input::settleAndDelete();
     return {};
 }

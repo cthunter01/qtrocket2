@@ -21,6 +21,7 @@
 #include <nlohmann/json_fwd.hpp>
 
 #include "QtRocket/file/LoadedDocument.h"
+#include "QtRocket/file/rocksim/export/RockSimExportContext.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/FileIo.h"
 #include "QtRocket/util/Sha256.h"
@@ -511,6 +512,91 @@ struct DoubleTolerance
     return lines;
 }
 
+// ============================================================================== the warnings
+
+/// The export's warning of @p line.
+[[nodiscard]] std::string warningOf(const RockSimMotorLine& line)
+{
+    if (line.misfiledUnder.empty())
+    {
+        return RockSimExportContext::motorLeftOut(line.code, line.mount, line.simulation,
+                                                  RockSimExportContext::kMotorNeverIgnites);
+    }
+    return RockSimExportContext::motorMisfiled(line.code, line.mount, line.simulation,
+                                               line.misfiledUnder);
+}
+
+/// What the export of one simulation of the design synthetic-simulations warns of. The design
+/// has the stages Sustainer, Boosters (a parallel stage on the sustainer's tube) and Lower stage,
+/// numbered 0, 1 and 2, of which the file holds two: Stage3Parts, the sustainer with its
+/// boosters, and Stage2Parts, the lower stage.
+struct SimulationsFlight
+{
+    /// The simulation's name.
+    std::string_view simulation;
+    /// The code of the sustainer's motor when it never ignites, else empty.
+    std::string_view sustainerThatNeverIgnites;
+    /// The code of the boosters' motor, which is filed under Stage2Engines.
+    std::string_view booster;
+    /// The code of the lower stage's motor, which is filed under Stage1Engines.
+    std::string_view lower;
+};
+
+/// The simulations of the design synthetic-simulations that have motors, in the document's
+/// order (the seventh, "No motors", has none and gives no warning).
+constexpr std::array<SimulationsFlight, 6> kSimulationsFlights{{
+    {.simulation = "Defaults", .sustainerThatNeverIgnites = "", .booster = "C6", .lower = "F52T"},
+    {.simulation                = "Average wind, into the wind",
+     .sustainerThatNeverIgnites = "",
+     .booster                   = "B6",
+     .lower                     = "G80T"},
+    {.simulation                = "Average wind & a rod direction <123>",
+     .sustainerThatNeverIgnites = "",
+     .booster                   = "D21T",
+     .lower                     = "116G126-13A"},
+    {.simulation                = "Multi-level wind, two levels above sea level",
+     .sustainerThatNeverIgnites = "",
+     .booster                   = "C6",
+     .lower                     = "F52T"},
+    {.simulation                = "Multi-level wind, 26 levels above ground",
+     .sustainerThatNeverIgnites = "D12",
+     .booster                   = "C6",
+     .lower                     = "F52T"},
+    {.simulation                = "A motor that never ignites",
+     .sustainerThatNeverIgnites = "D12",
+     .booster                   = "C6",
+     .lower                     = "F52T"},
+}};
+
+/// The motor warnings of the design synthetic-simulations: for each simulation, in the order of
+/// its motors, the sustainer's motor that never ignites and is left out, the boosters' motor,
+/// which Java files under Stage2Engines though the boosters are parts of the file's first stage
+/// (one warning for the two boosters: equal texts), and the lower stage's, which Java files under
+/// Stage1Engines, a stage the file does not have.
+[[nodiscard]] std::vector<RockSimMotorLine> simulationsMotorLines()
+{
+    std::vector<RockSimMotorLine> lines;
+    for (const SimulationsFlight& flight : kSimulationsFlights)
+    {
+        if (!flight.sustainerThatNeverIgnites.empty())
+        {
+            lines.push_back({.simulation    = flight.simulation,
+                             .mount         = "Sustainer mount",
+                             .code          = flight.sustainerThatNeverIgnites,
+                             .misfiledUnder = ""});
+        }
+        lines.push_back({.simulation    = flight.simulation,
+                         .mount         = "Booster mount",
+                         .code          = flight.booster,
+                         .misfiledUnder = "Stage2Engines"});
+        lines.push_back({.simulation    = flight.simulation,
+                         .mount         = "Lower mount",
+                         .code          = flight.lower,
+                         .misfiledUnder = "Stage1Engines"});
+    }
+    return lines;
+}
+
 }  // namespace
 
 const GoldenRockSimToolFix* GoldenRockSimExportManifest::findToolFix(std::string_view id) const
@@ -631,6 +717,65 @@ std::string rockSimExportDesignCaseTestName(
     std::string name = parameter.param.input;
     std::ranges::replace(name, '-', '_');
     return name;
+}
+
+std::vector<std::string> RockSimExpectedWarnings::texts() const
+{
+    std::vector<std::string> all = ofTheDesign;
+    for (const RockSimMotorLine& line : ofTheMotors)
+    {
+        all.push_back(warningOf(line));
+    }
+    return all;
+}
+
+RockSimExpectedWarnings expectedRockSimExportWarnings(std::string_view input)
+{
+    if (input == "example-chute-release" || input == "example-dual-parachute-deployment" ||
+        input == "example-two-stage-high-power-rocket")
+    {
+        return {.ofTheDesign = {RockSimExportContext::componentLeftOut("Rail Button")},
+                .ofTheMotors = {}};
+    }
+    if (input == "example-parallel-booster-staging")
+    {
+        return {.ofTheDesign = {RockSimExportContext::componentLeftOut("Rail Button")},
+                .ofTheMotors = {{.simulation    = "Simulation 1",
+                                 .mount         = "Booster Motor Tube",
+                                 .code          = "E12",
+                                 .misfiledUnder = "Stage2Engines"}}};
+    }
+    if (input == "synthetic-airframe")
+    {
+        return {
+            .ofTheDesign =
+                {
+                    RockSimExportContext::rocketOverride(R"(Airframe: <four> stages & "shapes")"),
+                    RockSimExportContext::stageOverride("Second"),
+                    RockSimExportContext::stageOverride("Third"),
+                    RockSimExportContext::stageLeftOut("Fourth"),
+                },
+            .ofTheMotors = {}};
+    }
+    if (input == "synthetic-attachments")
+    {
+        return {.ofTheDesign =
+                    {
+                        RockSimExportContext::launchLugInstances("Two lugs", 2),
+                        RockSimExportContext::componentLeftOut("Rail buttons"),
+                        RockSimExportContext::componentLeftOut("Boxed parachute"),
+                        RockSimExportContext::componentLeftOut("Boxed tube"),
+                        RockSimExportContext::componentLeftOut("Boxed battery"),
+                        RockSimExportContext::subcomponentOverride(
+                            "Tube with a covering mass override"),
+                    },
+                .ofTheMotors = {}};
+    }
+    if (input == "synthetic-simulations")
+    {
+        return {.ofTheDesign = {}, .ofTheMotors = simulationsMotorLines()};
+    }
+    return {};
 }
 
 GoldenRockSimDigest rockSimDigestOf(std::string_view text)
