@@ -24,6 +24,7 @@
 #include "QtRocket/gui/figure/FigureElement.h"
 #include "QtRocket/gui/util/ThemeColors.h"
 #include "RecordingPaintDevice.h"
+#include "ScopedApplicationPalette.h"
 
 namespace QtRocket::Gui
 {
@@ -34,6 +35,7 @@ namespace
 using CaretTest = Test::GuiTest;
 using Test::RecordedPaint;
 using Test::RecordingPaintDevice;
+using Test::ScopedApplicationPalette;
 
 constexpr double kNaN      = std::numeric_limits<double>::quiet_NaN();
 constexpr double kInfinity = std::numeric_limits<double>::infinity();
@@ -152,6 +154,32 @@ TEST_F(CaretTest, PaintsNothingWhereQtWouldBeGivenNoNumber)
     EXPECT_TRUE(paintCaret(caret, 100, figureProjection(100)).empty());
     caret.setPosition(0.5, 0.1);
     EXPECT_EQ(paintCaret(caret, 100, figureProjection(100)).size(), 1U);
+}
+
+TEST_F(CaretTest, IsPaintedInAColourOfTheCallers)
+{
+    // The printed figure's marks: the light theme's colour under a dark palette.
+    const ScopedApplicationPalette dark(ScopedApplicationPalette::dark());
+    const CPCaret                  caret(0.5, 0.1);
+    const QColor light = ThemeColors::themeColor(caret.colorKey(), ThemeColors::Theme::LIGHT);
+    ASSERT_NE(caret.color(), light);
+    RecordingPaintDevice device(QSize(400, 400));
+    QPainter             painter(&device);
+    painter.setWorldTransform(figureProjection(100));
+    caret.paint(painter, 100);
+    caret.paint(painter, 100, light);
+    painter.end();
+    ASSERT_EQ(device.records().size(), 2U);
+    EXPECT_EQ(device.records()[0].brush.color(), caret.color());
+    EXPECT_EQ(device.records()[1].brush.color(), light);
+    EXPECT_EQ(device.records()[1].path, device.records()[0].path);
+
+    const CPCaret hidden(kNaN, kNaN);
+    device.clear();
+    QPainter again(&device);
+    hidden.paint(again, 100, light);
+    again.end();
+    EXPECT_TRUE(device.records().empty());
 }
 
 TEST_F(CaretTest, NeedsNoVisibleRectangle)

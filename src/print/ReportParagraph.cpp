@@ -49,10 +49,11 @@ struct Character
     return c >= kBlank;
 }
 
-/// The zero width and direction marks a cell's text loses before it is broken.
+/// The soft hyphen and the zero width and direction marks, which a cell's text loses before it is
+/// broken (iText's PdfChunk.noPrint()).
 [[nodiscard]] constexpr bool isLeftOutOfCells(char32_t c) noexcept
 {
-    return (c >= 0x200B && c <= 0x200F) || (c >= 0x202A && c <= 0x202E);
+    return c == 0x00AD || (c >= 0x200B && c <= 0x200F) || (c >= 0x202A && c <= 0x202E);
 }
 
 /// A character a line may end after.

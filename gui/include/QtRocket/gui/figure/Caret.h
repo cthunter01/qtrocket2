@@ -42,6 +42,9 @@ public:
 
     /// Fills shape() in color() at the position, its pixels divided by @p scale (paint(g2, scale)).
     void paint(QPainter& painter, double scale) const;
+    /// paint(@p painter, @p scale) in @p color, for a mark that must not follow the theme of the
+    /// application (the printed figure's, in the light theme's colours).
+    void paint(QPainter& painter, double scale, const QColor& color) const;
     /// paint(@p painter, @p scale): a caret does not need the visible rectangle.
     void paint(QPainter& painter, double scale, const QRect& visible) override;
 

@@ -304,6 +304,26 @@ TEST(ReportParagraph, AZeroWidthSpaceEndsALineOnThePageOnly)
               (Lines{"zerowidthspac", "es"}));
 }
 
+// A soft hyphen is a hyphen on the page, and a cell's text loses it: iText's PdfChunk.noPrint()
+// names it with the zero width marks, and only BidiLine, the cells' breaker, leaves those out. No
+// case of the probe report-layout holds one. The widths are those of the lines iText 5.5.13.3 made
+// of "so\u00adft" in a paragraph and in a table's cell, in DejaVu Serif of 10 points.
+TEST(ReportParagraph, ASoftHyphenIsPrintedOnThePageOnly)
+{
+    const ReportParagraph paragraph =
+        ReportParagraph::ofText("so\u00adft", ReportTextStyle{.size = 10.0F});
+    const std::vector<ReportLine> page =
+        paragraph.lines(225.0F, bundledReportMeasurer(), ReportLineBreaking::PAGE);
+    EXPECT_EQ(textsOf(page), (Lines{"so\u00adft"}));
+    ASSERT_EQ(page.size(), 1U);
+    EXPECT_NEAR(page[0].width(), 22.23F, 1e-4F);
+    const std::vector<ReportLine> cell =
+        paragraph.lines(225.0F, bundledReportMeasurer(), ReportLineBreaking::CELL);
+    EXPECT_EQ(textsOf(cell), (Lines{"soft"}));
+    ASSERT_EQ(cell.size(), 1U);
+    EXPECT_NEAR(cell[0].width(), 18.86F, 1e-4F);
+}
+
 // The case "missing-glyph": a tab is in no line's text, and has no width.
 TEST(ReportParagraph, AControlCharacterIsNotPrinted)
 {

@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <span>
 #include <utility>
 #include <vector>
@@ -76,8 +77,11 @@ public:
         }
         if (flags.testFlag(QPaintEngine::DirtyHints))
         {
-            m_antialiased = engineState.renderHints().testFlag(QPainter::Antialiasing);
+            const QPainter::RenderHints hints = engineState.renderHints();
+            m_antialiased                     = hints.testFlag(QPainter::Antialiasing);
+            m_losslessImages                  = hints.testFlag(QPainter::LosslessImageRendering);
         }
+        updateClip(engineState, flags);
     }
 
     void drawPath(const QPainterPath& path) override { record(RecordedPaint::Kind::PATH, path); }
@@ -151,45 +155,89 @@ public:
         paint.font           = textItem.font();
     }
 
-    void drawPixmap(const QRectF& rect, const QPixmap& /*pixmap*/,
-                    const QRectF& /*source*/) override
+    void drawPixmap(const QRectF& rect, const QPixmap& pixmap, const QRectF& /*source*/) override
     {
-        recordImage(rect);
+        recordImage(rect, pixmap.toImage());
     }
 
-    void drawTiledPixmap(const QRectF& rect, const QPixmap& /*pixmap*/,
+    void drawTiledPixmap(const QRectF& rect, const QPixmap& pixmap,
                          const QPointF& /*offset*/) override
     {
-        recordImage(rect);
+        recordImage(rect, pixmap.toImage());
     }
 
-    void drawImage(const QRectF& rect, const QImage& /*image*/, const QRectF& /*source*/,
+    void drawImage(const QRectF& rect, const QImage& image, const QRectF& /*source*/,
                    Qt::ImageConversionFlags /*flags*/) override
     {
-        recordImage(rect);
+        recordImage(rect, image);
     }
 
     [[nodiscard]] Type type() const override { return QPaintEngine::User; }
 
 private:
+    /// Follows a change of the clip. QPainter::restore() takes the clip away and sets those of the
+    /// outer states again one by one, so no stack is needed here.
+    void updateClip(const QPaintEngineState& engineState, QPaintEngine::DirtyFlags flags)
+    {
+        if (flags.testFlag(QPaintEngine::DirtyClipPath))
+        {
+            changeClip(engineState.transform().map(engineState.clipPath()),
+                       engineState.clipOperation());
+        }
+        else if (flags.testFlag(QPaintEngine::DirtyClipRegion))
+        {
+            // What Qt makes of a rectangle whose edges are whole numbers.
+            QPainterPath path;
+            path.addRegion(engineState.clipRegion());
+            changeClip(engineState.transform().map(path), engineState.clipOperation());
+        }
+        if (flags.testAnyFlags(QPaintEngine::DirtyClipEnabled | QPaintEngine::DirtyClipPath |
+                               QPaintEngine::DirtyClipRegion))
+        {
+            m_clipEnabled = engineState.isClipEnabled();
+        }
+    }
+
+    /// Combines @p path (in the device's coordinates) with the clip by @p operation.
+    void changeClip(const QPainterPath& path, Qt::ClipOperation operation)
+    {
+        switch (operation)
+        {
+            case Qt::NoClip:
+                m_clip.reset();
+                break;
+            case Qt::ReplaceClip:
+                m_clip = path;
+                break;
+            case Qt::IntersectClip:
+                m_clip = m_clip.has_value() ? m_clip->intersected(path) : path;
+                break;
+        }
+    }
+
     RecordedPaint& record(RecordedPaint::Kind kind, QPainterPath path)
     {
         RecordedPaint paint;
-        paint.kind        = kind;
-        paint.path        = std::move(path);
-        paint.pen         = m_pen;
-        paint.brush       = m_brush;
-        paint.transform   = m_transform;
-        paint.antialiased = m_antialiased;
+        paint.kind           = kind;
+        paint.path           = std::move(path);
+        paint.pen            = m_pen;
+        paint.brush          = m_brush;
+        paint.transform      = m_transform;
+        paint.antialiased    = m_antialiased;
+        paint.losslessImages = m_losslessImages;
+        if (m_clipEnabled)
+        {
+            paint.clip = m_clip;
+        }
         m_records->push_back(std::move(paint));
         return m_records->back();
     }
 
-    void recordImage(const QRectF& rect)
+    void recordImage(const QRectF& rect, QImage image)
     {
         QPainterPath path;
         path.addRect(rect);
-        record(RecordedPaint::Kind::IMAGE, std::move(path));
+        record(RecordedPaint::Kind::IMAGE, std::move(path)).image = std::move(image);
     }
 
     std::vector<RecordedPaint>* m_records;
@@ -197,6 +245,9 @@ private:
     QBrush                      m_brush;
     QTransform                  m_transform;
     bool                        m_antialiased{false};
+    bool                        m_losslessImages{false};
+    std::optional<QPainterPath> m_clip;
+    bool                        m_clipEnabled{true};
 };
 
 RecordingPaintDevice::RecordingPaintDevice(QSize size)

@@ -35,6 +35,11 @@ constexpr double kRingInnerRadius = Caret::kRadius * 0.9;
 
 void Caret::paint(QPainter& painter, double scale) const
 {
+    paint(painter, scale, color());
+}
+
+void Caret::paint(QPainter& painter, double scale, const QColor& color) const
+{
     if (!std::isfinite(m_x) || !std::isfinite(m_y) || !std::isfinite(scale) || scale <= 0)
     {
         return;
@@ -52,7 +57,7 @@ void Caret::paint(QPainter& painter, double scale) const
     painter.setWorldTransform(QTransform{});
     painter.setRenderHint(QPainter::Antialiasing, true);
     painter.setPen(Qt::NoPen);
-    painter.setBrush(color());
+    painter.setBrush(color);
     painter.drawPath(caret);
     painter.restore();
 }

@@ -23,8 +23,9 @@ namespace QtRocket::Gui
 /// ICONS_DEFAULT), and from Milestone 5
 /// the image icons' ICONS_IMAGE_MOUNTAIN and ICONS_IMAGE_SUN (SAVE_DECAL, IMAGE_NEW) and the
 /// design view's capture icon's ICONS_CAMERA (SCREENSHOT), and from Milestone 7 the Monte Carlo
-/// charts' data colours (the MONTE_CARLO_* keys, OR.colors.monteCarlo.*, but the PDF report's
-/// .report.* of Milestone 8) and the Monte Carlo icon's ICONS_DISPERSION_ELLIPSE and
+/// charts' data colours (the MONTE_CARLO_* keys, OR.colors.monteCarlo.*; the printed report's,
+/// OR.colors.monteCarlo.report.*, are the same in every theme and no keys here: they are the
+/// core's print/MonteCarloReportColors) and the Monte Carlo icon's ICONS_DISPERSION_ELLIPSE and
 /// ICONS_DISPERSION_MEAN (SIM_DISPERSION). OpenRocket takes them from its FlatLaf
 /// theme (themes/FlatLightLaf.properties, FlatDarculaLaf.properties); QtRocket follows the
 /// palette of the application's style instead (the platform's light or dark one, or under the UI

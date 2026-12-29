@@ -11,12 +11,14 @@
 #    figure/, figure3d/, plot/ and print/ may be there or not.
 # 2. The GUI (gui/include/QtRocket/gui/<area>/, gui/src/<area>/): an area includes only itself and the areas before
 #    it, in the order of CLAUDE.md (plan sections 9.2, 10.2, 11.2 and 13.2): util, settings, binding, widgets, plot,
-#    tree, figure3d, figure, configdialog, dialogs, flightconfig, simulation, main, app, with gui/main.cpp on top (the
-#    area figure3d, the 3D view, comes before figure, whose RocketPanel hosts it); any subsystem of the
+#    tree, figure3d, figure, print, configdialog, dialogs, flightconfig, simulation, main, app, with gui/main.cpp on top
+#    (the area figure3d, the 3D view, comes before figure, whose RocketPanel hosts it; the area print, Milestone 8,
+#    paints the core's print/ into a PDF with figure/'s painter of the rocket); any subsystem of the
 #    core, but never QtRocket/cli (the GUI does not link the command-line tool's library). A subdirectory belongs to
 #    its area (dialogs/simulation/ is dialogs, before the area simulation), and the core's QtRocket/simulation/ is not
-#    the area QtRocket/gui/simulation/. rocketplot's headers (<rocketplot/...>) are included only in plot/: the areas
-#    after it use rocketplot through plot/'s classes.
+#    the area QtRocket/gui/simulation/, nor its QtRocket/print/ the area QtRocket/gui/print/. rocketplot's headers
+#    (<rocketplot/...>) are included only in plot/: the areas after it use rocketplot through plot/'s classes. Qt's
+#    PDF writer (<QPdfWriter>, qpdfwriter.h) is included only in print/, whose PdfDocument writes every PDF.
 # 3. The core is Qt-free: no Qt header and no header of rocketplot (a Qt library) in include/ or src/.
 # 4. In gui/: no `new` outside gui/include/QtRocket/gui/util/MakeChild.h (makeChild() and makeQtOwned() hold the
 #    GUI's only `new`), no Q_SLOTS (function-pointer connect() needs none), no <windows.h> (its macros ABSOLUTE,
@@ -59,7 +61,8 @@ include(${CMAKE_CURRENT_LIST_DIR}/LintSupport.cmake)
 
 set(core_order util unit logging preferences material motor rocket models mass aero simulation componentanalysis
     document optimization file figure figure3d plot print cli)
-set(gui_order util settings binding widgets plot tree figure3d figure configdialog dialogs flightconfig simulation main app)
+set(gui_order util settings binding widgets plot tree figure3d figure print configdialog dialogs flightconfig simulation
+    main app)
 list(LENGTH gui_order gui_top)   # gui/main.cpp, above every area
 
 set(violations "")
@@ -317,6 +320,9 @@ foreach(file IN LISTS gui_files)
             elseif(rocketplot AND NOT area STREQUAL "plot")
                 add_violation("${file}" ${number}
                     "<${path}>: rocketplot's headers are included only in plot/ (the other areas use its classes)")
+            elseif(lower_path MATCHES "(^|/)qpdfwriter(\\.h)?$" AND NOT area STREQUAL "print")
+                add_violation("${file}" ${number}
+                    "<${path}>: a PDF is written only by the area print (print/PdfDocument)")
             elseif(qt AND area STREQUAL "binding")
                 add_violation("${file}" ${number} "binding/ includes the Qt header <${path}>: binding/ is Qt-free")
             elseif(path MATCHES "^QtRocket/cli/")

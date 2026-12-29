@@ -20,10 +20,7 @@
 #include "QtRocket/print/FinMarkingGuide.h"
 #include "QtRocket/print/FinSetPrintStrategy.h"
 #include "QtRocket/print/PageSize.h"
-#include "QtRocket/print/PaperOrientation.h"
-#include "QtRocket/print/PaperSize.h"
 #include "QtRocket/print/PrintItem.h"
-#include "QtRocket/print/PrintSelection.h"
 #include "QtRocket/print/PrintSettings.h"
 #include "QtRocket/print/PrintableCenteringRing.h"
 #include "QtRocket/print/PrintableComponent.h"
@@ -34,7 +31,6 @@
 #include "QtRocket/print/Rule.h"
 #include "QtRocket/print/TemplatePrintPlan.h"
 #include "QtRocket/print/TransitionStrategy.h"
-#include "QtRocket/rocket/AxialStage.h"
 #include "QtRocket/rocket/CenteringRing.h"
 #include "QtRocket/rocket/FinSet.h"
 #include "QtRocket/rocket/InnerTube.h"
@@ -67,8 +63,6 @@ using QtRocket::InnerTube;
 using QtRocket::IntRectangle;
 using QtRocket::LoadedDocument;
 using QtRocket::PageSize;
-using QtRocket::PaperOrientation;
-using QtRocket::PaperSize;
 using QtRocket::PrintableCenteringRing;
 using QtRocket::PrintableComponent;
 using QtRocket::PrintableFinSet;
@@ -76,7 +70,6 @@ using QtRocket::PrintableKind;
 using QtRocket::PrintableNoseCone;
 using QtRocket::PrintableTransition;
 using QtRocket::PrintItem;
-using QtRocket::PrintSelection;
 using QtRocket::PrintSettings;
 using QtRocket::Result;
 using QtRocket::Rocket;
@@ -92,6 +85,7 @@ using QtRocket::Test::PrintTemplatesDesign;
 using QtRocket::Test::printTemplatesDesigns;
 using QtRocket::Test::printTemplatesDesignTestName;
 using QtRocket::Test::printTemplatesLines;
+using QtRocket::Test::printTemplatesPlan;
 
 namespace CenteringRingStrategy = QtRocket::CenteringRingStrategy;
 namespace FinSetPrintStrategy   = QtRocket::FinSetPrintStrategy;
@@ -505,23 +499,6 @@ void addTemplateDrawingDifferences(const MadePart& part, const nlohmann::json& e
     return "?";
 }
 
-/// The items the family's layouts print (the print dialog's tree with every template ticked and
-/// "Show by stage" on): the nose cone, transition and centering ring templates, the fin templates
-/// of every stage of getStageList(), the fin marking guide.
-[[nodiscard]] PrintSelection templateSelection(const Rocket& rocket)
-{
-    PrintSelection selection;
-    selection.add(std::nullopt, PrintableKind::NOSE_CONE_TEMPLATE);
-    selection.add(std::nullopt, PrintableKind::TRANSITION_TEMPLATE);
-    selection.add(std::nullopt, PrintableKind::CENTERING_RING_TEMPLATE);
-    for (const QtRocket::AxialStage* const stage : rocket.getStageList())
-    {
-        selection.add(stage->getStageNumber(), PrintableKind::FIN_TEMPLATE);
-    }
-    selection.add(std::nullopt, PrintableKind::FIN_MARKING_GUIDE);
-    return selection;
-}
-
 /// A placement as the family writes it.
 [[nodiscard]] nlohmann::json placementJson(const TemplatePrintPlan::Placement& placement)
 {
@@ -582,20 +559,9 @@ void addTemplateDrawingDifferences(const MadePart& part, const nlohmann::json& e
 /// The differences of @p rocket's plan on the family's @p layout's paper from it.
 [[nodiscard]] Differences layoutDifferences(const Rocket& rocket, const nlohmann::json& layout)
 {
-    const std::string              name = std::format("{} {}", layout.value("paper", std::string{}),
-                                                      layout.value("orientation", std::string{}));
-    const std::optional<PaperSize> paper =
-        QtRocket::paperSizeFromName(layout.value("paper", std::string{}));
-    const std::optional<PaperOrientation> orientation =
-        QtRocket::paperOrientationFromName(layout.value("orientation", std::string{}));
-    if (!paper || !orientation)
-    {
-        return {name + ": not a paper"};
-    }
-    PrintSettings settings(*paper);
-    settings.setPaperOrientation(*orientation);
-    const Result<TemplatePrintPlan> plan =
-        TemplatePrintPlan::create(rocket, templateSelection(rocket), settings);
+    const std::string name = std::format("{} {}", layout.value("paper", std::string{}),
+                                         layout.value("orientation", std::string{}));
+    const Result<TemplatePrintPlan> plan = printTemplatesPlan(rocket, layout);
     if (!plan)
     {
         return {name + ": " + plan.error().message};
