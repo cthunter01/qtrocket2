@@ -39,6 +39,7 @@
 #include "QtRocket/file/GeneralRocketSaver.h"
 #include "QtRocket/file/rocksim/export/RockSimExportContext.h"
 #include "QtRocket/gui/configdialog/ComponentConfigDialog.h"
+#include "QtRocket/gui/dialogs/GeneralPreferencesPanel.h"
 #include "QtRocket/gui/dialogs/OptionDialog.h"
 #include "QtRocket/gui/main/MainWindow.h"
 #include "QtRocket/gui/main/OpenRocketClipboard.h"
@@ -520,6 +521,18 @@ protected:
         // Nothing said either.
         EXPECT_EQ(promptKinds(prompts()), (Kinds{"SAVE_FILE", "SAVE_FILE", "OVERWRITE"}));
     }
+
+    /// The General page of the preferences dialog over the export's preferences, made anew.
+    [[nodiscard]] std::unique_ptr<GeneralPreferencesPanel> generalPage()
+    {
+        return std::make_unique<GeneralPreferencesPanel>(
+            preferences(), prompts(),
+            GeneralPreferencesPanel::Environment{
+                .defaultUserThrustCurveDirectory = directory().resolve("ThrustCurves"),
+                .defaultUserComponentDirectory   = directory().resolve("Components"),
+                .openDocuments                   = {}},
+            nullptr);
+    }
 };
 
 TEST_F(RockSimExportWarningTest, CancelEndsTheExport)
@@ -566,6 +579,29 @@ TEST_F(RockSimExportWarningTest, ThePreferenceOffAsksNoWarning)
     exportDesign(window);
     EXPECT_EQ(promptKinds(prompts()), (Kinds{"SAVE_FILE"}));
     EXPECT_TRUE(std::filesystem::exists(directory().resolve("rocket.rkt")));
+}
+
+TEST_F(RockSimExportWarningTest, TheBoxOfThePreferencesFollowsTheWarningsAndTurnsItOnAgain)
+{
+    // The warning's "Do not show this dialog again" and the preferences' "Show warning when saving
+    // in RockSim format" (GeneralPreferencesPanel.java:366-375) are one preference, read by the
+    // page when it is made.
+    MainWindow& window = open();
+    chooseFile(directory().resolve("first.rkt"));
+    prompts().answerRockSimExport(true, true);
+    exportDesign(window);
+    {
+        const std::unique_ptr<GeneralPreferencesPanel> page = generalPage();
+        EXPECT_FALSE(page->rockSimWarning()->isChecked());
+        page->rockSimWarning()->click();
+        EXPECT_TRUE(page->rockSimWarning()->isChecked());
+    }
+    chooseFile(directory().resolve("second.rkt"));
+    prompts().answerRockSimExport(true);
+    exportDesign(window);
+    EXPECT_EQ(promptKinds(prompts()),
+              (Kinds{"SAVE_FILE", "ROCKSIM_EXPORT", "SAVE_FILE", "ROCKSIM_EXPORT"}));
+    EXPECT_TRUE(generalPage()->rockSimWarning()->isChecked());
 }
 
 // ------------------------------------------------------------------------------- the messages

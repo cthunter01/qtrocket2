@@ -732,9 +732,10 @@ The data is OpenRocket's own result but for one tool fix, which the manifest rec
   `LaunchLugHandler` gives the `<ID>` to `LaunchLug.setInnerRadius()`, which keeps the wall of a new
   lug, 1 mm, and moves the outside, so that `PodTest.rkt`'s lug of 15 by 10 mm becomes one of 12 by
   10 mm. Right after the import `fixLaunchLugs` pairs the `<LaunchLug>` elements of the file, in
-  document order, with the launch lugs of the design in pre-order (another number of them is an
-  error) and gives each the outer radius `OD / 2000` and the wall `OD / 2000 - ID / 2000`, in this
-  arithmetic, as QtRocket's `LaunchLugHandler` does. It changes `rocksim-podtest`,
+  document order, with the launch lugs of the design in pre-order (another number of them, or a lug
+  that is not as long as its element's `<Len>`, is an error) and gives each the outer radius
+  `OD / 2000` and the wall `OD / 2000 - ID / 2000`, in this arithmetic, as QtRocket's
+  `LaunchLugHandler` does. It changes `rocksim-podtest`,
   `rocksim-subassemblytest` and `rocksim-rocksimtestrocket3` (in the re-saves the radius and the
   thickness of their lugs alone, no `load.json`); the two lugs of `rocksim-apocdecals` have a wall of
   1 mm and stay as they were.

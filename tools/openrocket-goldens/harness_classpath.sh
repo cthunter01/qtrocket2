@@ -21,8 +21,13 @@ set_harness_classpath() {
     if [[ -z "${OPENROCKET_CLASSPATH+set}" ]]; then
         # OpenRocket's own Gradle wrapper (no wrapper is vendored here). The project directory is this one, so nothing
         # is written into the checkout.
-        "$checkout/gradlew" --quiet --console=plain -p "$harness" -PopenrocketDir="$checkout" goldensClasspath
-        harness_classpath="$(cat "$harness/build/goldens-classpath.txt")"
+        # A failure ends the script here, whether it runs under "set -e" or not: the class path of an earlier build
+        # must not be taken for this one's.
+        "$checkout/gradlew" --quiet --console=plain -p "$harness" -PopenrocketDir="$checkout" goldensClasspath || {
+            echo "error: Gradle did not build the harness" >&2
+            exit 1
+        }
+        harness_classpath="$(cat "$harness/build/goldens-classpath.txt")" || exit 1
         return
     fi
     if [[ -z "$OPENROCKET_CLASSPATH" ]]; then

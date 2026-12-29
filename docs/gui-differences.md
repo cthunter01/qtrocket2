@@ -1105,7 +1105,7 @@ Found while porting, and numbered later:
      same warning and changes no stage (`file/rocksim/PodHandler.h` in the core).
 207. **A negative parachute diameter or shroud line mass.** OpenRocket keeps a negative diameter of a parachute and a
      negative mass of its shroud lines as they are in the file, so that the lines take their mass off the rocket's.
-     QtRocket reads both as 0, as both programs read every other negative size
+     QtRocket reads both as 0, as both programs read most other negative sizes
      (`file/rocksim/ParachuteHandler.h` in the core).
 221. **The outer diameter of a launch lug.** OpenRocket gives a launch lug the inner diameter of the file and the wall
      of a new lug, 1 mm, whatever its outer diameter is: a lug of 15 by 10 mm opens as one of 12 by 10 mm, nearer to
@@ -1113,9 +1113,10 @@ Found while porting, and numbered later:
      core).
 261. **A launch lug on a pod can come back at half a turn.** RockSim counts the angle of a part on a pod from the
      rocket, QtRocket and OpenRocket from the pod. When the angle left after the pod's is taken off is more than half
-     a turn, OpenRocket puts a launch lug at half a turn: a lug at 57 degrees on a pod at 143 degrees, exported and
-     opened again, is on the other side of its tube. QtRocket puts it where the file says, the same angle counted the
-     other way round (`file/rocksim/PodHandler.h` in the core).
+     a turn, OpenRocket puts a launch lug at half a turn: a lug at 57 degrees on a pod at 143 degrees, exported by
+     QtRocket and opened in OpenRocket, is on the other side of its tube. QtRocket puts a lug whose angle in the file
+     is within half a turn where the file says, at the same angle counted the other way round
+     (`file/rocksim/PodHandler.h` in the core).
 262. **A transition's shoulder that comes before its end.** A shoulder cannot be wider than its end of the transition.
      OpenRocket holds a shoulder to the width the end has when it reads the shoulder, and in a RockSim file that
      OpenRocket or QtRocket exported, the shoulders come before the ends: a shoulder wider than 50 mm, or than the

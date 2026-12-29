@@ -146,8 +146,8 @@ void TransitionHandler::setForeRadius(double radius)
 {
     m_transition->setForeRadius(radius);
     // Not OpenRocket's: a shoulder read before its end was clamped to the end's radius of that
-    // moment (OpenRocket bug 262).
-    if (m_foreShoulderRadius)
+    // moment (OpenRocket bug 262). One of 0 was not, and may have a radius from its length by now.
+    if (m_foreShoulderRadius && *m_foreShoulderRadius > 0.0)
     {
         m_transition->setForeShoulderRadius(*m_foreShoulderRadius);
     }
@@ -156,7 +156,7 @@ void TransitionHandler::setForeRadius(double radius)
 void TransitionHandler::setAftRadius(double radius)
 {
     m_transition->setAftRadius(radius);
-    if (m_aftShoulderRadius)
+    if (m_aftShoulderRadius && *m_aftShoulderRadius > 0.0)
     {
         m_transition->setAftShoulderRadius(*m_aftShoulderRadius);
     }

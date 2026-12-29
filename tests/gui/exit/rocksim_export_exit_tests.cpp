@@ -22,7 +22,8 @@
 //     what the format has no place for, in the message a Save shows its own in: exactly those of
 //     expectedRockSimExportWarnings(), the core's table (RockSimExportGolden checks each of its
 //     lines against the design), in their order, and no message for a design without one;
-// (c) the second export to the same file: the warning of the format, turned off in (b), is not
+// (c) the second export to the same file, whose text the test has replaced with another one, so
+//     that only an export that writes passes: the warning of the format, turned off in (b), is not
 //     asked, the overwrite question is, answered Overwrite; the bytes are those of the first
 //     export and the warnings too;
 // (d) the export leaves the window and the design as they were: the document's file, its default
@@ -405,6 +406,15 @@ protected:
         return std::move(*text);
     }
 
+    /// Replaces the exported file with one that is no export: what the next export to it leaves is
+    /// its own.
+    void replaceTheExportedFile() const
+    {
+        ASSERT_TRUE(std::filesystem::exists(exportFile()));
+        ASSERT_EQ(m_directory.write(exportFile().filename(), "no export"), exportFile());
+        ASSERT_EQ(exportedText(), "no export");
+    }
+
     /// (a): expects that the load asked for the file and then showed the warnings of the design's
     /// load, once, if any.
     void expectTheLoadsWarnings(const MainWindow& window) const
@@ -521,13 +531,14 @@ TEST_P(RockSimExportExitGolden, FileExportAsRockSimWritesOpenRocketsFile)
     EXPECT_EQ(QtRocket::Test::rockSimTextDifferences(first, expected), std::vector<std::string>{});
     EXPECT_FALSE(preferences().getShowRocksimFormatWarning());
 
-    // (c): the same file again.
+    // (c): the same file again, which holds something else by now.
+    replaceTheExportedFile();
     asked = script().prompts().size();
     answerTheFileQuestion();
     script().answerOverwrite(true);
     chooseTheExport(*window);
     expectTheQuestionsAndWarnings(asked, {"SAVE_FILE", "OVERWRITE"});
-    EXPECT_TRUE(exportedText() == first) << "the second export differs from the first";
+    EXPECT_TRUE(exportedText() == first) << "the second export did not write the first one's text";
 
     // (d)
     EXPECT_TRUE(stateOf(*window) == before) << "the export changed the window or its document";

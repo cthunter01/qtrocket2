@@ -228,7 +228,7 @@ TEST(LaunchLugHandler, ALugHasTheOuterAndTheInnerDiameterOfTheFile)
 }
 
 // One diameter alone: with the <OD> the lug keeps the wall of a new one, and so with the <ID>,
-// whose outside moves, as in Java. A diameter that cannot be read counts as none, with the warning.
+// whose outside moves, as in Java.
 TEST(LaunchLugHandler, OneDiameterAloneLeavesTheWallOfANewLug)
 {
     const auto [outerAlone, outerWarnings] = lugOf("<OD>15</OD>");
@@ -240,12 +240,33 @@ TEST(LaunchLugHandler, OneDiameterAloneLeavesTheWallOfANewLug)
     EXPECT_NEAR(innerAlone.innerRadius, 0.005, 1e-15);
     EXPECT_EQ(innerAlone.thickness, 0.001);
     EXPECT_EQ(innerWarnings, Texts{});
+}
 
-    const auto [unreadable, warnings] = lugOf("<OD>15</OD><ID>wide</ID>");
-    EXPECT_EQ(unreadable.outerRadius, 0.0075);
-    EXPECT_EQ(unreadable.thickness, 0.001);
-    EXPECT_EQ(warnings,
-              (Texts{"Could not convert ID value of wide.  It is expected to be a number."}));
+// A diameter that cannot be read counts as none, in either order, with the warning: the other one
+// is then alone.
+TEST(LaunchLugHandler, AnInnerDiameterThatCannotBeReadLeavesTheOuterAlone)
+{
+    for (const std::string_view elements : {"<OD>15</OD><ID>wide</ID>", "<ID>wide</ID><OD>15</OD>"})
+    {
+        const auto [size, warnings] = lugOf(elements);
+        EXPECT_EQ(size.outerRadius, 0.0075) << elements;
+        EXPECT_EQ(size.thickness, 0.001) << elements;
+        EXPECT_EQ(warnings,
+                  (Texts{"Could not convert ID value of wide.  It is expected to be a number."}));
+    }
+}
+
+// As Java: the wall of a new lug around the <ID>.
+TEST(LaunchLugHandler, AnOuterDiameterThatCannotBeReadLeavesTheInnerAlone)
+{
+    for (const std::string_view elements : {"<OD>wide</OD><ID>10</ID>", "<ID>10</ID><OD>wide</OD>"})
+    {
+        const auto [size, warnings] = lugOf(elements);
+        EXPECT_NEAR(size.innerRadius, 0.005, 1e-15) << elements;
+        EXPECT_EQ(size.thickness, 0.001) << elements;
+        EXPECT_EQ(warnings,
+                  (Texts{"Could not convert OD value of wide.  It is expected to be a number."}));
+    }
 }
 
 // The wall stays within 0 and the outer radius: none for an <ID> above the <OD>, a solid lug for
@@ -261,6 +282,18 @@ TEST(LaunchLugHandler, TheWallStaysWithinTheLug)
     const LugSize solid = lugOf("<OD>10</OD><ID>-1</ID>").first;
     EXPECT_EQ(solid.outerRadius, 0.005);
     EXPECT_EQ(solid.thickness, 0.005);
+}
+
+// An <OD> of 0 was read all the same: the lug has no size, whatever its <ID> (Java's has the
+// <ID>'s and no wall when the <ID> comes last).
+TEST(LaunchLugHandler, AnOuterDiameterOfZeroGivesALugWithoutASize)
+{
+    for (const std::string_view elements : {"<OD>0</OD><ID>10</ID>", "<ID>10</ID><OD>0</OD>"})
+    {
+        const LugSize size = lugOf(elements).first;
+        EXPECT_EQ(size.outerRadius, 0.0) << elements;
+        EXPECT_EQ(size.thickness, 0.0) << elements;
+    }
 }
 
 }  // namespace

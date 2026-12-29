@@ -359,6 +359,28 @@ TEST(TransitionHandler, AShoulderWiderThanItsEndIsClampedToIt)
     }
 }
 
+// A shoulder of diameter 0 with a length: a transition gives a shoulder without a radius one when
+// it gets its length, its end's automatic radius less the wall, 23 mm here
+// (Transition.java:508-521). It stays in both orders, as in Java: the end that is read after it
+// brings no 0 back (OpenRocket bug 262's fix sets a radius again that an end may have clamped).
+TEST(TransitionHandler, AShoulderOfNoDiameterKeepsTheRadiusOfItsLength)
+{
+    const std::string ends = "<FrontDia>100</FrontDia><RearDia>80</RearDia>";
+    const std::string shoulders =
+        "<FrontShoulderDia>0</FrontShoulderDia><RearShoulderDia>0</RearShoulderDia>"
+        "<FrontShoulderLen>10</FrontShoulderLen><RearShoulderLen>12</RearShoulderLen>";
+    for (const std::string& elements : {ends + shoulders, shoulders + ends})
+    {
+        const ShoulderRadii radii = shouldersOf(elements);
+        EXPECT_NEAR(radii.fore, 0.023, 1e-15) << elements;
+        EXPECT_NEAR(radii.aft, 0.023, 1e-15) << elements;
+    }
+    // Without a length it has no radius.
+    const ShoulderRadii none = shouldersOf("<FrontShoulderDia>0</FrontShoulderDia>" + ends);
+    EXPECT_EQ(none.fore, 0.0);
+    EXPECT_EQ(none.aft, 0.0);
+}
+
 // Not OpenRocket's: a NaN or an infinity is a text that is no number (decision L3 of the .ork
 // loader); Java would make the transition that long.
 TEST(TransitionHandler, ANumberThatIsNotFiniteIsNotRead)

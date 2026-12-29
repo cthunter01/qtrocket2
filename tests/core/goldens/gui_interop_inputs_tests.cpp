@@ -227,6 +227,42 @@ constexpr std::string_view kInteropCheckSource =
     return runs;
 }
 
+/// The kinds of the GUI's inputs in the order in which InteropCheck.inputs() adds them in
+/// @p source: the word after "Kind." of every "inputs.add(new Input(" of the method that begins
+/// with "GUI".
+[[nodiscard]] std::vector<std::string> guiKindsAdded(std::string_view source)
+{
+    constexpr std::string_view kMethod = "private static List<Input> inputs(";
+    constexpr std::string_view kAdd    = "inputs.add(new Input(";
+    constexpr std::string_view kKind   = "Kind.";
+    const std::size_t          begin   = source.find(kMethod);
+    if (begin == std::string_view::npos)
+    {
+        ADD_FAILURE() << "InteropCheck.java has no method inputs()";
+        return {};
+    }
+    // The method's end: the first closing brace at its own indentation.
+    const std::string_view   method = source.substr(begin, source.find("\n\t}", begin) - begin);
+    std::vector<std::string> kinds;
+    for (std::size_t add = method.find(kAdd); add != std::string_view::npos;
+         add             = method.find(kAdd, add + kAdd.size()))
+    {
+        const std::size_t at = method.find(kKind, add);
+        if (at == std::string_view::npos)
+        {
+            break;
+        }
+        const std::size_t      start = at + kKind.size();
+        const std::string_view kind =
+            method.substr(start, method.find_first_of(", ", start) - start);
+        if (kind.starts_with("GUI"))
+        {
+            kinds.emplace_back(kind);
+        }
+    }
+    return kinds;
+}
+
 /// The GUI's inputs as InteropCheck.java names them, in its order (InteropCheck.inputs()):
 /// GUI_INPUT, "gui-" and each of GUI_TAB_SCENARIOS, then the inputs of GUI_RUNS, then
 /// GUI_DOCPREFS_INPUT, then the inputs of GUI_EDITS, then GUI_IMPORT_INPUT and GUI_EXPORT_INPUT.
@@ -511,6 +547,19 @@ TEST(GuiInteropInputs, TheRockSimFilesAreInteropChecks)
               QtRocket::Test::kGuiRockSimExportInput);
     EXPECT_EQ(javaStringConstant(source, "GUI_EXPORT_EXAMPLE"),
               QtRocket::Test::kGuiRockSimExportExample);
+    // The export's file among the saves: InteropCheck looks for the input's name with this suffix.
+    EXPECT_EQ(javaStringConstant(source, "GUI_EXPORT_INPUT") +
+                  javaStringConstant(source, "ROCKSIM_SUFFIX"),
+              QtRocket::Test::guiRockSimExportFile());
+}
+
+// InteropCheck.inputs() adds the kinds of the GUI's inputs in the order guiInteropInputs() names
+// them and interopCheckGuiInputs() writes down by hand.
+TEST(GuiInteropInputs, InteropCheckAddsTheInputsInThatOrder)
+{
+    EXPECT_EQ(guiKindsAdded(interopCheckText()),
+              (std::vector<std::string>{"GUI", "GUI_TAB", "GUI_RUN", "GUI_DOCPREFS", "GUI_EDIT",
+                                        "GUI_IMPORT", "GUI_EXPORT"}));
 }
 
 // The Monte Carlo settings the GUI's writer of gui-landing-dispersion types are InteropCheck's: the

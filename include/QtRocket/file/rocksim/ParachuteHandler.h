@@ -44,9 +44,9 @@ class RocketComponent;
 /// Deviations from OpenRocket:
 /// - OpenRocket bug 207 (fixed): Import: a negative parachute diameter or shroud line mass is kept.
 ///   Java reads <Dia> and <ShroudLineMassPerMM> as they are (ParachuteHandler.java:71 and
-///   101-102), every other dimension of the import no less than 0: the parachute has a negative
-///   diameter, or shroud lines of a negative mass. Here both are read as 0, and the packed size of
-///   a parachute in no tube follows from that diameter.
+///   101-102), most other dimensions of the import no less than 0 (a fin set's are read as they
+///   are): the parachute has a negative diameter, or shroud lines of a negative mass. Here both are
+///   read as 0, and the packed size of a parachute in no tube follows from that diameter.
 /// - A <ShroudLineCount> above the .ork loader's bound DocumentConfig::kMaxCount is refused with
 ///   LoaderWarnings::countAboveBound() (the bound of the .ork loader's Parachute:linecount), and
 ///   the parachute keeps the count it had. OpenRocket has no bound.

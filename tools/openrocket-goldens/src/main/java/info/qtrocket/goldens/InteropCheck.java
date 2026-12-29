@@ -723,7 +723,7 @@ public final class InteropCheck {
 	/**
 	 * The RockSim file of {@link #GUI_IMPORT_INPUT} in tests/data/rkt, a source of the manifest's {@code rocksim}
 	 * entries: 30 components, two launch lugs among them, imported without a warning, and with nothing that QtRocket's
-	 * fixes of OpenRocket's import (bugs 206, 207 and 221) would change: both programs import one design.
+	 * fixes of OpenRocket's import (bugs 206, 207, 221, 261 and 262) would change: both programs import one design.
 	 */
 	private static final String GUI_IMPORT_FILE = "apocdecals.rkt";
 

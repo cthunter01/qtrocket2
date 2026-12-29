@@ -80,6 +80,7 @@
 #include "QtRocket/preferences/Preferences.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/FileIo.h"
+#include "TestTempDir.h"
 #include "file/DesignFileEnvironment.h"
 #include "goldens/GoldenData.h"
 #include "goldens/GoldenExamples.h"
@@ -387,6 +388,54 @@ void writeTheCoverageDocuments(InteropSaves& saves)
         OpenRocketDocument& document = *loaded->document;
         writeArchive(saves, input.name, document, document.getDefaultStorageOptions(),
                      environment.preferences());
+    }
+}
+
+/// The names of the files in @p directory, sorted.
+[[nodiscard]] std::set<std::string> filesIn(const std::filesystem::path& directory)
+{
+    std::set<std::string> names;
+    for (const std::filesystem::directory_entry& entry :
+         std::filesystem::directory_iterator(directory))
+    {
+        names.insert(QtRocket::pathToUtf8(entry.path().filename()));
+    }
+    return names;
+}
+
+// The writer's directory, in a directory of the test's own (an enabled test: it writes no save and
+// reads no design). The saves of an earlier run go, the core's and the GUI's, the RockSim file
+// among them; a file the check does not read stays; and a directory that does not exist is made.
+TEST(OrkInteropSaves, TheSavesOfAnEarlierRunAreRemoved)
+{
+    const QtRocket::Test::TempDir directory;
+    static_cast<void>(directory.write("example-a-simple-model-rocket.zip-data.ork", "earlier"));
+    static_cast<void>(directory.write("gui-rocksim-import.zip-nodata.ork", "earlier"));
+    static_cast<void>(directory.write(QtRocket::Test::guiRockSimExportFile(), "earlier"));
+    static_cast<void>(directory.write("notes.txt", "kept"));
+    EXPECT_EQ(preparedDirectory(directory.path()), "");
+    EXPECT_EQ(filesIn(directory.path()), std::set<std::string>{"notes.txt"});
+
+    const std::filesystem::path made = directory.resolve("made");
+    EXPECT_EQ(preparedDirectory(made), "");
+    EXPECT_TRUE(std::filesystem::is_directory(made));
+}
+
+// A directory with a design or a RockSim file that is no save of the check is refused, and nothing
+// is removed from it.
+TEST(OrkInteropSaves, ADirectoryWithAnotherDesignIsRefusedAsItIs)
+{
+    for (const std::string_view foreign : {"my rocket.ork", "my rocket.rkt"})
+    {
+        const QtRocket::Test::TempDir directory;
+        static_cast<void>(directory.write(QtRocket::Test::guiRockSimExportFile(), "earlier"));
+        static_cast<void>(directory.write(foreign, "the user's"));
+        const std::string problems = preparedDirectory(directory.path());
+        EXPECT_TRUE(problems.contains(foreign)) << problems;
+        EXPECT_FALSE(problems.contains(QtRocket::Test::guiRockSimExportFile())) << problems;
+        EXPECT_EQ(
+            filesIn(directory.path()),
+            (std::set<std::string>{QtRocket::Test::guiRockSimExportFile(), std::string(foreign)}));
     }
 }
 

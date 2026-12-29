@@ -77,6 +77,7 @@ import info.openrocket.core.startup.Application;
 import info.openrocket.core.util.BuildProperties;
 import info.openrocket.core.util.DecalNotFoundException;
 import info.openrocket.core.util.GeodeticComputationStrategy;
+import info.openrocket.core.util.MathUtil;
 import info.openrocket.core.util.TestRockets;
 
 /**
@@ -108,8 +109,11 @@ public final class GoldenDumper {
 	private static final String ROCKSIM_LAUNCH_LUG = "LaunchLug";
 	private static final String ROCKSIM_OUTER_DIAMETER = "OD";
 	private static final String ROCKSIM_INNER_DIAMETER = "ID";
+	private static final String ROCKSIM_LENGTH = "Len";
 	/** From RockSim's diameters to OpenRocket's radii (RockSimCommonConstants.ROCKSIM_TO_OPENROCKET_RADIUS). */
 	private static final int ROCKSIM_TO_RADIUS = 2000;
+	/** From RockSim's lengths to OpenRocket's (RockSimCommonConstants.ROCKSIM_TO_OPENROCKET_LENGTH). */
+	private static final int ROCKSIM_TO_LENGTH = 1000;
 	/** The number of the OpenRocket bug {@link #fixLaunchLugs} fixes, and what the manifest says of the fix. */
 	private static final int LAUNCH_LUG_BUG = 221;
 	private static final String LAUNCH_LUG_FIX = "Import: a RockSim launch lug's ID sets its outer radius. "
@@ -880,8 +884,9 @@ public final class GoldenDumper {
 	 * QtRocket's fix of OpenRocket bug 221 in {@code rocket}, the import of the RockSim file {@code file}
 	 * ({@link #LAUNCH_LUG_FIX}): the launch lugs of the file in document order are those of the rocket in
 	 * pre-order, and each gets the size of its element, computed as QtRocket's LaunchLugHandler does (both
-	 * numbers divided first: the goldens hold the last bits). Returns whether a lug has another size than
-	 * OpenRocket's import gave it (a lug whose wall is 1 mm has not).
+	 * numbers divided first: the goldens hold the last bits). Another number of lugs, and a lug whose length is
+	 * not its element's, which the fix would pair with the wrong one, is an IllegalStateException. Returns
+	 * whether a lug has another size than OpenRocket's import gave it (a lug whose wall is 1 mm has not).
 	 */
 	private static boolean fixLaunchLugs(Path file, Rocket rocket) throws Exception {
 		NodeList elements = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file.toFile())
@@ -899,6 +904,11 @@ public final class GoldenDumper {
 		boolean changed = false;
 		for (int i = 0; i < lugs.size(); i++) {
 			LaunchLug lug = lugs.get(i);
+			double fileLength = rockSimNumber(file, elements.item(i), ROCKSIM_LENGTH) / ROCKSIM_TO_LENGTH;
+			if (!MathUtil.equals(lug.getLength(), fileLength)) {
+				throw new IllegalStateException(file + ": launch lug " + i + " of the import is " + lug.getLength()
+						+ " m long, that of the file " + fileLength + " m");
+			}
 			double outerRadius = lug.getOuterRadius();
 			double thickness = lug.getThickness();
 			double fileOuterRadius = rockSimNumber(file, elements.item(i), ROCKSIM_OUTER_DIAMETER) / ROCKSIM_TO_RADIUS;

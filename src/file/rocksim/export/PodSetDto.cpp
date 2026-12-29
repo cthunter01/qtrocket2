@@ -51,8 +51,8 @@ void addAngleOffsetToChildren(RocketComponent& component, double angleOffset)
                 // exported at half a turn. Fixed: the same angle within half a turn, as a fin set
                 // reduces the sum itself; Java gives the lug the sum, which it clamps to [-pi, pi].
                 // A sum that is half a turn but for rounding is left to that clamp: it keeps its
-                // sign, so that the import, which subtracts the pod's angle and clamps too, gives
-                // the lug's own angle back.
+                // sign, so that an import that subtracts the pod's angle and clamps the difference
+                // (OpenRocket's, bug 261) gives the lug's own angle back too.
                 angle = MathUtil::reducePi(angle);
             }
             anglePositionable->setAngleOffset(angle);
