@@ -11,10 +11,16 @@
 #include <string_view>
 #include <vector>
 
+#include <QModelIndex>
+#include <QString>
+#include <Qt>
+
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>  // IWYU pragma: keep (Result<nlohmann::json> needs the complete type)
 #include <nlohmann/json_fwd.hpp>
 
+#include "QtRocket/gui/dialogs/print/PrintTreeModel.h"
+#include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/print/PaperOrientation.h"
 #include "QtRocket/print/PaperSize.h"
 #include "QtRocket/print/PrintSelection.h"
@@ -407,6 +413,25 @@ template <class FromName>
     }
 }
 
+/// Adds the rows of @p model below @p parent, which are at the depth @p depth, each with the rows
+/// below it.
+void collectRows(const PrintTreeModel& model, const QModelIndex& parent, std::size_t depth,
+                 PrintTreeRows& tree)
+{
+    for (int row = 0; row < model.rowCount(parent); ++row)
+    {
+        const QModelIndex index = model.index(row, 0, parent);
+        tree.rows.push_back(
+            {.depth  = depth,
+             .text   = QtStrings::toUtf8(index.data(Qt::DisplayRole).toString()),
+             .kind   = model.kindOf(index),
+             .stage  = model.stageOf(index),
+             .ticked = index.data(Qt::CheckStateRole).toInt() == static_cast<int>(Qt::Checked)});
+        tree.indexes.push_back(index);
+        collectRows(model, index, depth + 1, tree);
+    }
+}
+
 }  // namespace
 
 const PrintDialogDesignPin* PrintDialogPins::design(std::string_view file) const
@@ -436,6 +461,13 @@ const PrintDialogPins* printDialogPinsOrFail()
         return nullptr;
     }
     return &*loaded;
+}
+
+PrintTreeRows printTreeRowsOf(const PrintTreeModel& model)
+{
+    PrintTreeRows tree;
+    collectRows(model, {}, 0, tree);
+    return tree;
 }
 
 std::string printTreeRowLine(const PrintTreeRowPin& row)

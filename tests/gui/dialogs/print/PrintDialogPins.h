@@ -17,6 +17,8 @@
 #include <string_view>
 #include <vector>
 
+#include <QModelIndex>
+
 #include "QtRocket/print/PaperOrientation.h"
 #include "QtRocket/print/PaperSize.h"
 #include "QtRocket/print/PrintSelection.h"
@@ -24,6 +26,11 @@
 #include "QtRocket/print/PrintableKind.h"
 #include "QtRocket/util/Error.h"
 #include "goldens/SwingEntryPin.h"
+
+namespace QtRocket::Gui
+{
+class PrintTreeModel;
+}  // namespace QtRocket::Gui
 
 namespace QtRocket::Gui::Test
 {
@@ -219,6 +226,17 @@ struct PrintDialogPins
 
 /// The table, or nullptr after a test failure (ADD_FAILURE()).
 [[nodiscard]] const PrintDialogPins* printDialogPinsOrFail();
+
+/// A tree of QtRocket's in the table's form, from the top (every row, as the tree is expanded), and
+/// where each row is.
+struct PrintTreeRows
+{
+    std::vector<PrintTreeRowPin> rows;
+    std::vector<QModelIndex>     indexes;
+};
+
+/// The rows of @p model as it is.
+[[nodiscard]] PrintTreeRows printTreeRowsOf(const PrintTreeModel& model);
 
 /// A row as a line of text ("  [x] Parts detail (PARTS_DETAIL) of stage 0"), for a failure's
 /// message.

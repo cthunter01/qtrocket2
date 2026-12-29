@@ -6,7 +6,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cstddef>
 #include <iterator>
 #include <vector>
 
@@ -42,49 +41,17 @@ using Gui::Test::printSelectionLines;
 using Gui::Test::PrintTreePin;
 using Gui::Test::printTreeRowLines;
 using Gui::Test::PrintTreeRowPin;
+using Gui::Test::printTreeRowsOf;
 using Gui::Test::PrintTreeStepPin;
 using Gui::Test::PrintTreeStepsPin;
 using QtRocket::Test::GoldenExample;
 
 using Shape = PrintTreeModel::Shape;
 
-/// The rows of @p model below @p parent, every one at the depth @p depth and below, in the pins'
-/// form.
-void collectRows(const PrintTreeModel& model, const QModelIndex& parent, std::size_t depth,
-                 std::vector<PrintTreeRowPin>& rows, std::vector<QModelIndex>& indexes)
-{
-    for (int row = 0; row < model.rowCount(parent); ++row)
-    {
-        const QModelIndex index = model.index(row, 0, parent);
-        rows.push_back(
-            {.depth  = depth,
-             .text   = QtStrings::toUtf8(index.data(Qt::DisplayRole).toString()),
-             .kind   = model.kindOf(index),
-             .stage  = model.stageOf(index),
-             .ticked = index.data(Qt::CheckStateRole).toInt() == static_cast<int>(Qt::Checked)});
-        indexes.push_back(index);
-        collectRows(model, index, depth + 1, rows, indexes);
-    }
-}
-
-/// The rows of a model, and where they are.
-struct TreeRows
-{
-    std::vector<PrintTreeRowPin> rows;
-    std::vector<QModelIndex>     indexes;
-};
-
-[[nodiscard]] TreeRows rowsOf(const PrintTreeModel& model)
-{
-    TreeRows tree;
-    collectRows(model, {}, 0, tree.rows, tree.indexes);
-    return tree;
-}
-
 /// @p model as it is, against @p pin.
 void expectTree(const PrintTreeModel& model, const PrintTreePin& pin)
 {
-    const std::vector<PrintTreeRowPin> rows = rowsOf(model).rows;
+    const std::vector<PrintTreeRowPin> rows = printTreeRowsOf(model).rows;
     EXPECT_EQ(printTreeRowLines(rows), printTreeRowLines(pin.rows));
     EXPECT_TRUE(rows == pin.rows);
     EXPECT_EQ(printSelectionLines(model.selection()), printSelectionLines(pin.selection));
@@ -93,7 +60,7 @@ void expectTree(const PrintTreeModel& model, const PrintTreePin& pin)
 /// Every row's tick.
 [[nodiscard]] std::vector<bool> ticksOf(const PrintTreeModel& model)
 {
-    const std::vector<PrintTreeRowPin> rows = rowsOf(model).rows;
+    const std::vector<PrintTreeRowPin> rows = printTreeRowsOf(model).rows;
     std::vector<bool>                  ticks;
     ticks.reserve(rows.size());
     std::ranges::transform(rows, std::back_inserter(ticks), &PrintTreeRowPin::ticked);
@@ -103,7 +70,7 @@ void expectTree(const PrintTreeModel& model, const PrintTreePin& pin)
 /// The click @p step on @p model.
 void expectStep(PrintTreeModel& model, const PrintTreeStepPin& step)
 {
-    const std::vector<QModelIndex> indexes = rowsOf(model).indexes;
+    const std::vector<QModelIndex> indexes = printTreeRowsOf(model).indexes;
     ASSERT_LT(step.row, indexes.size());
     ASSERT_NE(model.isTicked(indexes.at(step.row)), step.ticks);
     ASSERT_TRUE(model.setData(indexes.at(step.row),
