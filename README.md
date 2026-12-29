@@ -21,11 +21,11 @@ their decal images, the scale of a design's parts, custom materials, the design 
 and capture, the preview image in saved designs, the choice of theme, About and License; Milestone 6 adds the
 design view's 3D views, drawn with OpenGL. Milestone 7 brings the analysis tools: the component analysis, the
 rocket optimizer, custom expressions, the simulation extensions' settings and Monte Carlo analysis. Milestone 8,
-the exchange with other programs and printing, is under way: the program imports RockSim designs and exports a
-design's parts as an SVG drawing ([The GUI](#the-gui)). The library also writes a design as a RockSim file, with a
-warning for what such a file cannot hold, and lays out the pages of "Print design info" (the full-size templates
-of the parts, the design report, the parts detail and the Monte Carlo report), checked against OpenRocket's own
-files and PDFs; the program does not offer these two yet.
+the exchange with other programs and printing, is under way: the program imports RockSim designs, and exports a
+design as a RockSim file, with a warning for what such a file cannot hold, and its parts as an SVG drawing
+([The GUI](#the-gui)). The code also lays out the pages of "Print design info" (the full-size templates of the parts,
+the design report, the parts detail and the Monte Carlo report) and writes them into a PDF, checked, as the exported
+files are, against OpenRocket's own; the program does not offer printing yet.
 
 <a id="requirements"></a>
 
@@ -114,8 +114,8 @@ tabs offer but the analysis tools, custom expressions and the configuration of s
 adds them: the component analysis, the rocket optimizer and custom expressions (the Tools menu), Monte Carlo
 analysis, and the simulation extensions' "Add extension" menu and configuration dialogs. Milestone 7's code is
 complete; the checks of these tools by hand, on Linux, macOS and Windows, are still to come. Milestone 8 adds to
-the File menu, so far, the import of RockSim designs and the SVG export of a design's parts. What the GUI has
-([docs/gui-differences.md](docs/gui-differences.md) lists what comes later):
+the File menu, so far, the import of RockSim designs, the export of a design as a RockSim file and the SVG export of
+its parts. What the GUI has ([docs/gui-differences.md](docs/gui-differences.md) lists what comes later):
 
 - A window per design: the component tree beside the buttons that add components, and below them the design view,
   the rocket from the side, the top or the back, with zoom, rotation, rulers, the CG and CP, the stage and flight
@@ -193,8 +193,10 @@ the File menu, so far, the import of RockSim designs and the SVG export of a des
 - File: New, Open (the `.ork` and `.rkt` files `QtRocket_cli` reads), Open recent, Open example (OpenRocket's 16
   example designs), Import > RockSim (a `.rkt` design, with the warnings of what could not be read; Save then
   writes it as an `.ork` file), Save, Save as (with the design information; a saved design holds a preview image,
-  as OpenRocket's do), Export as > SVG, Properties, Save decal images, Export simulation table as CSV file, Close
-  design and Quit. Export as > RockSim and Print design info are shown but not served yet.
+  as OpenRocket's do), Export as > RockSim (the design as a `.rkt` file: before it is written a warning that the
+  format does not hold everything, which the preferences can turn off, and then what was left out), Export as > SVG,
+  Properties, Save decal images, Export simulation table as CSV file, Close design and Quit. Print design info is
+  shown but not served yet.
 - Preferences: the theme ("Auto (detect)", the platform's look, Light or Dark), the UI scale and font size, the
   units, the design options, the defaults of new simulations (their options, launch conditions and warning
   thresholds), the user's thrust curve and component preset files, "Open last design file on startup", the
@@ -326,14 +328,16 @@ OpenRocket's CSV export writes it with the options its export dialog starts with
 `\n`, on Windows too.
 
 ## Data files and the installed layout
-`data/` holds what QtRocket ships, copied unchanged from OpenRocket:
+`data/` holds what QtRocket ships, copied unchanged from OpenRocket but for one font:
 - `data/motors/initial_motors.db`: the thrust-curve motor database (SQLite), and `data/motors/metadata.json`,
   whose version the motor chooser shows ("Motor DB version").
 - `data/components/`: the component presets (31 `.orc` files, 5231 parts, of which the database keeps 5228):
   `database/`, the 16 files of the [openrocket-database](https://github.com/openrocket/openrocket-database)
   (Apache License 2.0, with its `LICENSE` and `README.md`), and `internal/`, OpenRocket's 15 legacy files.
 - `data/examples/*.ork`: OpenRocket's 16 example designs.
-- `data/fonts/dejavu/`: DejaVu Serif, the font of the printed reports, with its `LICENSE` and `README`.
+- `data/fonts/dejavu/`: the fonts of the printed pages, with their `LICENSE` and `README`: DejaVu Serif, for the
+  reports, and DejaVu Sans, for the parts' templates and the charts (OpenRocket ships the Serif alone; the Sans is
+  from the fonts' own release). The program `QtRocket` also has both embedded.
 
 An installation (and every release archive) has this layout:
 
@@ -343,7 +347,7 @@ share/QtRocket/motors/initial_motors.db, metadata.json
 share/QtRocket/components/database/*.orc, LICENSE, README.md
 share/QtRocket/components/internal/*.orc
 share/QtRocket/examples/*.ork
-share/QtRocket/fonts/dejavu/DejaVuSerif.ttf, LICENSE, README
+share/QtRocket/fonts/dejavu/DejaVuSans.ttf, DejaVuSerif.ttf, LICENSE, README
 share/doc/QtRocket/LICENSE, NOTICE, README.md
 ```
 
@@ -470,12 +474,19 @@ design and its tree, and the `.ork` file File > Save then writes, with OpenRocke
 of their parts through File > Export as > SVG and one part through the configuration dialog's menu,
 `SvgExportExitGoldenSingles` each part of the examples alone through the component tree's popup menu, and
 `SvgExportExitGoldenDialog` one design through the real options dialog, and compare the files with OpenRocket's (the
-examples' byte for byte); `SvgOptionsDialogGolden` compares that dialog with OpenRocket's own. In
-`QtRocket_core_tests`, `RockSimImportGolden` compares the imported designs' warnings, geometry, mass, aerodynamics
-and re-saves, `SvgExportGolden` the sheets, `RockSimExportGolden` the RockSim files of the 16 examples and of four
-synthetic designs, and `RockSimExportGoldenReimport` what an import makes of them; `PrintTemplatesGolden` compares
-the print templates, the page layouts and the rule, `DesignReportGolden` and `PartsDetailGolden` the texts, lines
-and pictures of every page of those reports, and `MonteCarloReportGolden` and `MonteCarloReportChartsGolden` the
+examples' byte for byte); `SvgOptionsDialogGolden` compares that dialog with OpenRocket's own.
+`RockSimExportExitGolden` opens the 16 examples and four synthetic designs through File > Open, exports each through
+File > Export as > RockSim, twice, and compares the file with OpenRocket's (with QtRocket's fixes) and what the export
+warns of with what the format cannot hold; `RockSimExportExitGoldenCancelled` cancels the format's warning, which
+writes nothing. Printing has no exit yet, but its parts are compared with OpenRocket's: `PrintItemPaintGolden` and
+`PrintTemplatesPagesGolden` what is painted of the templates and of their pages, `PrintReportPagesGolden` and
+`MonteCarloReportPagesGolden` every painted page of the reports, the figure and the charts included, and
+`PrintTreeModelGolden`, `PrintDialogGolden`, `PrintSettingsDialogGolden` and `MonteCarloReportOptionsGolden` the print
+dialogs. In `QtRocket_core_tests`, `RockSimImportGolden` compares the imported designs' warnings, geometry, mass,
+aerodynamics and re-saves, `SvgExportGolden` the sheets, `RockSimExportGolden` the RockSim files of the 16 examples and
+of four synthetic designs, and `RockSimExportGoldenReimport` what an import makes of them; `PrintTemplatesGolden`
+compares the print templates, the page layouts and the rule, `DesignReportGolden` and `PartsDetailGolden` the texts,
+lines and pictures of every page of those reports, and `MonteCarloReportGolden` and `MonteCarloReportChartsGolden` the
 Monte Carlo report's pages and what its charts show.
 
 The tests that draw with OpenGL, the gl suites (each suite whose name contains `OpenGl`: the shaders, the
@@ -501,11 +512,14 @@ application of its own (the `DISABLED_` writers of `tests/gui/exit/analysis_inte
 load of the example changed the same way through its own API: `gui-extensions` (extensions configured, copied, deleted
 and added), `gui-run-custom-expressions` (custom expressions made in the Expression Builder, and a run's flight data
 with their columns), `gui-optimized` (an optimization applied to the design) and `gui-landing-dispersion` (Monte Carlo
-settings typed in the setup dialog, without a run). The check also compares each design's preferences (the 3D level of
-detail only as the line OpenRocket's own save writes, since OpenRocket's loader drops it: OpenRocket bug 126, which
-QtRocket fixes) and own materials and its decal images with OpenRocket's, and reads the preview image each GUI save
-holds, a PNG of 1000 by 600 to 800 pixels, an entry OpenRocket's own save of the input (its core's) does not have
-(`tools/openrocket-goldens/README.md`, "Interop check").
+settings typed in the setup dialog, without a run). Milestone 8 adds two of the RockSim format
+(`tests/gui/exit/rocksim_interop_tests.cpp`): `gui-rocksim-import`, a RockSim design imported and saved, against
+OpenRocket's own import of the file, and `gui-rocksim-export`, an example exported as RockSim, the one file that is no
+`.ork`, which OpenRocket must import as it imports its own export. The check also compares each design's preferences
+(the 3D level of detail only as the line OpenRocket's own save writes, since OpenRocket's loader drops it: OpenRocket
+bug 126, which QtRocket fixes) and own materials and its decal images with OpenRocket's, and reads the preview image
+each `.ork` save of the GUI holds, a PNG of 1000 by 600 to 800 pixels, an entry OpenRocket's own save of the input
+(its core's) does not have (`tools/openrocket-goldens/README.md`, "Interop check").
 
 The simulations are compared with what OpenRocket's own classes make of the examples' stored simulations: the
 core's plot model with OpenRocket's plots of each of them in the nine presets (`SimulationPlotGolden`), and in the
@@ -576,7 +590,8 @@ ctest --preset clang-debug -L golden
 ```
 
 `tools/openrocket-goldens/README.md` describes the harness, the file formats, the tolerances of the comparisons
-and the other fixtures it can write.
+and the other fixtures it can write. OpenRocket's Gradle builds the harness, or, when `OPENROCKET_CLASSPATH` holds the
+class path of an OpenRocket built from that commit, `javac` alone.
 
 The preset golden `presets/presets.json` holds every component preset OpenRocket reads from the bundled `.orc`
 files, with every property, and the order of its preset database (`generate.sh --presets` writes it alone).
@@ -595,7 +610,7 @@ OpenRocket's save; the last three also the decal images the save holds). The tab
 `simulation-dialog/`, `rocket-info/`, `scale-dialog/`, `appearance-panel/`, `calipers/`, `design-tab/`, `materials/`,
 `figure3d-meshes/`, `figure3d-materials/` and `figure3d-scene/`, Milestone 7's `component-analysis/`,
 `custom-expressions/`, `simulation-extensions/`, `landing-dispersion/` and `optimizer/`, Milestone 8's
-`svg-options-dialog/`, and a few tables in test files)
+`svg-options-dialog/`, `print-dialog/` and `monte-carlo-report-options/`, and a few tables in test files)
 are written by Java probes in `tools/openrocket-gui-pins/` and `tools/openrocket-panel-pins/`, and
 `tools/openrocket-probes/` keeps other probes whose output tests pin by hand (those of the simulation settings' panels,
 of the Appearance tab and its decals, of the design view's images and View settings, and of the 3D view's math,
@@ -644,7 +659,7 @@ before it runs, and Windows SmartScreen warns the first time.
 QtRocket is free software under the GNU General Public License, version 3 or (at your option) any later version:
 see [LICENSE](LICENSE). It is a re-implementation of OpenRocket, Copyright (C) 2007-2026 Sampo Niskanen and
 others, also licensed under the GPL version 3 or later; the motor database, the example designs and the test
-designs are OpenRocket's, and so are the GUI's icons (some of them Lucide's). The font of the printed reports,
-DejaVu Serif, is under the Bitstream Vera and Arev fonts' licences
+designs are OpenRocket's, and so are the GUI's icons (some of them Lucide's). The fonts of the printed pages, DejaVu
+Serif and DejaVu Sans, are under the Bitstream Vera and Arev fonts' licences
 ([data/fonts/dejavu/LICENSE](data/fonts/dejavu/LICENSE)). [NOTICE](NOTICE) gives the details and the notices of
 the third-party libraries, icons and fonts that QtRocket contains.

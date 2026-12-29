@@ -2280,12 +2280,12 @@ default ignitions (bug 6: see Motors, flight configurations and component preset
   component database is credited with the address `NOTICE` gives it,
   https://github.com/openrocket/openrocket-database, where OpenRocket's About links dbcook's
   (`dialogs/AboutDialog.h`).
-- License, titled "QtRocket license", shows word for word the files QtRocket ships: `NOTICE` (QtRocket's
-  copyright and licence, OpenRocket's, and the notices of the libraries, icons and data QtRocket contains),
-  `LICENSE` (the GNU GPL version 3) and the component database's `LICENSE` (the Apache License 2.0). OpenRocket's
-  states its licences in its own words, with links to the texts, and has sections for the DejaVu font, which
-  `NOTICE` credits here with the place of its licence text, and for commonmark-java, LWJGL and lwjgl3-awt, which
-  QtRocket does not use (the user's decision U-M5-7; `dialogs/LicenseDialog.h`).
+- License, titled "QtRocket license", shows word for word four files QtRocket ships: `NOTICE` (QtRocket's copyright
+  and licence, OpenRocket's, and the notices of the libraries, icons, fonts and data QtRocket contains), `LICENSE`
+  (the GNU GPL version 3), the component database's `LICENSE` (the Apache License 2.0) and the DejaVu fonts' licence
+  (`data/fonts/dejavu/LICENSE`). OpenRocket's states its licences in its own words, with links to the texts, and has
+  sections for commonmark-java, LWJGL and lwjgl3-awt, which QtRocket does not use (the user's decision U-M5-7;
+  `dialogs/LicenseDialog.h`).
 - In both, a web address is text to select and copy (with the mouse, or Ctrl+A and Ctrl+C): a click opens
   nothing. OpenRocket opens its links in a browser (U-M5-7).
 - The credits open 250 pixels high, and the licence texts 700 by 250 pixels, OpenRocket's sizes, but neither
