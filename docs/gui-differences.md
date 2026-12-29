@@ -162,6 +162,7 @@ Three more in the chooser, found later:
     mount diameter" hides the configured one, and OK then writes the other motor (in "Airstart timing", the
     K550W of its 54 mm mount becomes the I211W of its 38 mm mount). QtRocket starts from the configured motor
     (`dialogs/motor/ThrustCurveMotorSelectionPanel.h`).
+<!-- A gap in the numbers: a new list, so that the next one is shown as it is written. -->
 265. **A double click on a motor at the table's edge.** OpenRocket's table scrolls at the first click on a row near
      its upper or lower edge, so that the second click meets another row, and the chooser closes with that row's
      motor. QtRocket's table shows such a row in full only once the time for a double click has passed
@@ -1111,10 +1112,12 @@ Found while porting, and numbered later:
      negative mass of its shroud lines as they are in the file, so that the lines take their mass off the rocket's.
      QtRocket reads both as 0, as both programs read most other negative sizes
      (`file/rocksim/ParachuteHandler.h` in the core).
+<!-- A gap in the numbers: a new list, so that the next one is shown as it is written. -->
 221. **The outer diameter of a launch lug.** OpenRocket gives a launch lug the inner diameter of the file and the wall
      of a new lug, 1 mm, whatever its outer diameter is: a lug of 15 by 10 mm opens as one of 12 by 10 mm, nearer to
      the body and of another mass and drag. QtRocket reads both diameters (`file/rocksim/LaunchLugHandler.h` in the
      core).
+<!-- A gap in the numbers: a new list, so that the next one is shown as it is written. -->
 261. **A launch lug on a pod can come back at half a turn.** RockSim counts the angle of a part on a pod from the
      rocket, QtRocket and OpenRocket from the pod. When the angle left after the pod's is taken off is more than half
      a turn, OpenRocket puts a launch lug at half a turn: a lug at 57 degrees on a pod at 143 degrees, exported by
@@ -1125,6 +1128,7 @@ Found while porting, and numbered later:
      OpenRocket or QtRocket exported, the shoulders come before the ends: a shoulder wider than 50 mm, or than the
      part beside it, opens that narrow, although its end is wider. QtRocket holds it to the end's width in the file,
      whichever comes first (`file/rocksim/TransitionHandler.h` in the core).
+<!-- A gap in the numbers: a new list, so that the next one is shown as it is written. -->
 264. **A launch lug whose angle is more than half a turn.** OpenRocket puts such a lug at half a turn, but a fin set
      of the same angle where the file says: a lug at 270 degrees opens at 180 degrees. QtRocket puts the lug where the
      file says too, at the same angle counted the other way round, -90 degrees (`file/rocksim/LaunchLugHandler.h` in
@@ -1187,6 +1191,7 @@ Found while porting, and numbered later:
 220. **A launch lug of several instances is exported as one.** RockSim's launch lug has no instances, and OpenRocket
      writes one lug without a word. QtRocket writes one too, and warns: "The launch lug '...' has 2 instances; the
      RockSim file holds one." (`LaunchLugDto.h`).
+<!-- A gap in the numbers: a new list, so that the next one is shown as it is written. -->
 222. **Cancel on the RockSim format warning does not cancel the export.** Before it writes the file, OpenRocket warns
      that the format does not support all of its features, with OK and Cancel. Cancel, and closing the dialog, write
      the file all the same. In QtRocket only OK does (`main/RockSimExport.h`).
@@ -1197,6 +1202,7 @@ Found while porting, and numbered later:
      that cannot write its file ends without a word, as if the file had been written, and what its export warns of is
      never shown. QtRocket shows both, as after a save: "Saving failed", and "Warnings while saving file"
      (`main/RockSimExport.h`).
+<!-- A gap in the numbers: a new list, so that the next one is shown as it is written. -->
 255. **The components inside a mass component are left out of the RockSim export without a word.** A mass component
      can hold other components, and RockSim's mass object none. OpenRocket leaves them out silently; QtRocket warns of
      each, as of a rail button (`MassObjectDto.h`).
@@ -1265,6 +1271,7 @@ Found while porting, and numbered later:
      ("rgb(128,128,128)") in the digits of the language the system is set to. Where that language has digits of its
      own (Arabic as in Saudi Arabia), the sheet names colours that no SVG reader knows. QtRocket writes the digits
      0 to 9 in every language (`file/svg/SvgBuilder.h` in the core).
+<!-- A gap in the numbers: a new list, so that the next one is shown as it is written. -->
 226. **The SVG options are stored in two halves.** OpenRocket stores the part spacing and the crosshair size when the
      options dialog's OK is pressed, and the other six options only after the file was chosen and, for a file that
      exists, its overwrite confirmed: an export cancelled at the file keeps two of the options chosen and loses six.
