@@ -146,12 +146,13 @@ struct ReportParagraph
     /// feed ends a line wherever it stands. A control character (a tab) is never printed and
     /// has no width (ReportTextMeasurer says what becomes of a character the font lacks).
     ///
-    /// CELL takes the runs as one text. It leaves out U+200B to U+200F and U+202A to U+202E,
-    /// ends a line after the last split character that fits (but at a blank that does not fit,
-    /// so that the word before it stays), and takes the white space off the end of every line and
-    /// off the start of a line that another one wrapped onto. A line of white space alone, which
-    /// only the text's start or a line feed leaves (before a word that does not fit behind it, or
-    /// with nothing after it), is an empty line. The date is the first of the whole paragraph.
+    /// CELL takes the runs as one text. It leaves out U+00AD (the soft hyphen), U+200B to U+200F
+    /// and U+202A to U+202E, ends a line after the last split character that fits (but at a blank
+    /// that does not fit, so that the word before it stays), and takes the white space off the end
+    /// of every line and off the start of a line that another one wrapped onto. A line of white
+    /// space alone, which only the text's start or a line feed leaves (before a word that does not
+    /// fit behind it, or with nothing after it), is an empty line. The date is the first of the
+    /// whole paragraph.
     ///
     /// PAGE takes run after run, each for what is left of the line. A run that has no place to
     /// break in what fits moves to the next line as a whole when the line holds something
@@ -160,7 +161,8 @@ struct ReportParagraph
     /// rather than after an earlier split character. The piece that stays loses the white space
     /// at its end, what moves on loses one blank from its start when it is longer than that
     /// blank, and what is then left of blanks alone is a line of its own. The date is the first
-    /// of what is left of the run when a line starts, and U+200B stays in the text.
+    /// of what is left of the run when a line starts, and what CELL leaves out stays in the text:
+    /// U+00AD is printed as a hyphen, as wide as '-'.
     ///
     /// The first line and the first after a line feed are shorter by indent.
     [[nodiscard]] std::vector<ReportLine> lines(float width, const ReportTextMeasurer& measurer,

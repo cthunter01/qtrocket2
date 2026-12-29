@@ -391,7 +391,8 @@ private:
             item.origin().y + (sine * right) + (cosine * down)};
 }
 
-/// The string of the TEXT @p item without its control characters.
+/// The string of the TEXT @p item as it is drawn: without its control characters, a soft hyphen as
+/// a hyphen.
 [[nodiscard]] QString expectedString(const PrintItem& item)
 {
     QString string;
@@ -399,7 +400,7 @@ private:
     {
         if (character.unicode() >= 0x20)
         {
-            string.append(character);
+            string.append(character == QChar(QChar::SoftHyphen) ? QChar(u'-') : character);
         }
     }
     return string;

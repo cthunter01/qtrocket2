@@ -77,6 +77,10 @@ constexpr double kCategoryLabelShare = 0.3;
 /// The outline of a landing chart's shapes, in the shape's colour
 /// (XYLineAndShapeRenderer.drawOutlines, AbstractRenderer.DEFAULT_OUTLINE_STROKE).
 constexpr float kShapeOutlineWidth = 1.0F;
+/// The lines of a histogram at the value 0 of its axes, black and solid
+/// (ChartFactory.createHistogram() shows XYPlot's zero baselines, which no other chart of the
+/// report has).
+constexpr double kZeroLineWidth = 0.5;
 /// The middle of the box plot's one category on its axis from 0 to 1.
 constexpr double kCategoryMiddle = 0.5;
 /// The smallest plot, in pixels.
@@ -554,28 +558,60 @@ private:
     Layout m_layout;
 };
 
+/// Whether @p axis shows the value 0.
+[[nodiscard]] bool showsZero(const Axis& axis) noexcept
+{
+    return axis.range.lower <= 0.0 && axis.range.upper >= 0.0;
+}
+
 /// Paints the grid's lines: at the ticks of the horizontal axis, and unless @p chart is a box plot,
-/// whose vertical axis has a category, of the vertical one.
+/// whose vertical axis has a category, of the vertical one. A histogram has its line at the value 0
+/// over each axis' lines, and no line of the grid under the one of the vertical axis
+/// (XYPlot.drawRangeGridlines(); drawDomainGridlines() draws it).
 void paintGrid(QPainter& painter, const Chart& chart, const Layout& layout)
 {
     constexpr auto kDash = static_cast<float>(Charts::kGridDash);
-    painter.setPen(PrintItemPainter::penOf(
+    const QPen     grid  = PrintItemPainter::penOf(
         PrintStroke(static_cast<float>(Charts::kGridLineWidth), PrintStroke::Cap::BUTT,
                     PrintStroke::Join::BEVEL, 1.0F, {kDash, kDash}, 0.0F),
-        MonteCarloReportColors::kGrid));
+        MonteCarloReportColors::kGrid);
+    const QPen zero        = lineOf(kZeroLineWidth, Color::black());
+    const bool isHistogram = chart.chart().kind == Kind::HISTOGRAM;
+    const auto upright     = [&layout](double value) {
+        const double x = layout.horizontal.positionOf(value);
+        return QLineF(x, layout.plot.top(), x, layout.plot.bottom());
+    };
+    const auto level = [&layout](double value) {
+        const double y = layout.vertical.positionOf(value);
+        return QLineF(layout.plot.left(), y, layout.plot.right(), y);
+    };
+
+    painter.setPen(grid);
     for (const double tick : layout.horizontal.ticks)
     {
-        const double x = layout.horizontal.positionOf(tick);
-        painter.drawLine(QLineF(x, layout.plot.top(), x, layout.plot.bottom()));
+        painter.drawLine(upright(tick));
+    }
+    if (isHistogram && showsZero(layout.horizontal))
+    {
+        painter.setPen(zero);
+        painter.drawLine(upright(0.0));
     }
     if (chart.isHorizontal())
     {
         return;
     }
+    painter.setPen(grid);
     for (const double tick : layout.vertical.ticks)
     {
-        const double y = layout.vertical.positionOf(tick);
-        painter.drawLine(QLineF(layout.plot.left(), y, layout.plot.right(), y));
+        if (!isHistogram || tick != 0.0)
+        {
+            painter.drawLine(level(tick));
+        }
+    }
+    if (isHistogram && showsZero(layout.vertical))
+    {
+        painter.setPen(zero);
+        painter.drawLine(level(0.0));
     }
 }
 

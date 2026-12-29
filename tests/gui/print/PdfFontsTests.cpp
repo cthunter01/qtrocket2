@@ -100,7 +100,7 @@ constexpr std::array kFaces{Face::SANS, Face::SERIF};
     return qobject_cast<const QGuiApplication*>(QCoreApplication::instance());
 }
 
-/// The characters from @p first to @p last but the soft hyphen, which no text shows.
+/// The characters from @p first to @p last but the soft hyphen, which Qt shows in no text.
 [[nodiscard]] QString charactersBetween(char16_t first, char16_t last)
 {
     constexpr char16_t kSoftHyphen = 0x00AD;

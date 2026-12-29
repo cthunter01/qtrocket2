@@ -2,10 +2,13 @@
 
 // A painted chart of the Monte Carlo report (print/MonteCarloReportChartPainter) against what
 // OpenRocket's chart holds (the goldens' MonteCarloReportChartRecord, read off its JFreeChart
-// object): the texts, every point, bar, box and line with its place and its look. How JFreeChart
-// lays a chart out is recorded nowhere, so the places are those the painter's layout gives the
-// recorded values, and the layout is checked for itself: its texts are inside the box and none
-// lies on another.
+// object): the texts, and every other call with its place and its look: the points, bars, boxes and
+// lines of the data, the grid, the plot's outline, the axes with their ticks and the legend's
+// shapes and lines. How JFreeChart lays a chart out is recorded nowhere, so the places are those
+// the painter's layout gives the recorded values, its ticks and the legend's entries, and the
+// layout is checked for itself: its texts are inside the box and none lies on another, and the
+// ticks' labels are beside their ticks. Which ticks an axis has is NumberAxisTicks' (its tests),
+// and that the layout is JFreeChart's no golden can say.
 
 #include <span>
 #include <string>
@@ -43,12 +46,21 @@ inline constexpr double kPaintedChartTolerance = 1e-6;
                                              QSizeF size, const PdfFonts& fonts);
 
 /// The first difference of @p records, everything painted of @p chart in the box @p bounds of the
-/// page, from what @p expected holds: the ground first; every call clipped to the box and what
-/// shows the data to the plot; the title, the subtitle, the axes' labels, the ticks' and the
-/// legend, each text at its place; a landing chart's three ellipses, then the landings, the nominal
-/// landing, the mean and the launch pad, a metre as long to the north as to the east; the
-/// histogram's bars, the box plot's box, whiskers and median; the interval and the lines of the
-/// values. Empty for none.
+/// page, from what @p expected holds, empty for none; a chart without a plot or with a call too
+/// many differs, too. In this order:
+/// - the ground first, every call clipped to the box and what shows the data to the plot;
+/// - the axes' ranges, OpenRocket's, or for a landing chart a metre as long to the north as to the
+///   east;
+/// - the title, the subtitle, the axes' labels, the ticks' (each beside its tick, with its value)
+///   and the legend's texts, each at its place;
+/// - around the data: the dashed lines of the grid at the ticks, with the black lines at the value
+///   0 of a histogram's axes; the plot's outline; the axes with their tick marks; the legend's
+///   shapes and lines, each its series' or its marker's;
+/// - the data: a landing chart's three ellipses, then the landings, the nominal landing, the mean
+///   and the launch pad; the histogram's bars, the box plot's box, whiskers and median; the
+///   interval and the lines of the values.
+/// Of a line or an area its path is compared, point by point, its colours, and the line's width,
+/// dashes, ends and corners (ChartPaintChecksTests.cpp changes each of them).
 [[nodiscard]] std::string chartPaintDifference(
     std::span<const RecordedPaint> records, const MonteCarloReportChartPainter::Chart& chart,
     const QRectF& bounds, const QtRocket::Test::MonteCarloReportChartRecord& expected);

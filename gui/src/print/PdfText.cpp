@@ -25,12 +25,13 @@ namespace
 /// The miter limit of a PDF graphics state nobody changed.
 constexpr double kPdfMiterLimit = 10.0;
 
-/// @p text without its control characters below U+0020.
-[[nodiscard]] QString withoutControlCharacters(QString text)
+/// The characters of @p text that are drawn: without its control characters below U+0020, and with
+/// a hyphen for each soft hyphen.
+[[nodiscard]] QString drawnCharacters(QString text)
 {
     constexpr char16_t kFirstPrintedCharacter = 0x20;
     text.removeIf([](QChar character) { return character.unicode() < kFirstPrintedCharacter; });
-    return text;
+    return text.replace(QChar(QChar::SoftHyphen), QChar(u'-'));
 }
 
 /// The outlines of @p text in @p font, its baseline starting at the origin, each letter where
@@ -51,7 +52,7 @@ void PdfText::draw(QPainter& painter, QPointF baselineStart, double rotation, co
                    const Style& style) const
 {
     const auto    size  = static_cast<double>(style.size);
-    const QString shown = withoutControlCharacters(text);
+    const QString shown = drawnCharacters(text);
     if (shown.isEmpty() || !std::isfinite(size) || size <= 0 || !std::isfinite(rotation) ||
         !std::isfinite(baselineStart.x()) || !std::isfinite(baselineStart.y()))
     {

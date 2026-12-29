@@ -288,6 +288,21 @@ TEST_F(PdfTextTest, ControlCharactersAreLeftOut)
     EXPECT_TRUE(drawn({.text = QStringLiteral("\t\n"), .style = {.bold = true}}).empty());
 }
 
+TEST_F(PdfTextTest, ASoftHyphenIsAHyphenOfItsWidth)
+{
+    const QString soft = QStringLiteral("so\u00adft");
+    const QString hard = QStringLiteral("so-ft");
+    EXPECT_EQ(drawnText({.text = soft}).string, hard);
+    EXPECT_EQ(drawnText({.text = soft, .style = {.bold = true}}).string, hard);
+    const PdfFonts* const fonts = pdfFonts();
+    ASSERT_NE(fonts, nullptr);
+    for (const Face face : {Face::SANS, Face::SERIF})
+    {
+        const PdfText::Style style{.face = face, .size = 10.0F};
+        EXPECT_EQ(PdfText(*fonts).width(soft, style), PdfText(*fonts).width(hard, style));
+    }
+}
+
 TEST_F(PdfTextTest, NothingIsDrawnWithoutATextASizeOrAPlace)
 {
     constexpr double kNaN      = std::numeric_limits<double>::quiet_NaN();

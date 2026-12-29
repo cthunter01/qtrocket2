@@ -3,6 +3,7 @@
 # name: both are included as print/X.h.
 target_sources(QtRocket_gui_tests PRIVATE
     ChartPaintChecks.cpp
+    ChartPaintChecksTests.cpp
     DesignReportFigurePainterTests.cpp
     HandMadePdf.cpp
     monte_carlo_report_pages_golden_tests.cpp

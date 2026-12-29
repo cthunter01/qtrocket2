@@ -33,7 +33,10 @@ namespace QtRocket::Gui
 /// it, so whoever copies or searches the text does not find the character.
 ///
 /// A control character below U+0020 is left out, as the reports' layout leaves it out and measures
-/// it without a width (Qt would draw the box). The letters of a right-to-left script are put in
+/// it without a width (Qt would draw the box). A soft hyphen (U+00AD) is drawn as the hyphen '-',
+/// which it looks like and is as wide as in both fonts: iText prints it and the core measures it
+/// so (but for a table's cell, whose text has lost it: ReportParagraph), and Qt would show nothing
+/// in its place. The letters of a right-to-left script are put in
 /// their visual order in a text that runs from left to right, as Java's drawString() does for the
 /// templates; iText, whose reports are in a font without Hebrew and Arabic letters, does not.
 ///

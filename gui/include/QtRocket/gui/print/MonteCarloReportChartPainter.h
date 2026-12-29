@@ -32,8 +32,9 @@ class PdfFonts;
 /// MonteCarloReportCharts::kAxisOffset outside the plot's rectangle, the ticks (NumberAxisTicks)
 /// with their labels outside the lines, then the axes' labels, the left one reading upwards.
 ///
-/// What is drawn, in this order: the grid, the data under the plot's clip, the plot's outline, the
-/// axes, the texts and the legend.
+/// What is drawn, in this order: the grid, in a histogram with a black line at the value 0 of each
+/// axis that shows it (JFreeChart's zero baselines), the data under the plot's clip, the plot's
+/// outline, the axes, the texts and the legend.
 ///
 /// OpenRocket bug 240: The report's landing chart is not drawn to scale. The painter's half of the
 /// fix (MonteCarloReportCharts has the other): the ranges of a landing chart are

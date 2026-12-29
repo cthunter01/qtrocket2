@@ -166,13 +166,19 @@ constexpr QSizeF kRaster(1400, 820);
     return record.brush.style() == Qt::NoBrush ? record.pen.color() : record.brush.color();
 }
 
-/// The colours of @p records, each of a run of equal ones once, in the notation "#aarrggbb".
+/// The name of inkOf() in the notation "#aarrggbb".
+[[nodiscard]] std::string nameOfInk(const RecordedPaint& record)
+{
+    return inkOf(record).name(QColor::HexArgb).toStdString();
+}
+
+/// The colours of @p records, each of a run of equal ones once (nameOfInk()).
 [[nodiscard]] std::vector<std::string> colourRuns(const std::vector<RecordedPaint>& records)
 {
     std::vector<std::string> runs;
     for (const RecordedPaint& record : records)
     {
-        const std::string name = inkOf(record).name(QColor::HexArgb).toStdString();
+        const std::string name = nameOfInk(record);
         if (runs.empty() || runs.back() != name)
         {
             runs.push_back(name);
@@ -474,12 +480,60 @@ TEST_F(MonteCarloReportChartPainterTest, TheGridLiesUnderTheDataAndABoxPlotsHasO
     const std::vector<Chart> charts = chartsOf(handMadeLandingAt(0.0, 50.0, 105.0), threeRuns());
     for (const Kind kind : {Kind::LANDING, Kind::HISTOGRAM, Kind::BOX_PLOT})
     {
-        const Chart       chart  = chartOf(charts, kind);
-        const Layout      layout = layoutOf(chart);
-        const std::size_t up     = kind == Kind::BOX_PLOT ? 0 : layout.vertical.ticks.size();
+        const Chart  chart  = chartOf(charts, kind);
+        const Layout layout = layoutOf(chart);
+        std::size_t  up     = kind == Kind::BOX_PLOT ? 0 : layout.vertical.ticks.size();
+        // A histogram's line at the count 0 is no line of the grid.
+        up -= kind == Kind::HISTOGRAM ? 1 : 0;
         EXPECT_GT(layout.horizontal.ticks.size(), 1U);
         checkGrid(chart, layout.horizontal.ticks.size() + up);
     }
+}
+
+/// The black lines of @p chart, where they are on the page.
+[[nodiscard]] std::vector<QRectF> blackLinesOf(const Chart& chart)
+{
+    std::vector<QRectF> places;
+    for (const RecordedPaint& record : linesIn(painted(chart), Color::black()))
+    {
+        EXPECT_EQ(strokesOf({record}), std::vector<std::string>{"0.500"});
+        places.push_back(record.devicePath().boundingRect());
+    }
+    return places;
+}
+
+// ChartFactory.createHistogram() turns on XYPlot's zero baselines, the report's other charts have
+// none.
+TEST_F(MonteCarloReportChartPainterTest, AHistogramHasBlackLinesAtTheValueZeroOfItsAxes)
+{
+    // Apogees from 100 to 110: the count's axis alone shows 0, at the plot's bottom.
+    const Chart far = chartOf(chartsOf(handMadeLandingAt(0.0, 50.0), threeRuns()), Kind::HISTOGRAM);
+    ASSERT_EQ(blackLinesOf(far).size(), 1U);
+    const QRectF bottom = blackLinesOf(far).front();
+    const QRectF plot   = layoutOf(far).plot;
+    EXPECT_NEAR(bottom.width(), kScale * plot.width(), 1e-6);
+    EXPECT_NEAR(bottom.top(), kBox.y() + (kScale * plot.bottom()), 1e-6);
+    EXPECT_EQ(bottom.height(), 0.0);
+
+    // Apogees on both sides of 0.
+    const std::vector<Chart> charts =
+        chartsOf(handMadeLandingAt(10.0, 50.0, 1.0),
+                 {handMadeLandingAt(10.0, 40.0, -5.0), handMadeLandingAt(25.0, 60.0, 2.0),
+                  handMadeLandingAt(-5.0, 90.0, 10.0)});
+    const Chart               around = chartOf(charts, Kind::HISTOGRAM);
+    const std::vector<QRectF> lines  = blackLinesOf(around);
+    ASSERT_EQ(lines.size(), 2U);
+    EXPECT_NEAR(lines.front().left(),
+                kBox.x() + (kScale * layoutOf(around).horizontal.positionOf(0.0)), 1e-6);
+    EXPECT_NEAR(lines.front().height(), kScale * layoutOf(around).plot.height(), 1e-6);
+    // Under the bars, one of which holds the value 0.
+    const std::vector<RecordedPaint> records = painted(around);
+    const auto firstBar = std::ranges::find(records, nameOf(Colors::kHistogram), nameOfInk);
+    const auto lastBlack =
+        std::ranges::find(records.rbegin(), records.rend(), nameOf(Color::black()), nameOfInk);
+    EXPECT_TRUE(lastBlack.base() <= firstBar);
+    EXPECT_TRUE(blackLinesOf(chartOf(charts, Kind::LANDING)).empty());
+    EXPECT_TRUE(blackLinesOf(chartOf(charts, Kind::BOX_PLOT)).empty());
 }
 
 TEST_F(MonteCarloReportChartPainterTest, NothingLeavesTheBox)
