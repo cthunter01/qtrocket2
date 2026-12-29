@@ -2,6 +2,7 @@
 # about no one class, in alphabetical order (ignoring case). A header here and one of tests/core/print never share a
 # name: both are included as print/X.h.
 target_sources(QtRocket_gui_tests PRIVATE
+    DesignReportFigurePainterTests.cpp
     HandMadePdf.cpp
     NumberAxisTicksTests.cpp
     PaintedItems.cpp
@@ -12,6 +13,10 @@ target_sources(QtRocket_gui_tests PRIVATE
     PdfReadbackTests.cpp
     PdfTextTests.cpp
     print_item_paint_golden_tests.cpp
+    print_report_pages_golden_tests.cpp
+    print_templates_pages_golden_tests.cpp
     PrintItemPainterTests.cpp
+    PrintPageChecks.cpp
+    PrintPagePainterTests.cpp
     report_model_checks_tests.cpp
 )

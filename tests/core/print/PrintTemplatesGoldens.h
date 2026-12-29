@@ -22,7 +22,13 @@
 #include <nlohmann/json_fwd.hpp>
 
 #include "QtRocket/file/LoadedDocument.h"
+#include "QtRocket/print/TemplatePrintPlan.h"
 #include "QtRocket/util/Error.h"
+
+namespace QtRocket
+{
+class Rocket;
+}
 
 namespace QtRocket::Test
 {
@@ -73,6 +79,14 @@ inline void PrintTo(const PrintTemplatesDesign& design, std::ostream* out)
 /// Loads @p design as the generator loaded it: without component presets, then settled
 /// (loadSettledPrintDesign() of PrintTemplateDesigns.h).
 [[nodiscard]] Result<LoadedDocument> loadPrintTemplatesDesign(const PrintTemplatesDesign& design);
+
+/// The plan of @p layout, an entry of a design file's "layouts": what the family's layouts print of
+/// @p rocket (the print dialog's tree with every template ticked and "Show by stage" on: the nose
+/// cone, transition and centering ring templates, the fin templates of every stage of
+/// getStageList(), the fin marking guide) on the layout's paper in its orientation. An Error for
+/// a layout that names no paper.
+[[nodiscard]] Result<TemplatePrintPlan> printTemplatesPlan(const Rocket&         rocket,
+                                                           const nlohmann::json& layout);
 
 /// The drawing calls of a JSON array of strings (a record's "items").
 [[nodiscard]] std::vector<std::string> printTemplatesLines(const nlohmann::json& items);

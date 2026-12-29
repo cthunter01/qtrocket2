@@ -315,7 +315,8 @@ TEST_F(ThemeColorsTest, HiddenTextIsThePalettesTextLightenedOrDarkened)
 
 TEST_F(ThemeColorsTest, TheMonteCarloColoursHaveOpenRocketsNamesAndValues)
 {
-    // OR.colors.monteCarlo.* of the theme files (but the PDF report's .report.*, Milestone 8).
+    // OR.colors.monteCarlo.* of the theme files; the printed report's, .report.*, are the core's
+    // MonteCarloReportColors, not keys here.
     EXPECT_EQ(ThemeColors::keyName(Key::MONTE_CARLO_PLOT_BACKGROUND),
               "OR.colors.monteCarlo.plotBackground");
     EXPECT_EQ(ThemeColors::keyName(Key::MONTE_CARLO_GRID), "OR.colors.monteCarlo.grid");
