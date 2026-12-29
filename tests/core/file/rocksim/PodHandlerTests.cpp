@@ -1,7 +1,9 @@
 #include "QtRocket/file/rocksim/PodHandler.h"
 
 #include <cstddef>
+#include <format>
 #include <memory>
+#include <numbers>
 #include <string>
 #include <type_traits>
 #include <vector>
@@ -35,7 +37,7 @@
 // (RockSimLoaderTest.testPodRocket loads PodTest.rkt: RockSimLoaderTests.cpp); these are
 // QtRocket's: the stage that follows the pod set's configuration as Java's configuration listener
 // makes it (decision O-M8-6), the end of a detachable, removed and plain pod, and what is not
-// OpenRocket's.
+// OpenRocket's: its bugs 205, 206 and 261, and the loader's bounds.
 
 namespace
 {
@@ -120,7 +122,8 @@ TEST(PodHandler, MakesAPodSetAndAParallelStage)
 }
 
 // A parent that takes neither gets two warnings, with Java's class names (kept by decision
-// U-M8-3; PodHandler.java:40-45).
+// U-M8-3; PodHandler.java:40-45). Its end, that of a removed pod below a part in no rocket, is
+// OpenRocket bug 205 (fixed): Java throws an IllegalStateException there.
 TEST(PodHandler, AParentThatTakesNoPodGetsTwoWarnings)
 {
     HandlerFixture     fixture;
@@ -261,6 +264,52 @@ TEST(PodHandler, TheAngleOffsetOfThePodIsTakenFromItsParts)
     EXPECT_EQ(lug.getAngleOffset(), 2.0 - 0.5);
 }
 
+/// The angle offset of a launch lug whose <RadialAngle> is @p lugAngle, on a tube of a pod whose
+/// <RadialAngle> is @p podAngle; the failure of the test and 0 without one.
+[[nodiscard]] double lugAngleOnAPod(double lugAngle, double podAngle)
+{
+    PodRocket        rocket;
+    WarningSet       warnings;
+    PodHandler       handler(rocket.fixture.context(), *rocket.tube, warnings);
+    const HandlerRun run = runHandler(
+        handler, std::format("<ExternalPod><RadialAngle>{}</RadialAngle><BodyTube><AttachedParts>"
+                             "<LaunchLug><RadialAngle>{}</RadialAngle></LaunchLug>"
+                             "</AttachedParts></BodyTube></ExternalPod>",
+                             podAngle, lugAngle));
+    EXPECT_TRUE(run.result.has_value());
+    const PodSet& pods = handler.getComponent();
+    if (pods.getChildCount() != 1 || pods.getChild(0).getChildCount() != 1)
+    {
+        ADD_FAILURE() << "no tube with a lug on the pod";
+        return 0.0;
+    }
+    return dynamic_cast<const QtRocket::LaunchLug&>(pods.getChild(0).getChild(0)).getAngleOffset();
+}
+
+// OpenRocket bug 261 (fixed): Import: a launch lug on a pod can come back at half a turn. The lug
+// clamps an angle to [-pi, pi]; its angle less the pod's is reduced first. The first lug is the one
+// the export writes for a lug at 1 on a pod at 2.5: Java, which clamps the difference, reads it at
+// -pi.
+TEST(PodHandler, ALugsAngleLessThePodsIsReducedToHalfATurn)
+{
+    EXPECT_NEAR(lugAngleOnAPod(-2.7832, 2.5), 1.0, 0.0001);
+    EXPECT_NEAR(lugAngleOnAPod(2.7832, -2.5), -1.0, 0.0001);
+    // Within half a turn the difference is Java's, to the last bit.
+    EXPECT_EQ(lugAngleOnAPod(0.0, -0.18963), 0.18963);
+    EXPECT_EQ(lugAngleOnAPod(-1.25, 1.75), -3.0);
+}
+
+// A difference that is half a turn but for rounding is half a turn of its own sign: the lug's
+// clamp, as in Java.
+TEST(PodHandler, ALugsAngleOfHalfATurnButForRoundingKeepsItsSign)
+{
+    constexpr double kPi = std::numbers::pi;
+    EXPECT_EQ(lugAngleOnAPod(1.0, 1.0 - kPi - 1e-12), kPi);
+    EXPECT_EQ(lugAngleOnAPod(-1.0, kPi - 1.0 + 1e-12), -kPi);
+    EXPECT_EQ(lugAngleOnAPod(kPi, 0.0), kPi);
+    EXPECT_EQ(lugAngleOnAPod(-kPi, 0.0), -kPi);
+}
+
 /// The failure of a pod whose <@p element> is "abc", or "" when it loads.
 [[nodiscard]] std::string podNumberFailure(const std::string& element)
 {
@@ -323,10 +372,10 @@ TEST(PodHandler, ARemovedPodWhoseStageTheBoundsRefuseMakesNoStageInactive)
     EXPECT_EQ(configuration.getActiveStageCount(), activeStages);
 }
 
-// As in OpenRocket (its bug 206, not fixed yet): a removed pod that the parent does not take
-// makes stage 0 inactive, the stage number of a stage in no rocket (PodHandler.java:111-113 asks a
-// stage that is in no tree).
-TEST(PodHandler, ARemovedPodThatIsNotAttachedMakesStageZeroInactiveAsInJava)
+// OpenRocket bug 206 (fixed): Import: a removed pod that its parent cannot hold makes the rocket's
+// first stage inactive. A stage in no rocket has the number 0, and Java makes the stage of that
+// number inactive (PodHandler.java:111-113); every stage stays active here.
+TEST(PodHandler, ARemovedPodThatIsNotAttachedLeavesEveryStageActive)
 {
     HandlerFixture   fixture;
     auto&            stage = fixture.rocket().addChild(std::make_unique<QtRocket::AxialStage>());
@@ -336,7 +385,39 @@ TEST(PodHandler, ARemovedPodThatIsNotAttachedMakesStageZeroInactiveAsInJava)
     const HandlerRun run = runHandler(handler, "<ExternalPod><Removed>1</Removed></ExternalPod>");
     EXPECT_TRUE(run.result.has_value());
     EXPECT_EQ(nose.getChildCount(), 0U);
-    EXPECT_FALSE(fixture.rocket().getSelectedConfiguration().isStageActive(0));
+    EXPECT_TRUE(fixture.rocket().getSelectedConfiguration().isStageActive(0));
+}
+
+// OpenRocket bug 205 (fixed): a removed pod below a part in no rocket keeps Java's design from
+// opening (getRocket() throws an IllegalStateException). In a design, a pod on the tube of a pod
+// that its parent, the nose cone, could not take: it ends without an error, and every stage of the
+// rocket stays active.
+TEST(PodHandler, ARemovedPodBelowAPartInNoRocketChangesNoStage)
+{
+    HandlerFixture fixture;
+    auto&          stage = fixture.rocket().addChild(std::make_unique<QtRocket::AxialStage>());
+    auto&          nose  = stage.addChild(std::make_unique<QtRocket::NoseCone>());
+    fixture.rocket()
+        .addChild(std::make_unique<QtRocket::AxialStage>())
+        .addChild(std::make_unique<BodyTube>());
+    const QtRocket::FlightConfiguration& configuration =
+        fixture.rocket().getSelectedConfiguration();
+    ASSERT_EQ(configuration.getActiveStageCount(), 2);
+    WarningSet       warnings;
+    PodHandler       handler(fixture.context(), nose, warnings);
+    const HandlerRun run =
+        runHandler(handler,
+                   "<ExternalPod><Name>Lost</Name><BodyTube><Name>Tube</Name><AttachedParts>"
+                   "<ExternalPod><Name>Removed</Name><Removed>1</Removed></ExternalPod>"
+                   "</AttachedParts></BodyTube></ExternalPod>");
+    EXPECT_TRUE(run.result.has_value());
+    EXPECT_EQ(run.texts(), Texts{});
+    // The removed pod is the stage of the tube, which is in no rocket.
+    const PodSet& lost = handler.getComponent();
+    ASSERT_EQ(lost.getChildCount(), 1U);
+    EXPECT_EQ(podChildKinds(lost.getChild(0)), (std::vector{ComponentKind::PARALLEL_STAGE}));
+    EXPECT_EQ(nose.getChildCount(), 0U);
+    EXPECT_EQ(configuration.getActiveStageCount(), 2);
 }
 
 // The pod's <BodyTube> is a part one level deeper; beyond the deepest level it is not read.

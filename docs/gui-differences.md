@@ -1099,6 +1099,28 @@ Found while porting, and numbered later:
      take), OpenRocket fails there with an internal error, and the design does not open. QtRocket opens the design,
      with the warnings of the parts that could not be attached, and changes no stage for such a pod
      (`file/rocksim/PodHandler.h` in the core).
+206. **A removed pod that its parent cannot hold.** The same for a removed pod whose parent is in the rocket but takes
+     no pod, as a nose cone: OpenRocket ignores the pod, with a warning, and then makes the first stage of the rocket
+     inactive, so that the design opens without its top stage in the active stages. QtRocket ignores the pod with the
+     same warning and changes no stage (`file/rocksim/PodHandler.h` in the core).
+207. **A negative parachute diameter or shroud line mass.** OpenRocket keeps a negative diameter of a parachute and a
+     negative mass of its shroud lines as they are in the file, so that the lines take their mass off the rocket's.
+     QtRocket reads both as 0, as both programs read every other negative size
+     (`file/rocksim/ParachuteHandler.h` in the core).
+221. **The outer diameter of a launch lug.** OpenRocket gives a launch lug the inner diameter of the file and the wall
+     of a new lug, 1 mm, whatever its outer diameter is: a lug of 15 by 10 mm opens as one of 12 by 10 mm, nearer to
+     the body and of another mass and drag. QtRocket reads both diameters (`file/rocksim/LaunchLugHandler.h` in the
+     core).
+261. **A launch lug on a pod can come back at half a turn.** RockSim counts the angle of a part on a pod from the
+     rocket, QtRocket and OpenRocket from the pod. When the angle left after the pod's is taken off is more than half
+     a turn, OpenRocket puts a launch lug at half a turn: a lug at 57 degrees on a pod at 143 degrees, exported and
+     opened again, is on the other side of its tube. QtRocket puts it where the file says, the same angle counted the
+     other way round (`file/rocksim/PodHandler.h` in the core).
+262. **A transition's shoulder that comes before its end.** A shoulder cannot be wider than its end of the transition.
+     OpenRocket holds a shoulder to the width the end has when it reads the shoulder, and in a RockSim file that
+     OpenRocket or QtRocket exported, the shoulders come before the ends: a shoulder wider than 50 mm, or than the
+     part beside it, opens that narrow, although its end is wider. QtRocket holds it to the end's width in the file,
+     whichever comes first (`file/rocksim/TransitionHandler.h` in the core).
 
 ### RockSim export
 

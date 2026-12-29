@@ -13,7 +13,8 @@
 // branch without one is accepted only there.
 //
 // The imports of the RockSim design files of tests/data/rkt ("rocksim" of the manifest, a list of
-// its own) have the design files of an input and a load.json, and no simulation.
+// its own) have the design files of an input and a load.json, and no simulation; the fixes the
+// harness makes in OpenRocket's import are its "toolFixes".
 //
 // The checks here are of the files alone. Comparing QtRocket with the documents is the business
 // of the golden tests. The designs of the examples, loaded by the .ork loader through the
@@ -2126,6 +2127,47 @@ TEST(GoldenSchema, ManifestListsTheRockSimImports)
     // A RockSim import is no input of "inputs": no reader of those meets one.
     EXPECT_EQ(manifest.find(kRockSimImportNames.front()), nullptr);
     EXPECT_NE(manifest.findDesign(kRockSimImportNames.front()), nullptr);
+}
+
+/// The members "bug" and "changes" of each of the fixes @p toolFixes of the manifest's "rocksim", a
+/// line each: "<bug>: <the inputs it changes>"; one without a description, or that changes what is
+/// no import of @p manifest, is a line of its own.
+[[nodiscard]] std::vector<std::string> rockSimToolFixesOf(const json&           toolFixes,
+                                                          const GoldenManifest& manifest)
+{
+    std::vector<std::string> lines;
+    for (const json& fix : toolFixes)
+    {
+        std::string line = std::format("{}:", fix.value("bug", 0));
+        for (const std::string& input : fix.value("changes", std::vector<std::string>{}))
+        {
+            line += " " + input;
+            if (manifest.findRockSimImport(input) == nullptr)
+            {
+                lines.push_back(input + ": no RockSim import");
+            }
+        }
+        if (fix.value("description", "").empty())
+        {
+            lines.push_back(line + " without a description");
+        }
+        lines.push_back(std::move(line));
+    }
+    return lines;
+}
+
+// "rocksim.toolFixes" of the manifest: the one fix of OpenRocket's import the harness makes, that
+// of OpenRocket bug 221 (a launch lug's ID sets its outer radius), with the three imports whose
+// files it changes. The two lugs of rocksim-apocdecals have the wall OpenRocket gives them.
+TEST(GoldenSchema, TheRockSimImportsHaveTheToolFixOfTheLaunchLugs)
+{
+    const GoldenManifest manifest = loadManifestOrFail();
+    const json           document = loadJsonOrFail("manifest.json");
+    ASSERT_TRUE(document.contains("rocksim"));
+    ASSERT_TRUE(document.at("rocksim").contains("toolFixes"));
+    EXPECT_EQ(rockSimToolFixesOf(document.at("rocksim").at("toolFixes"), manifest),
+              (std::vector<std::string>{
+                  "221: rocksim-podtest rocksim-subassemblytest rocksim-rocksimtestrocket3"}));
 }
 
 /// The files of the RockSim import @p input, as the manifest lists them.

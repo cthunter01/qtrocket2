@@ -1,9 +1,11 @@
 #include "QtRocket/file/rocksim/PodHandler.h"
 
+#include <cmath>
 #include <cstddef>
 #include <expected>
 #include <format>
 #include <memory>
+#include <numbers>
 #include <string_view>
 #include <utility>
 
@@ -19,6 +21,7 @@
 #include "QtRocket/material/Material.h"
 #include "QtRocket/rocket/ComponentKind.h"
 #include "QtRocket/rocket/FlightConfiguration.h"
+#include "QtRocket/rocket/LaunchLug.h"
 #include "QtRocket/rocket/ParallelStage.h"
 #include "QtRocket/rocket/PodSet.h"
 #include "QtRocket/rocket/Rocket.h"
@@ -27,6 +30,7 @@
 #include "QtRocket/rocket/position/RadiusMethod.h"
 #include "QtRocket/util/Color.h"
 #include "QtRocket/util/Error.h"
+#include "QtRocket/util/MathUtil.h"
 #include "QtRocket/util/Strings.h"
 
 namespace QtRocket
@@ -46,7 +50,16 @@ void subtractAngleOffset(RocketComponent& c, double angleOffset)
         RocketComponent& child = c.getChild(i);
         if (auto* const anglePositionable = dynamic_cast<AnglePositionable*>(&child))
         {
-            anglePositionable->setAngleOffset(anglePositionable->getAngleOffset() - angleOffset);
+            double angle = anglePositionable->getAngleOffset() - angleOffset;
+            if (dynamic_cast<const LaunchLug*>(&child) != nullptr &&
+                !MathUtil::equals(std::abs(angle), std::numbers::pi))
+            {
+                // OpenRocket bug 261 (fixed; see the class comment): the same angle within half a
+                // turn, as a fin set reduces the difference itself. One that is half a turn but
+                // for rounding is left to the lug's clamp, which keeps its sign.
+                angle = MathUtil::reducePi(angle);
+            }
+            anglePositionable->setAngleOffset(angle);
         }
         if (!isAssembly(child.kind()))
         {
@@ -59,11 +72,7 @@ void subtractAngleOffset(RocketComponent& c, double angleOffset)
 
 PodHandler::PodHandler(const DocumentLoadingContext& context, RocketComponent& c,
                        WarningSet& warnings, int depth)
-  : PositionDependentHandler(context, depth),
-    m_parent(&c),
-    // Not OpenRocket's: whether Java's check refuses the stage, as opposed to the loader's
-    // bounds (see endHandler()).
-    m_parentRefusesStage(!c.isCompatible(ComponentKind::PARALLEL_STAGE))
+  : PositionDependentHandler(context, depth), m_parent(&c)
 {
     std::unique_ptr<PodSet>        podSet        = newComponent<PodSet>();
     std::unique_ptr<ParallelStage> parallelStage = newComponent<ParallelStage>();
@@ -222,13 +231,12 @@ Result<void> PodHandler::endHandler(std::string_view element, const Attributes& 
     if (m_isDetachable || m_isEjected)
     {
         detachPod(warnings);
-        // The stage's number: its own in the rocket, and 0, the sustainer's, for a stage the
-        // parent did not take (as in Java, whose stage then is in no rocket). Not OpenRocket's: a
-        // stage the loader's bounds refused, which Java would have attached, makes no stage
-        // inactive, nor does a parent in no rocket (Java: IllegalStateException, OpenRocket bug
-        // 205; see the class comment).
+        // Not OpenRocket's: only a stage that is in the rocket is made inactive. One its parent
+        // did not take has the number 0, the first stage's, which Java makes inactive (OpenRocket
+        // bug 206), and a parent in no rocket has no configuration (Java: IllegalStateException,
+        // OpenRocket bug 205; see the class comment).
         Rocket* const rocket = m_isEjected ? m_parent->findRocket() : nullptr;
-        if (rocket != nullptr && (m_parallelStage->getParent() != nullptr || m_parentRefusesStage))
+        if (rocket != nullptr && m_parallelStage->getParent() != nullptr)
         {
             rocket->getSelectedConfiguration().setStageActive(m_parallelStage->getStageNumber(),
                                                               false);

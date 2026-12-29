@@ -17,6 +17,7 @@
 #include "QtRocket/util/FileIo.h"
 #include "QtRocket/util/Strings.h"
 #include "TestTempDir.h"
+#include "unit/CommaDecimalGlobalLocale.h"
 
 // SvgBuilder: OpenRocket's SVGBuilder and the text the JDK 17 serializer writes for its document.
 // Java has no JUnit test of the class (the exporters' tests use it, ProfileSvgExporterTest and the
@@ -182,6 +183,29 @@ TEST(SvgBuilder, RoundsNumbersAsJavasFormat)
     <circle cx="2.001" cy="123456789.013" fill="none" r="-0.000" stroke="none" stroke-width="2.001"/>
 </svg>
 )svg");
+}
+
+/// The text of a sheet of a circle and a line, with a grey, a stroke width of a tenth and a
+/// coordinate above a thousand.
+[[nodiscard]] std::string greySheet()
+{
+    SvgBuilder builder;
+    builder.addCircle(1.2345, 0.0015, 0.0005, kGray, kBlack, 0.1);
+    builder.addLine(0.0, 0.0, 1.2345, 0.0015, kGray, 0.1);
+    return builder.text();
+}
+
+// OpenRocket bug 208 (fixed): A colour's numbers in the digits of the system's language. Java
+// formats the channels of a colour in its default locale; the text of a sheet is the same here
+// whatever the global locale is, its colours and its numbers: digits of ASCII, a decimal point and
+// no grouping.
+TEST(SvgBuilder, WritesColoursAndNumbersAlikeUnderEveryLocale)
+{
+    const std::string sheet = greySheet();
+    EXPECT_TRUE(sheet.contains(R"svg(fill="rgb(128,128,128)")svg")) << sheet;
+    EXPECT_TRUE(sheet.contains(R"(cx="1234.500" cy="1.500")")) << sheet;
+    const QtRocket::Test::CommaDecimalGlobalLocale german;
+    EXPECT_EQ(greySheet(), sheet);
 }
 
 // The probe's case negative-zero: -0.0 m plus the origin's 0.0 is 0.0 (no sign), while a stroke

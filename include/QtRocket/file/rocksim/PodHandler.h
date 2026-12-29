@@ -60,14 +60,22 @@ class RocketComponent;
 ///   the pod set and refuse the stage; the stage then gets none of the setters that need a
 ///   parent (Java's ParallelStage.setAxialMethod() throws a NullPointerException without one,
 ///   which with Java's checks alone cannot happen: a parent takes both or neither), and a
-///   removed pod's stage that the bounds refused makes no stage inactive (Java, which would have
-///   attached it, makes that stage inactive; its stage number out of the tree is 0, the
-///   sustainer's).
-/// - A removed pod below a component that is in no rocket (a pod in a pod that could not be
-///   attached) makes no stage inactive: Java's getRocket() throws an IllegalStateException
-///   there, which keeps the design from opening (OpenRocket bug 205). (A removed pod that could
-///   not be attached to a component of the rocket makes stage 0 inactive, as in Java: a stage in
-///   no rocket has the stage number 0. That is OpenRocket bug 206, not fixed yet.)
+///   removed pod makes no stage inactive then: its own is not in the rocket.
+/// - OpenRocket bug 205 (fixed): a removed pod below a component that is in no rocket (a pod in a
+///   pod that could not be attached) keeps the design from opening: Java's getRocket() throws an
+///   IllegalStateException (PodHandler.java:112). Here it makes no stage inactive.
+/// - OpenRocket bug 206 (fixed): Import: a removed pod that its parent cannot hold makes the
+///   rocket's first stage inactive. Java asks the parallel stage for its number, which is 0 for a
+///   stage in no rocket, and makes the stage of that number inactive (PodHandler.java:111-113).
+///   Here only a stage that is in the rocket is made inactive.
+/// - OpenRocket bug 261 (fixed): Import: a launch lug on a pod can come back at half a turn. A
+///   launch lug clamps the angle it is given to [-pi, pi] (LaunchLug.java:113), where a fin set
+///   reduces it to that range: Java (PodHandler.java:120-130) gives the lug its angle less the
+///   pod's, and one beyond half a turn, as the export writes it for a lug at 1 on a pod at 2.5
+///   (-2.78 in the file, the same place as 3.5), becomes half a turn. Here the difference is
+///   reduced first (MathUtil::reducePi()), but for one that is half a turn within rounding, which
+///   the lug's clamp makes exactly pi or -pi, of the difference's sign: the mirror of what the
+///   export does with the sum (PodSetDto, OpenRocket bug 260).
 /// - A component that leaves the tree (the pod set or the parallel stage, a child the stage does
 ///   not take) is kept by the handler until it ends (Java: the garbage collector).
 /// - The numbers are read by BaseHandler::parseDouble(), which refuses a NaN and an infinity as a
@@ -134,8 +142,6 @@ private:
     ParallelStage* m_parallelStage{nullptr};
     bool           m_isDetachable{false};
     bool           m_isEjected{false};
-    /// Whether the parent does not take a parallel stage (Java's check, not the loader's bounds).
-    bool m_parentRefusesStage{false};
 };
 
 }  // namespace QtRocket

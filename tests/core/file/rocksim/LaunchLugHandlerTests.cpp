@@ -1,6 +1,12 @@
 #include "QtRocket/file/rocksim/LaunchLugHandler.h"
 
+#include <format>
+#include <numbers>
+#include <string>
+#include <string_view>
 #include <type_traits>
+#include <utility>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -19,7 +25,7 @@
 
 // LaunchLugHandler: a RockSim launch lug. Ports of OpenRocket's LaunchLugHandlerTest; Java's
 // null context is the fixture's here, and its null arguments of openElement() an empty element.
-// Then QtRocket's test of what the ports do not reach.
+// Then QtRocket's tests of what the ports do not reach and of OpenRocket bug 221.
 
 namespace
 {
@@ -39,6 +45,7 @@ using QtRocket::Test::HandlerFixture;
 using QtRocket::Test::HandlerRun;
 using QtRocket::Test::hasChild;
 using QtRocket::Test::runHandler;
+using Texts = std::vector<std::string>;
 
 constexpr double kLength = RockSimCommonConstants::kRockSimToOpenRocketLength;
 constexpr double kRadius = RockSimCommonConstants::kRockSimToOpenRocketRadius;
@@ -163,6 +170,97 @@ TEST(LaunchLugHandler, TheRadialAngleIsTheAngleOffset)
     EXPECT_TRUE(run.result.has_value());
     EXPECT_EQ(handler.getComponent().getAngleOffset(), 1.25);
     EXPECT_EQ(handler.getComponent().getChildCount(), 0U);
+}
+
+// OpenRocket bug (to be numbered): Import: a launch lug's angle beyond half a turn is clamped.
+// Kept as OpenRocket has it.
+TEST(LaunchLugHandler, ARadialAngleBeyondHalfATurnIsHalfATurnAsInOpenRocket)
+{
+    HandlerFixture   fixture;
+    BodyTube         tube;
+    WarningSet       warnings;
+    LaunchLugHandler handler(fixture.context(), tube, warnings);
+    EXPECT_TRUE(closeElementOf(handler, "RadialAngle", "4.712", warnings));
+    EXPECT_EQ(handler.getComponent().getAngleOffset(), std::numbers::pi);
+    EXPECT_TRUE(closeElementOf(handler, "RadialAngle", "-4.712", warnings));
+    EXPECT_EQ(handler.getComponent().getAngleOffset(), -std::numbers::pi);
+    EXPECT_EQ(warnings.size(), 0U);
+}
+
+/// The size of a launch lug: its outer radius, its wall and its inner radius, in metres.
+struct LugSize
+{
+    double outerRadius{0.0};
+    double thickness{0.0};
+    double innerRadius{0.0};
+};
+
+/// The size of the lug of a <LaunchLug> that holds @p elements, and the warnings of reading it.
+[[nodiscard]] std::pair<LugSize, Texts> lugOf(std::string_view elements)
+{
+    HandlerFixture   fixture;
+    BodyTube         tube;
+    WarningSet       warnings;
+    LaunchLugHandler handler(fixture.context(), tube, warnings);
+    const HandlerRun run = runHandler(handler, std::format("<LaunchLug>{}</LaunchLug>", elements));
+    EXPECT_TRUE(run.result.has_value());
+    const LaunchLug& lug = handler.getComponent();
+    return {LugSize{.outerRadius = lug.getOuterRadius(),
+                    .thickness   = lug.getThickness(),
+                    .innerRadius = lug.getInnerRadius()},
+            run.texts()};
+}
+
+// OpenRocket bug 221 (fixed): Import: a RockSim launch lug's ID sets its outer radius. A lug of 15
+// by 10 mm is one, whichever diameter comes first; Java, which keeps the wall of a new lug, 1 mm,
+// and moves the outside, reads one of 12 by 10 mm.
+TEST(LaunchLugHandler, ALugHasTheOuterAndTheInnerDiameterOfTheFile)
+{
+    for (const std::string_view elements : {"<OD>15.</OD><ID>10.</ID>", "<ID>10.</ID><OD>15.</OD>"})
+    {
+        const auto [size, warnings] = lugOf(elements);
+        EXPECT_EQ(size.outerRadius, 0.0075) << elements;
+        // 0.0075 - 0.005 in double, the wall the goldens hold.
+        EXPECT_EQ(size.thickness, 0.0024999999999999996) << elements;
+        EXPECT_NEAR(size.innerRadius, 0.005, 1e-15) << elements;
+        EXPECT_EQ(warnings, Texts{}) << elements;
+    }
+}
+
+// One diameter alone: with the <OD> the lug keeps the wall of a new one, and so with the <ID>,
+// whose outside moves, as in Java. A diameter that cannot be read counts as none, with the warning.
+TEST(LaunchLugHandler, OneDiameterAloneLeavesTheWallOfANewLug)
+{
+    const auto [outerAlone, outerWarnings] = lugOf("<OD>15</OD>");
+    EXPECT_EQ(outerAlone.outerRadius, 0.0075);
+    EXPECT_EQ(outerAlone.thickness, 0.001);
+    EXPECT_EQ(outerWarnings, Texts{});
+
+    const auto [innerAlone, innerWarnings] = lugOf("<ID>10</ID>");
+    EXPECT_NEAR(innerAlone.innerRadius, 0.005, 1e-15);
+    EXPECT_EQ(innerAlone.thickness, 0.001);
+    EXPECT_EQ(innerWarnings, Texts{});
+
+    const auto [unreadable, warnings] = lugOf("<OD>15</OD><ID>wide</ID>");
+    EXPECT_EQ(unreadable.outerRadius, 0.0075);
+    EXPECT_EQ(unreadable.thickness, 0.001);
+    EXPECT_EQ(warnings,
+              (Texts{"Could not convert ID value of wide.  It is expected to be a number."}));
+}
+
+// The wall stays within 0 and the outer radius: none for an <ID> above the <OD>, a solid lug for
+// one of 0 or below.
+TEST(LaunchLugHandler, TheWallStaysWithinTheLug)
+{
+    for (const std::string_view elements : {"<OD>10</OD><ID>15</ID>", "<ID>15</ID><OD>10</OD>"})
+    {
+        const LugSize size = lugOf(elements).first;
+        EXPECT_EQ(size.outerRadius, 0.005) << elements;
+        EXPECT_EQ(size.thickness, 0.0) << elements;
+    }
+    const LugSize solid = lugOf("<OD>10</OD><ID>-1</ID>").first;
+    EXPECT_EQ(solid.outerRadius, 0.005);
+    EXPECT_EQ(solid.thickness, 0.005);
 }
 
 }  // namespace

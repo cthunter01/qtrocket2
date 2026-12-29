@@ -61,8 +61,9 @@ bool ParachuteHandler::closeParachuteElement(std::string_view element, std::stri
     Parachute& chute = *m_chute;
     if (element == Constants::kDiameter)
     {
-        return readDouble(content, Constants::kRockSimToOpenRocketLength,
-                          [this](double diameter) { setDiameter(diameter); });
+        // Not OpenRocket's: no less than 0 (OpenRocket bug 207).
+        return readNonNegative(content, Constants::kRockSimToOpenRocketLength,
+                               [this](double diameter) { setDiameter(diameter); });
     }
     if (element == Constants::kShroudLineCount)
     {
@@ -93,8 +94,9 @@ bool ParachuteHandler::closeParachuteElement(std::string_view element, std::stri
     }
     if (element == Constants::kShroudLineMassPerMm)
     {
-        return readDouble(content, Constants::kRockSimToOpenRocketLineDensity,
-                          [this](double density) { m_shroudLineDensity = density; });
+        // Not OpenRocket's: no less than 0 (OpenRocket bug 207).
+        return readNonNegative(content, Constants::kRockSimToOpenRocketLineDensity,
+                               [this](double density) { m_shroudLineDensity = density; });
     }
     if (element == Constants::kShroudLineMaterial)
     {

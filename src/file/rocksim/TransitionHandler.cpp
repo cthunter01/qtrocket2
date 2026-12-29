@@ -74,12 +74,12 @@ bool TransitionHandler::closeTransitionElement(std::string_view element, std::st
     if (element == Constants::kFrontDia)
     {
         return readNonNegative(content, Constants::kRockSimToOpenRocketRadius,
-                               [&transition](double radius) { transition.setForeRadius(radius); });
+                               [this](double radius) { setForeRadius(radius); });
     }
     if (element == Constants::kRearDia)
     {
         return readNonNegative(content, Constants::kRockSimToOpenRocketRadius,
-                               [&transition](double radius) { transition.setAftRadius(radius); });
+                               [this](double radius) { setAftRadius(radius); });
     }
     if (element == Constants::kWallThickness)
     {
@@ -88,15 +88,19 @@ bool TransitionHandler::closeTransitionElement(std::string_view element, std::st
     }
     if (element == Constants::kFrontShoulderDia)
     {
-        return readNonNegative(
-            content, Constants::kRockSimToOpenRocketRadius,
-            [&transition](double radius) { transition.setForeShoulderRadius(radius); });
+        return readNonNegative(content, Constants::kRockSimToOpenRocketRadius,
+                               [this](double radius) {
+                                   m_foreShoulderRadius = radius;
+                                   m_transition->setForeShoulderRadius(radius);
+                               });
     }
     if (element == Constants::kRearShoulderDia)
     {
-        return readNonNegative(
-            content, Constants::kRockSimToOpenRocketRadius,
-            [&transition](double radius) { transition.setAftShoulderRadius(radius); });
+        return readNonNegative(content, Constants::kRockSimToOpenRocketRadius,
+                               [this](double radius) {
+                                   m_aftShoulderRadius = radius;
+                                   m_transition->setAftShoulderRadius(radius);
+                               });
     }
     if (element == Constants::kFrontShoulderLen)
     {
@@ -136,6 +140,26 @@ bool TransitionHandler::closeTransitionElement(std::string_view element, std::st
         setMaterialName(content);
     }
     return true;
+}
+
+void TransitionHandler::setForeRadius(double radius)
+{
+    m_transition->setForeRadius(radius);
+    // Not OpenRocket's: a shoulder read before its end was clamped to the end's radius of that
+    // moment (OpenRocket bug 262).
+    if (m_foreShoulderRadius)
+    {
+        m_transition->setForeShoulderRadius(*m_foreShoulderRadius);
+    }
+}
+
+void TransitionHandler::setAftRadius(double radius)
+{
+    m_transition->setAftRadius(radius);
+    if (m_aftShoulderRadius)
+    {
+        m_transition->setAftShoulderRadius(*m_aftShoulderRadius);
+    }
 }
 
 Result<void> TransitionHandler::endHandler(std::string_view element, const Attributes& attributes,

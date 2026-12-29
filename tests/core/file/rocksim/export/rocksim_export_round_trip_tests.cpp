@@ -3,23 +3,19 @@
 // exported, imported, exported, imported and exported again, every save through
 // GeneralRocketSaver with the storage options the import left (the RockSim format) and every load
 // through GeneralRocketLoader. What an import makes of QtRocket's own export is a design whose
-// export is that export again: the second and the third are the same text, the three imports hold
-// the same components kind by kind, and their stages the same overrides (OpenRocket bug 183: Java
+// export is that export again: the three exports are the same text, the three imports hold the
+// same components kind by kind, and their stages the same overrides (OpenRocket bug 183: Java
 // writes the computed CG as the stage's, which an import takes for an override, so that each of
-// its round trips would turn a stage without an override into one with one). The first export
-// differs from the second where the import does not read what RockSim's own file says as the
-// export writes it; those lines are pinned file by file, each with its cause.
+// its round trips would turn a stage without an override into one with one).
 //
 // OpenRocket's own round trips of these files (its unfixed export and its import, measured for
 // the plan of Milestone 8) differ in two lines for BodyTubeChildrenTest, SubAssemblyTest and
 // rocksimTestRocket3, the streamers' Len, which Java writes as the packed length and reads as the
 // strip's, and turn the shock cords of TubeFins1 and TubeFins2 into mass components; with
-// QtRocket's fixes of those two (bugs 217 and 212) neither happens here.
-//
-// What the first import loses shows in no line here, as all three designs lack it: a launch lug's
-// outer diameter becomes its inner diameter and twice the default wall of 1 mm, whatever the
-// file's <OD> is, because LaunchLug::setInnerRadius() keeps the wall and moves the outside, in
-// OpenRocket as here (PodTest's lug of 15 by 10 mm is one of 12 by 10 mm).
+// QtRocket's fixes of those two (bugs 217 and 212) neither happens here. They also narrow the rear
+// shoulder of rocksimTestRocket1's transition from 53.34 to 50 mm, as the export writes a
+// shoulder's diameter before its end's (OpenRocket bug 262, fixed in the import:
+// TransitionHandler).
 //
 // Also the port of RockSimDocumentDTOTest.testRoundTrip, which saves a file.
 
@@ -93,72 +89,6 @@ constexpr std::array<RoundTripFile, 11> kFiles{{
     {.stem = "rocksimTestRocket2"},
     {.stem = "rocksimTestRocket3"},
 }};
-
-/// A line in which the first export of a file differs from the second: how
-/// rockSimTextDifferences() words it begins (the line, the element, and the two numbers where no
-/// math library has a say in them), and why.
-struct PinnedDifference
-{
-    std::string_view stem;
-    std::string_view line;
-    std::string_view cause;
-};
-
-/// The lines in which the export of a file's import differs from the export of that export's
-/// import: five of rocksimTestRocket1, whose transition has a rear shoulder as wide as its rear
-/// end, 53.34 mm. RockSim's file has RearDia before RearShoulderDia; the export writes
-/// RearShoulderDia first (Java's order of TransitionDTO's fields), and the import clamps a
-/// shoulder's radius to the radius the transition has when it reads the element
-/// (Transition::setAftShoulderRadius()): still the automatic one, which without a next component
-/// is the default 25 mm. So the second import's rear shoulder is 50 mm wide, and the transition's
-/// mass and CG follow. OpenRocket's own round trip gives the same five lines: the import's rule,
-/// which the export does not work around.
-constexpr std::string_view kShoulderClamped =
-    "the import clamps the rear shoulder to the transition's default rear radius, as the export "
-    "writes RearShoulderDia before RearDia";
-constexpr std::string_view kShoulderMass = "the mass and CG of the transition with that shoulder";
-constexpr std::array<PinnedDifference, 5> kFirstExportDifferences{{
-    {.stem = "rocksimTestRocket1", .line = "line 95 (<KnownMass>): ", .cause = kShoulderMass},
-    {.stem = "rocksimTestRocket1", .line = "line 99 (<KnownCG>): ", .cause = kShoulderMass},
-    {.stem = "rocksimTestRocket1", .line = "line 102 (<CalcMass>): ", .cause = kShoulderMass},
-    {.stem = "rocksimTestRocket1", .line = "line 103 (<CalcCG>): ", .cause = kShoulderMass},
-    {.stem  = "rocksimTestRocket1",
-     .line  = "line 124 (<RearShoulderDia>): 53.34 where 50.0 is expected (number 1 of 1)",
-     .cause = kShoulderClamped},
-}};
-
-/// How @p differences are not the lines kFirstExportDifferences pins for the file @p stem, one
-/// by one in their order: each difference that does not begin as its pinned line, with that line
-/// and its cause, and each pinned line without a difference.
-[[nodiscard]] std::vector<std::string> unpinnedDifferences(
-    const std::vector<std::string>& differences, std::string_view stem)
-{
-    std::vector<std::string> problems;
-    std::size_t              next = 0;
-    for (const PinnedDifference& pinned : kFirstExportDifferences)
-    {
-        if (pinned.stem != stem)
-        {
-            continue;
-        }
-        if (next >= differences.size())
-        {
-            problems.push_back(std::format(R"(no difference "{}")", pinned.line));
-            continue;
-        }
-        if (!differences[next].starts_with(pinned.line))
-        {
-            problems.push_back(std::format(R"("{}" where "{}" is pinned ({}))", differences[next],
-                                           pinned.line, pinned.cause));
-        }
-        ++next;
-    }
-    for (; next < differences.size(); ++next)
-    {
-        problems.push_back(differences[next]);
-    }
-    return problems;
-}
 
 /// The import of a step of a round trip, or the failure of the test and nothing.
 [[nodiscard]] Result<ImportedRockSim> imported(Result<ImportedRockSim> import,
@@ -273,12 +203,10 @@ class RockSimExportRoundTrip : public ::testing::TestWithParam<RoundTripFile>
 
 // Import, export, import, export, import, export: every step succeeds without a save warning;
 // the three imports hold the same components kind by kind and their stages the same overrides;
-// the second and the third export are the same text; and the first differs from the second in
-// the pinned lines alone.
+// and the three exports are the same text.
 TEST_P(RockSimExportRoundTrip, AnExportIsReadBackIntoTheDesignItWasMadeFrom)
 {
-    const RoundTripFile&          file  = GetParam();
-    const Result<ImportedRockSim> first = importFile(file);
+    const Result<ImportedRockSim> first = importFile(GetParam());
     ASSERT_TRUE(first.has_value());
     ASSERT_GT(first->loaded.document->getRocket().getChildCount(), 0U);
     const TempDir     directory;
@@ -307,8 +235,7 @@ TEST_P(RockSimExportRoundTrip, AnExportIsReadBackIntoTheDesignItWasMadeFrom)
     EXPECT_EQ(stageOverridesOf(*third->loaded.document), overrides);
 
     EXPECT_EQ(everyDifference(export3, export2), std::vector<std::string>{});
-    EXPECT_EQ(unpinnedDifferences(everyDifference(export1, export2), file.stem),
-              std::vector<std::string>{});
+    EXPECT_EQ(everyDifference(export1, export2), std::vector<std::string>{});
 }
 
 /// The name of the test of a file: its stem.

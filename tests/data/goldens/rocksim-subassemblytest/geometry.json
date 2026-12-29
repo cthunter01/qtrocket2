@@ -26,7 +26,7 @@
    "longitudinalUnitInertia": 0.0,
    "rotationalUnitInertia": 0.0,
    "mass": 0.0,
-   "sectionMass": 2.52298927755065,
+   "sectionMass": 2.479317504579188,
    "cg": [0.0, 0.0, 0.0, 0.0],
    "longitudinalInertia": 0.0,
    "rotationalInertia": 0.0,
@@ -74,7 +74,7 @@
    "longitudinalUnitInertia": 0.0,
    "rotationalUnitInertia": 0.0,
    "mass": 0.0,
-   "sectionMass": 2.52298927755065,
+   "sectionMass": 2.479317504579188,
    "cg": [0.0, 0.0, 0.0, 0.0],
    "longitudinalInertia": 0.0,
    "rotationalInertia": 0.0,
@@ -260,7 +260,7 @@
    "longitudinalUnitInertia": 0.0014114392395833337,
    "rotationalUnitInertia": 2.228768125E-4,
    "mass": 0.011621043156168223,
-   "sectionMass": 2.133443219549912,
+   "sectionMass": 2.08977144657845,
    "cg": [0.062450000000000006, 0.0, 0.0, 0.011621043156168223],
    "longitudinalInertia": 1.6402396315507182E-5,
    "rotationalInertia": 2.5900610565717135E-6,
@@ -388,45 +388,45 @@
    "position": [0.0, 0.0, 0.0],
    "isAerodynamic": true,
    "isMassive": true,
-   "componentMass": 0.07854988986764695,
-   "componentCG": [0.1524, 0.02066, 0.0, 0.07854988986764695],
-   "longitudinalUnitInertia": 0.0077535410125,
-   "rotationalUnitInertia": 2.3242025E-5,
-   "mass": 0.07854988986764695,
-   "sectionMass": 0.07854988986764695,
-   "cg": [0.1524, 0.02066, 0.0, 0.07854988986764695],
-   "longitudinalInertia": 6.090397926161588E-4,
-   "rotationalInertia": 1.8256585040510972E-6,
+   "componentMass": 0.03487811689618493,
+   "componentCG": [0.1524, 0.02013, 0.0, 0.03487811689618493],
+   "longitudinalUnitInertia": 0.007752208062500001,
+   "rotationalUnitInertia": 2.0576124999999996E-5,
+   "mass": 0.03487811689618493,
+   "sectionMass": 0.03487811689618493,
+   "cg": [0.1524, 0.02013, 0.0, 0.03487811689618493],
+   "longitudinalInertia": 2.7038241900742235E-4,
+   "rotationalInertia": 7.176564930205131E-7,
    "overrides": {"massOverridden": false, "overrideMass": null, "cgOverridden": false, "overrideCGX": null, "cdOverridden": false, "overrideCD": null, "subcomponentsOverriddenMass": false, "subcomponentsOverriddenCG": false, "subcomponentsOverriddenCD": false, "cdOverriddenByAncestor": false, "massOverriddenBy": null, "cgOverriddenBy": null},
    "componentBounds": [
-    [0.0, -0.005295, -0.005295],
-    [0.0, 0.005295, -0.005295],
-    [0.0, 0.005295, 0.005295],
-    [0.0, -0.005295, 0.005295],
-    [0.3048, -0.005295, -0.005295],
-    [0.3048, 0.005295, -0.005295],
-    [0.3048, 0.005295, 0.005295],
-    [0.3048, -0.005295, 0.005295]
+    [0.0, -0.004764999999999999, -0.004764999999999999],
+    [0.0, 0.004764999999999999, -0.004764999999999999],
+    [0.0, 0.004764999999999999, 0.004764999999999999],
+    [0.0, -0.004764999999999999, 0.004764999999999999],
+    [0.3048, -0.004764999999999999, -0.004764999999999999],
+    [0.3048, 0.004764999999999999, -0.004764999999999999],
+    [0.3048, 0.004764999999999999, 0.004764999999999999],
+    [0.3048, -0.004764999999999999, 0.004764999999999999]
    ],
    "instanceCount": 1,
    "instanceOffsets": [
-    [0.0, 0.02066, 0.0]
+    [0.0, 0.02013, 0.0]
    ],
    "instanceAngles": [0.0],
    "instanceLocations": [
-    [0.0, 0.02066, 0.0]
+    [0.0, 0.02013, 0.0]
    ],
    "componentLocations": [
-    [0.0635, 0.02066, 0.0]
+    [0.0635, 0.02013, 0.0]
    ],
    "componentAngles": [
     [0.0, 0.0, 0.0]
    ],
    "details": {
-    "componentVolume": 9.182975857407878E-6,
-    "outerRadius": 0.005295,
+    "componentVolume": 4.077471094474884E-6,
+    "outerRadius": 0.004764999999999999,
     "innerRadius": 0.004295,
-    "thickness": 0.001,
+    "thickness": 4.6999999999999906E-4,
     "finish": "POLISHED",
     "material": {"name": "Brass", "type": "BULK", "density": 8553.86},
     "radiusMethod": "COAXIAL",
@@ -434,7 +434,7 @@
     "angleMethod": "RELATIVE",
     "angleOffset": 0.0,
     "instanceSeparation": 0.06,
-    "instanceBoundingBox": {"min": [0.0, -0.005295, -0.005295], "max": [0.3048, 0.005295, 0.005295]},
+    "instanceBoundingBox": {"min": [0.0, -0.004764999999999999, -0.004764999999999999], "max": [0.3048, 0.004764999999999999, 0.004764999999999999]},
     "motorMount": false
    }
   },
@@ -1708,8 +1708,8 @@
      "instances": [
       {
        "instanceNumber": 0,
-       "location": [0.0635, 0.02066, 0.0],
-       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.0635, 0.02066, 0.0]},
+       "location": [0.0635, 0.02013, 0.0],
+       "transform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.0635, 0.02013, 0.0]},
        "parentTransform": {"rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "translation": [0.0635, 0.0, 0.0]}
       }
      ]

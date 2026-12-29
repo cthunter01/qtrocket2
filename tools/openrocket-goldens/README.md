@@ -293,7 +293,9 @@ simulation data, in their order) and `archiveError` (when that archive cannot be
 [RockSim imports](#rocksim-imports)), a list of its own that no reader of `inputs` or `resaves`
 meets: `inputs`, per import its `name`, `kind` (`rocksim`), `source` (the `tests/data/rkt` file),
 `sourceSha256` and the paths of `load`, `geometry`, `mass`, `aero`, `resave` and `figure` (no
-simulations). The last entry, `presets`, is the preset
+simulations), and `toolFixes`, the fixes of OpenRocket's import the harness makes: per fix the `bug`,
+a `description` with OpenRocket's lines and `changes`, the names of the imports whose files it
+changes. The last entry, `presets`, is the preset
 golden's (see [presets/presets.json](#presetspresetsjson)): `json` (`presets/presets.json`), its
 `sha256`, `fileCount` (31), `presetCount` (5231) and `databaseCount` (5228); the full run writes
 it, and `generate.sh --presets` replaces its line.
@@ -700,7 +702,7 @@ lists them with their SHA-256). The harness imports them after every other input
 alone included, in its own environment (that of the examples; an import looks up no motor and no
 component preset), so that nothing an import leaves in OpenRocket's static state can reach another
 input's file: with them added, every other file of `tests/data/goldens` but `manifest.json`, which
-lists them under `rocksim` before `presets`, is byte-identical to before (checked file by file, and
+lists them under `rocksim` before `presets`, was byte-identical to before (checked file by file, and
 two full runs give the same bytes). Per file (`GoldenDumper.dumpRockSim`), the UUID sequence
 reseeded from the input's name (a RockSim file stores no id: the loader draws every component's;
 so a run with `--only rocksim-<file>` can give the components after the import's first warning
@@ -709,8 +711,10 @@ draws an id for each of its constants when the process first uses it, which in a
 long before; commit the full run's output, as for every input):
 
 - `GeneralRocketLoader` loads the file, as OpenRocket's File > Open and File > Import do;
+- the launch lugs get the size the file gives them, the tool fix of OpenRocket bug 221 below
+  (`GoldenDumper.fixLaunchLugs`);
 - `resave/rocket.ork`: `OpenRocketSaver`'s XML of the imported design without simulation data (an
-  import brings none), the first thing done to the design;
+  import brings none), the first thing done to the design after that;
 - `load.json` (`"schema": "load"`): what the import gave besides the design: `warnings`, the texts
   of the import's warnings in their order (`Warning.toString()`; they are also in `geometry.json`'s
   `loadWarnings` with their classes and priorities), `fileType` (the document's default storage
@@ -721,14 +725,33 @@ long before; commit the full run's output, as for every input):
   `aero.json` and `figure.json`, in the format and order of the examples' (the default
   configuration is the only one: an import makes no flight configuration).
 
-None of the eleven files meets one of the OpenRocket bugs QtRocket fixes in its import (173 to 179:
-a fin set's unknown shape code, a fin set without a location mode or a finish code, a custom fin
-set without a point that can be read, a colour with fewer than three numbers or a channel outside
-0 to 255, a texture that names an existing image file, a parachute or streamer without area whose
-density is 0): their fin sets have the shape codes 0, 1 and 2, each its location mode and finish
+The data is OpenRocket's own result but for one tool fix, which the manifest records in
+`rocksim.toolFixes`:
+
+- OpenRocket bug 221, "Import: a RockSim launch lug's ID sets its outer radius":
+  `LaunchLugHandler` gives the `<ID>` to `LaunchLug.setInnerRadius()`, which keeps the wall of a new
+  lug, 1 mm, and moves the outside, so that `PodTest.rkt`'s lug of 15 by 10 mm becomes one of 12 by
+  10 mm. Right after the import `fixLaunchLugs` pairs the `<LaunchLug>` elements of the file, in
+  document order, with the launch lugs of the design in pre-order (another number of them is an
+  error) and gives each the outer radius `OD / 2000` and the wall `OD / 2000 - ID / 2000`, in this
+  arithmetic, as QtRocket's `LaunchLugHandler` does. It changes `rocksim-podtest`,
+  `rocksim-subassemblytest` and `rocksim-rocksimtestrocket3` (in the re-saves the radius and the
+  thickness of their lugs alone, no `load.json`); the two lugs of `rocksim-apocdecals` have a wall of
+  1 mm and stay as they were.
+
+None of the eleven files meets another of the OpenRocket bugs QtRocket fixes in its import (173 to
+179: a fin set's unknown shape code, a fin set without a location mode or a finish code, a custom
+fin set without a point that can be read, a colour with fewer than three numbers or a channel
+outside 0 to 255, a texture that names an existing image file, a parachute or streamer without area
+whose density is 0; 204 to 207: a position that is no number, a removed pod that its parent cannot
+hold, a negative parachute diameter or shroud line mass; 261, a launch lug whose angle less its
+pod's passes half a turn; 262, a transition's shoulder read before its end's diameter and wider than
+the end was then): their fin sets have the shape codes 0, 1 and 2, each its location mode and finish
 code, and every custom fin set its points; every colour is a name or three numbers of 0 to 255;
-all 147 textures name no file (`file=()`); every parachute and streamer has an area. So the data is
-OpenRocket's own result, and records no tool fix.
+all 147 textures name no file (`file=()`); every parachute and streamer has an area and a positive
+diameter; no pod is marked as removed; the one lug on a pod is 0.19 rad from its pod's angle; and a
+transition's ends come before its shoulders but in `apocdecals.rkt`, whose fore shoulder, 49.53 mm in
+radius, is narrower than the tube before it, 50 mm, to which it would be clamped.
 
 What QtRocket's tests do with them: `tests/core/goldens/rocksim_import_golden_tests.cpp`
 (`RockSimImportGolden`) imports each file through `GeneralRocketLoader` in the same environment
@@ -739,7 +762,8 @@ the examples' are compared (the components' ids, drawn on both sides, taken over
 warnings of the aerodynamic calculator compared in any order, since OpenRocket's calculator meets
 the components in the order of the hash codes of the ids it drew), and the same file as a gzip
 stream with the file; `figure_golden_tests.cpp` (`FigureGoldenRockSimImports`) compares its figure
-with `figure.json`, and `goldens_schema_tests.cpp` checks the entries of `rocksim` against the files.
+with `figure.json`, and `goldens_schema_tests.cpp` checks the entries of `rocksim` against the files
+and its `toolFixes`.
 
 ## Tolerances
 
@@ -1256,7 +1280,7 @@ core's writer removes the GUI's saves of an earlier run with its own (`guiIntero
 | the 2 flights QtRocket ran | opened (File > Open) from `data/examples` in QtRocket's running application, the first simulation run in its Flight simulations tab on the application's executor (`FlightDataInteropSave`); the input is the example, loaded by OpenRocket as for its own saves | Save as: an archive with the simulation data (the document's default, which the file chooser offers) |
 | the design with the 3D document preferences | opened (File > Open) from `data/examples` in a design window whose services load as the examples' own saves (`DesignFileEnvironment`: the bundled motors, the six presets of the examples) and whose 3D view is live on the tests' headless backend, the eleven 3D preferences of `GUI_DOCPREFS` set in View settings (`View3DSettingsInteropSave`); the input is the example, loaded by OpenRocket as for its own saves, its expected document preferences those of OpenRocket's load of its own save of the example with the table's eleven put (`guiDocprefsReference()`) | Save as: an archive with the simulation data (the document's default, which the file chooser offers) |
 | the 4 examples changed with the analysis tools | opened (File > Open) from `data/examples` in QtRocket's running application and changed through its dialogs (`analysis_interop_tests.cpp`: a simulation's extensions, the custom expressions with a run of the first simulation on the application's executor, an applied stability optimization, the Monte Carlo settings of the first simulation kept with Close); the input is the example, loaded by OpenRocket as for its own saves and changed by OpenRocket's own API as QtRocket's GUI changed it (`GuiEdit`'s `ReferenceEdit`: `extensionsEdit()`, `customExpressionsEdit()`, `optimizedEdit()`, `landingDispersionEdit()`: the settings built as OpenRocket's setup dialog builds them, its rows' units and default spreads replicated, and saved with `Simulation.setLandingDispersionSettings()`) | Save as: an archive with the simulation data (the document's default, which the file chooser offers) |
-| the RockSim design the GUI imported | imported (File > Import > RockSim) from `tests/data/rkt/apocdecals.rkt` in QtRocket's running application (`RockSimImportInteropSave`): 30 components, two launch lugs among them, no import warning, and nothing that QtRocket's fixes of OpenRocket's import (bugs 206, 207 and 221) change; the input is the `.rkt` (with the SHA-256 `manifest.json` records), which OpenRocket's own `GeneralRocketLoader` imports | Save as: an archive with the document's default storage options (no data: an import brings no simulation) |
+| the RockSim design the GUI imported | imported (File > Import > RockSim) from `tests/data/rkt/apocdecals.rkt` in QtRocket's running application (`RockSimImportInteropSave`): 30 components, two launch lugs among them, no import warning, and nothing that QtRocket's fixes of OpenRocket's import (bugs 206, 207, 221, 261 and 262) change; the input is the `.rkt` (with the SHA-256 `manifest.json` records), which OpenRocket's own `GeneralRocketLoader` imports | Save as: an archive with the document's default storage options (no data: an import brings no simulation) |
 | the RockSim file the GUI exported | opened (File > Open) from `data/examples` in QtRocket's running application (`RockSimExportInteropSave`): three stages and two launch lugs, no warning of the export; the input is OpenRocket's own export of the example, `tests/data/goldens/interchange/rocksim-export/<example>/export.rkt` (`tools/openrocket-interchange`), with what its `export.json` records of OpenRocket's import of it | File > Export as > RockSim: `gui-rocksim-export.rkt` |
 
 `interop.sh` needs what `generate.sh` needs (Java 17; the OpenRocket checkout at the commit of the

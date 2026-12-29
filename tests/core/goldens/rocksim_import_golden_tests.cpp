@@ -35,16 +35,24 @@
 // The figure.json of each import is compared by figure_golden_tests.cpp
 // (FigureGoldenRockSimImports).
 //
-// The goldens hold OpenRocket's own results and no expected difference: none of these files meets
-// one of the OpenRocket bugs QtRocket fixes in the import (173-179: a fin set's unknown shape code,
-// a fin set without a location mode or a finish code, a custom fin set without a point that can be
-// read, a colour with fewer than three numbers or a channel outside 0 to 255, a texture that names
-// an image file, a parachute or streamer without area whose density is 0). Their fin sets have the
-// shape codes 0, 1 and 2, each its location mode and finish code and every custom fin set its
-// points; every colour is a name or three numbers of 0 to 255; all 147 textures name no file
-// ("file=()"); every parachute and streamer has an area. Had one met a fix, its golden would differ
-// from QtRocket's import and the harness would have to record the fix (as the optimizer family
-// records bug 167).
+// The goldens hold OpenRocket's own results, but for one of the OpenRocket bugs QtRocket fixes in
+// the import, which the harness fixes in its own (a tool fix, "rocksim.toolFixes" of the manifest;
+// as the optimizer family fixes bug 167): the size of a launch lug, OpenRocket bug 221, which
+// changes PodTest, SubAssemblyTest and rocksimTestRocket3 (the two lugs of apocdecals.rkt have the
+// wall of a new lug, 1 mm, and come out right in OpenRocket too). So there is no expected
+// difference: none of these files meets another of those bugs (173-179: a fin set's unknown shape
+// code, a fin set without a location mode or a finish code, a custom fin set without a point that
+// can be read, a colour with fewer than three numbers or a channel outside 0 to 255, a texture that
+// names an image file, a parachute or streamer without area whose density is 0; 204-207: a position
+// that is no number, a removed pod its parent cannot hold, a negative parachute diameter or shroud
+// line mass; 261: a lug whose angle less its pod's passes half a turn; 262: a transition's shoulder
+// read before its end and wider than the end was then). Their fin sets have the shape codes 0, 1
+// and 2, each its location mode and finish code and every custom fin set its points; every colour
+// is a name or three numbers of 0 to 255; all 147 textures name no file ("file=()"); every
+// parachute and streamer has an area and a positive diameter; no pod is marked as removed; the one
+// lug on a pod is 0.19 rad from its pod's angle; and a transition's ends come before its shoulders,
+// but in apocdecals.rkt, whose fore shoulder, 49.53 mm in radius, is narrower than the tube before
+// it, 50 mm, to which it would be clamped.
 
 #include <cstddef>
 #include <format>

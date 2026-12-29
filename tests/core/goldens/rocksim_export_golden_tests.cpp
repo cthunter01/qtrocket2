@@ -1624,10 +1624,9 @@ void addPlaces(const QtRocket::RocketComponent& component, PlacesByName& places)
 /// placeDifferences() words them, by their causes. The places the export writes are right.
 /// - Not in the file, or fewer than the design has, each with a save warning: a rail button,
 ///   whatever is inside a mass component, a launch lug's second instance.
-/// - Read by the import, as by OpenRocket's, from what the file holds: a launch lug as 2 mm wider
-///   than its inside, so that its axis moves out; a canted fin set without its cant; the packed
-///   size of a parachute (approximated) and of a shock cord (a hundredth of the cord), whose
-///   fronts move when they are placed from the bottom.
+/// - Read by the import, as by OpenRocket's, from what the file holds: a canted fin set without
+///   its cant; the packed size of a parachute (approximated) and of a shock cord (a hundredth of
+///   the cord), whose fronts move when they are placed from the bottom.
 [[nodiscard]] std::vector<std::string> pinnedPlaceDifferences(std::string_view input)
 {
     if (input == "example-chute-release" || input == "example-dual-parachute-deployment" ||
@@ -1639,10 +1638,6 @@ void addPlaces(const QtRocket::RocketComponent& component, PlacesByName& places)
     if (input == "example-arc-payload-rocket")
     {
         return {R"(Elliptical 12-Gore 12" Parachute: up to 4.13 mm off)"};
-    }
-    if (input == "example-pods-airframes-and-winglets" || input == "example-tube-fin-rocket")
-    {
-        return {"Launch Lug: up to 0.78 mm off"};
     }
     if (input == "example-simulation-extensions")
     {
@@ -1658,7 +1653,6 @@ void addPlaces(const QtRocket::RocketComponent& component, PlacesByName& places)
             "Boxed battery: not in the file",
             "Boxed parachute: not in the file",
             "Boxed tube: not in the file",
-            "Lug: up to 0.70 mm off",
             "Nose parachute: up to 18.75 mm off",
             "Rail buttons: not in the file",
             "Shock cord of 1.25 m: up to 17.50 mm off",

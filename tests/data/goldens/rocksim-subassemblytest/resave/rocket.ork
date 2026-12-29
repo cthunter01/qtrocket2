@@ -112,9 +112,9 @@
                 <position type="top">0.0</position>
                 <finish>polished</finish>
                 <material type="bulk" density="8553.86" shearModulus="0.0" group="Custom">Brass</material>
-                <radius>0.005295</radius>
+                <radius>0.004764999999999999</radius>
                 <length>0.3048</length>
-                <thickness>0.001</thickness>
+                <thickness>4.6999999999999906E-4</thickness>
               </launchlug>
 
               <centeringring>

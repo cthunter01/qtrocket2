@@ -24,7 +24,7 @@
 
 // TransitionHandler: a RockSim transition. Ports of OpenRocket's TransitionHandlerTest; Java's
 // null context is the fixture's here, and its null arguments of openElement() an empty element.
-// Then QtRocket's tests of the two helpers the nose cone shares.
+// Then QtRocket's tests of the two helpers the nose cone shares and of OpenRocket bug 262.
 
 namespace
 {
@@ -302,6 +302,61 @@ TEST(TransitionHandler, TheShapeParameterOfAShapeWithoutOneIsNotRead)
     EXPECT_TRUE(run.texts().empty());
     EXPECT_EQ(handler.getComponent().getShapeType(), TransitionShape::POWER);
     EXPECT_EQ(handler.getComponent().getShapeParameter(), 0.25);
+}
+
+/// The radii of a transition's shoulders, in metres.
+struct ShoulderRadii
+{
+    double fore{0.0};
+    double aft{0.0};
+};
+
+/// The shoulders of the transition of a <Transition> that holds @p elements, in a stage of its
+/// own, where an end's automatic radius is the default 25 mm.
+[[nodiscard]] ShoulderRadii shouldersOf(const std::string& elements)
+{
+    HandlerFixture    fixture;
+    AxialStage        stage;
+    WarningSet        warnings;
+    TransitionHandler handler(fixture.context(), stage, warnings);
+    const HandlerRun  run = runHandler(handler, "<Transition>" + elements + "</Transition>");
+    EXPECT_TRUE(run.result.has_value());
+    EXPECT_EQ(run.texts(), Texts{});
+    const Transition& transition = handler.getComponent();
+    return {.fore = transition.getForeShoulderRadius(), .aft = transition.getAftShoulderRadius()};
+}
+
+// OpenRocket bug 262 (fixed): Import: a transition's shoulder read before its end's diameter is
+// clamped to the default radius. A shoulder wider than 50 mm on an end that is wider still is read
+// as it is, whichever comes first: RockSim's own files hold the ends first, the export
+// (OpenRocket's as QtRocket's) writes them last, and Java then reads 25 mm for both radii.
+TEST(TransitionHandler, AShoulderIsReadBeforeOrAfterItsEnd)
+{
+    const std::string ends = "<FrontDia>100</FrontDia><RearDia>80</RearDia>";
+    const std::string shoulders =
+        "<FrontShoulderLen>10</FrontShoulderLen><RearShoulderLen>12</RearShoulderLen>"
+        "<FrontShoulderDia>90</FrontShoulderDia><RearShoulderDia>80</RearShoulderDia>";
+    for (const std::string& elements : {ends + shoulders, shoulders + ends})
+    {
+        const ShoulderRadii radii = shouldersOf(elements);
+        EXPECT_EQ(radii.fore, 0.045) << elements;
+        EXPECT_EQ(radii.aft, 0.04) << elements;
+    }
+}
+
+// A shoulder wider than its end is clamped to that end in both orders, as in Java, and the other
+// end's radius says nothing of it.
+TEST(TransitionHandler, AShoulderWiderThanItsEndIsClampedToIt)
+{
+    const std::string ends = "<FrontDia>60</FrontDia><RearDia>80</RearDia>";
+    const std::string shoulders =
+        "<FrontShoulderDia>90</FrontShoulderDia><RearShoulderDia>90</RearShoulderDia>";
+    for (const std::string& elements : {ends + shoulders, shoulders + ends})
+    {
+        const ShoulderRadii radii = shouldersOf(elements);
+        EXPECT_EQ(radii.fore, 0.03) << elements;
+        EXPECT_EQ(radii.aft, 0.04) << elements;
+    }
 }
 
 // Not OpenRocket's: a NaN or an infinity is a text that is no number (decision L3 of the .ork
