@@ -4,6 +4,7 @@
 #include <span>
 #include <vector>
 
+#include "QtRocket/gui/print/MonteCarloReportChartPainter.h"
 #include "QtRocket/gui/print/PrintItemPainter.h"
 #include "QtRocket/print/MonteCarloReportCharts.h"
 #include "QtRocket/print/PrintItem.h"
@@ -34,6 +35,7 @@ class PdfFonts;
 /// PrintItemPainter draws the lines, areas and texts. The reports' pictures are drawn here, each
 /// into its item's box:
 /// - FIGURE: the design report's figure, by DesignReportFigurePainter;
+/// - CHART: a chart of the Monte Carlo report, by MonteCarloReportChartPainter;
 /// - ICON: the component's large icon (ComponentIcons), the picture the parts detail laid out at
 ///   0.6 points a pixel (OpenRocket's PartsDetailVisitorStrategy adds the ImageIcon's image to
 ///   its table), pixel for pixel and without loss: a QImage of the file, as a QIcon's pixmap
@@ -109,9 +111,12 @@ private:
 
     /// Paints the FIGURE @p item.
     void paintFigure(QPainter& painter, const PrintItem& item) const;
+    /// Paints the CHART @p item.
+    void paintChart(QPainter& painter, const PrintItem& item) const;
 
-    PrintItemPainter m_items;
-    Pictures         m_pictures;
+    PrintItemPainter             m_items;
+    MonteCarloReportChartPainter m_charts;
+    Pictures                     m_pictures;
 };
 
 }  // namespace QtRocket::Gui

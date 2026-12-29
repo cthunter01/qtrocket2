@@ -124,7 +124,7 @@ TEST_F(PrintPagePainterTest, AnIconIsTheLightThemesFileInItsBoxWithoutLoss)
     const PdfFonts* const fonts = Gui::Test::printedFonts();
     ASSERT_NE(fonts, nullptr);
     const ScopedApplicationPalette   dark(ScopedApplicationPalette::dark());
-    const Rectangle2D                box{10, 20, 28.8, 28.8};
+    const Rectangle2D                box{.x = 10, .y = 20, .width = 28.8, .height = 28.8};
     const std::vector<RecordedPaint> records =
         painted(*fonts, {PrintItem::icon(box, ComponentKind::PARACHUTE)});
     ASSERT_EQ(records.size(), 1U);
@@ -146,7 +146,8 @@ TEST_F(PrintPagePainterTest, TheItemsAreDrawnInTheirOrder)
     ASSERT_NE(fonts, nullptr);
     const std::vector<RecordedPaint> records =
         painted(*fonts, {PrintItem::reportText("before", {10, 10}, 8, false, Color::black(), 30),
-                         PrintItem::icon({10, 20, 28.8, 28.8}, ComponentKind::BODY_TUBE),
+                         PrintItem::icon({.x = 10, .y = 20, .width = 28.8, .height = 28.8},
+                                         ComponentKind::BODY_TUBE),
                          PrintItem::reportText("after", {10, 60}, 8, false, Color::black(), 30)});
     ASSERT_EQ(records.size(), 3U);
     EXPECT_EQ(records.at(0).text, QStringLiteral("before"));
@@ -160,7 +161,7 @@ TEST_F(PrintPagePainterTest, AReferenceWithoutItsPictureIsABug)
 {
     const PdfFonts* const fonts = Gui::Test::printedFonts();
     ASSERT_NE(fonts, nullptr);
-    const Rectangle2D box{0, 0, 100, 50};
+    const Rectangle2D box{.x = 0, .y = 0, .width = 100, .height = 50};
     EXPECT_THROW(
         static_cast<void>(painted(*fonts, {PrintItem::box(PrintItem::Kind::FIGURE, box,
                                                           DesignReport::kFigureReference)})),
@@ -171,6 +172,42 @@ TEST_F(PrintPagePainterTest, AReferenceWithoutItsPictureIsABug)
     // The rocket itself has no icon.
     EXPECT_THROW(static_cast<void>(painted(*fonts, {PrintItem::icon(box, ComponentKind::ROCKET)})),
                  BugError);
+}
+
+/// The clip of the first part of @p page; nothing when it has none.
+[[nodiscard]] std::optional<QRectF> cropOf(const TemplatePrintPlan::Page& page)
+{
+    if (page.placements.empty())
+    {
+        return std::nullopt;
+    }
+    const auto clip = TemplatePrintPlan::clipOf(page.placements.front());
+    if (!clip.has_value())
+    {
+        return std::nullopt;
+    }
+    return QRectF(clip->x, clip->y, clip->width, clip->height);
+}
+
+/// What @p page is painted as by a painter that has the clip @p own, and keeps it.
+[[nodiscard]] std::vector<RecordedPaint> paintedUnder(const QRectF&                  own,
+                                                      const PrintPagePainter&        painter,
+                                                      const TemplatePrintPlan&       plan,
+                                                      const TemplatePrintPlan::Page& page)
+{
+    return Gui::Test::paintedOn(kLetter, [&](QPainter& device) {
+        device.setClipRect(own);
+        painter.paintPage(device, plan, page);
+        EXPECT_EQ(device.clipPath().boundingRect(), own);
+    });
+}
+
+/// Whether every one of @p records has the clip @p clip.
+[[nodiscard]] bool haveClip(const std::vector<RecordedPaint>& records, const QRectF& clip)
+{
+    return !records.empty() && std::ranges::all_of(records, [&](const RecordedPaint& record) {
+        return record.clip.has_value() && record.clip->boundingRect() == clip;
+    });
 }
 
 TEST_F(PrintPagePainterTest, ATilesClipCutsTheCallersAndEndsWithTheTile)
@@ -185,32 +222,18 @@ TEST_F(PrintPagePainterTest, ATilesClipCutsTheCallersAndEndsWithTheTile)
     const std::unique_ptr<TemplatePrintPlan> plan = planOf(*design, preferences, wholeDesign());
     ASSERT_NE(plan, nullptr);
     const QRectF half(0, 0, 612, 396);
-    QPainterPath halfPath;
-    halfPath.addRect(half);
-    int tiles = 0;
+    int          tiles = 0;
     for (const TemplatePrintPlan::Page* const page : plan->getPages())
     {
-        if (page->placements.empty() ||
-            !TemplatePrintPlan::clipOf(page->placements.front()).has_value())
+        const std::optional<QRectF> crop = cropOf(*page);
+        if (!crop.has_value())
         {
             continue;
         }
         ++tiles;
-        const auto clip = TemplatePrintPlan::clipOf(page->placements.front());
-        ASSERT_TRUE(clip.has_value());
-        const QRectF                     crop(clip->x, clip->y, clip->width, clip->height);
         const std::vector<RecordedPaint> records =
-            Gui::Test::paintedOn(kLetter, [&](QPainter& painter) {
-                painter.setClipRect(half);
-                PrintPagePainter(*fonts).paintPage(painter, *plan, *page);
-                EXPECT_EQ(painter.clipPath().boundingRect(), half);
-            });
-        ASSERT_FALSE(records.empty());
-        for (const RecordedPaint& record : records)
-        {
-            ASSERT_TRUE(record.clip.has_value());
-            EXPECT_EQ(record.clip->boundingRect(), half.intersected(crop));
-        }
+            paintedUnder(half, PrintPagePainter(*fonts), *plan, *page);
+        EXPECT_TRUE(haveClip(records, half.intersected(*crop)));
     }
     EXPECT_GT(tiles, 1);
 }
@@ -229,19 +252,18 @@ TEST_F(PrintPagePainterTest, APaintersTransformScalesThePage)
         *fonts, PrintPagePainter::picturesOf(*plan, design->getRocket(), preferences));
     const std::vector<std::vector<RecordedPaint>> pages = Gui::Test::paintedPages(*plan, painter);
     const QTransform                              twice = QTransform::fromScale(2, 2);
-    std::size_t                                   index = 0;
-    for (const TemplatePrintPlan::Page* const page : plan->getPages())
+    std::vector<std::string>                      differences;
+    for (std::size_t index = 0; index < pages.size(); ++index)
     {
-        const std::vector<RecordedPaint>& plain = pages.at(index);
-        const std::vector<RecordedPaint>  scaled =
+        const std::vector<RecordedPaint> scaled =
             Gui::Test::paintedOn(kLetter * 2, [&](QPainter& device) {
                 device.setWorldTransform(twice);
-                painter.paintPage(device, *plan, *page);
-                EXPECT_EQ(device.worldTransform(), twice);
+                painter.paintPage(device, *plan, *plan->getPages().at(index));
             });
-        ASSERT_EQ(scaled.size(), plain.size()) << index;
-        ++index;
+        differences.push_back(Gui::Test::movedRecordDifference(scaled, pages.at(index), twice));
     }
+    EXPECT_GT(differences.size(), 3U);
+    EXPECT_EQ(differences, std::vector<std::string>(differences.size()));
 }
 
 TEST_F(PrintPagePainterTest, ThePdfHasThePlansPagesAndTitle)

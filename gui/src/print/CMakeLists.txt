@@ -3,6 +3,7 @@
 # Each source with its header (${gui_include_dir}/print/X.h): AUTOMOC reads only the headers listed here.
 target_sources(QtRocket_gui PRIVATE
     DesignReportFigurePainter.cpp ${gui_include_dir}/print/DesignReportFigurePainter.h
+    MonteCarloReportChartPainter.cpp ${gui_include_dir}/print/MonteCarloReportChartPainter.h
     NumberAxisTicks.cpp ${gui_include_dir}/print/NumberAxisTicks.h
     PdfDocument.cpp ${gui_include_dir}/print/PdfDocument.h
     PdfFonts.cpp ${gui_include_dir}/print/PdfFonts.h

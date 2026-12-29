@@ -1,7 +1,7 @@
 #include "QtRocket/gui/print/PrintPagePainter.h"
 
-#include <algorithm>
 #include <cstddef>
+#include <expected>
 #include <format>
 #include <map>
 #include <memory>
@@ -18,6 +18,7 @@
 
 #include "QtRocket/figure/IntRectangle.h"
 #include "QtRocket/gui/print/DesignReportFigurePainter.h"
+#include "QtRocket/gui/print/MonteCarloReportChartPainter.h"
 #include "QtRocket/gui/print/PdfDocument.h"
 #include "QtRocket/gui/print/PdfFonts.h"
 #include "QtRocket/gui/print/PrintItemPainter.h"
@@ -26,7 +27,6 @@
 #include "QtRocket/preferences/Preferences.h"
 #include "QtRocket/print/DesignReport.h"
 #include "QtRocket/print/DesignReportFigure.h"
-#include "QtRocket/print/MonteCarloReportCharts.h"
 #include "QtRocket/print/PrintItem.h"
 #include "QtRocket/print/TemplatePrintPlan.h"
 #include "QtRocket/rocket/ComponentKind.h"
@@ -44,15 +44,6 @@ namespace
 [[nodiscard]] QRectF rectOf(const Rectangle2D& rectangle)
 {
     return {rectangle.x, rectangle.y, rectangle.width, rectangle.height};
-}
-
-/// Whether a page of @p plan has an item of @p kind.
-[[nodiscard]] bool hasItemOf(const TemplatePrintPlan& plan, PrintItem::Kind kind)
-{
-    return std::ranges::any_of(plan.getPages(), [kind](const TemplatePrintPlan::Page* page) {
-        return std::ranges::any_of(page->items,
-                                   [kind](const PrintItem& item) { return item.kind() == kind; });
-    });
 }
 
 }  // namespace
@@ -92,7 +83,7 @@ PrintPagePainter::PrintPagePainter(const PdfFonts& fonts) noexcept
 }
 
 PrintPagePainter::PrintPagePainter(const PdfFonts& fonts, const Pictures& pictures) noexcept
-  : m_items(fonts), m_pictures(pictures)
+  : m_items(fonts), m_charts(fonts), m_pictures(pictures)
 {
 }
 
@@ -123,11 +114,6 @@ void PrintPagePainter::paintItems(QPainter& painter, std::span<const PrintItem> 
 Result<std::vector<std::byte>> PrintPagePainter::toPdf(const TemplatePrintPlan& plan,
                                                        const QString&           title) const
 {
-    if (hasItemOf(plan, PrintItem::Kind::CHART))
-    {
-        return fail(ErrorCode::INVALID_ARGUMENT,
-                    "The Monte Carlo report's charts cannot be printed.");
-    }
     Result<std::unique_ptr<PdfDocument>> document = PdfDocument::create(plan.getPageSize(), title);
     if (!document.has_value())
     {
@@ -179,7 +165,8 @@ void PrintPagePainter::paintItems(QPainter& painter, std::span<const PrintItem> 
                 paintFigure(painter, item);
                 break;
             case PrintItem::Kind::CHART:
-                bug("no chart to print");
+                paintChart(painter, item);
+                break;
             case PrintItem::Kind::ICON:
             {
                 const QImage& icon = icons.of(item.iconKind());
@@ -202,6 +189,17 @@ void PrintPagePainter::paintFigure(QPainter& painter, const PrintItem& item) con
     }
     DesignReportFigurePainter(*m_pictures.preferences)
         .paint(painter, *m_pictures.figure, *m_pictures.rocket);
+}
+
+void PrintPagePainter::paintChart(QPainter& painter, const PrintItem& item) const
+{
+    const int reference = item.reference();
+    if (reference < 0 || static_cast<std::size_t>(reference) >= m_pictures.charts.size())
+    {
+        bug(std::format("no chart {} to print", reference));
+    }
+    m_charts.paint(painter, m_pictures.charts[static_cast<std::size_t>(reference)],
+                   rectOf(item.bounds()));
 }
 
 }  // namespace QtRocket::Gui

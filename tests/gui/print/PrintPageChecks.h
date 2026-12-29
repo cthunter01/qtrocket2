@@ -11,9 +11,13 @@
 #include <string>
 #include <vector>
 
+#include <QTransform>
+
 #include "QtRocket/document/OpenRocketDocument.h"
+#include "QtRocket/print/MonteCarloReportCharts.h"
 #include "QtRocket/print/TemplatePrintPlan.h"
 #include "figure/RecordingPaintDevice.h"
+#include "print/MonteCarloReportGoldens.h"
 #include "print/PrintReportGoldens.h"
 
 namespace QtRocket::Gui
@@ -43,6 +47,13 @@ namespace QtRocket::Gui::Test
 [[nodiscard]] std::string firstRecordDifference(std::span<const RecordedPaint> records,
                                                 std::span<const RecordedPaint> expected);
 
+/// The first difference of @p records from @p plain moved by @p move, which keeps shapes (a
+/// preview's scale and its place): what each call draws, where it lands within a millionth of a
+/// point and how wide its line is there.
+[[nodiscard]] std::string movedRecordDifference(std::span<const RecordedPaint> records,
+                                                std::span<const RecordedPaint> plain,
+                                                const QTransform&              move);
+
 /// How far a coordinate of the design report's painted figure may be from OpenRocket's, in points:
 /// the golden's doubles are written in full, and the metres' last bits are 1000 times as large on
 /// the page.
@@ -71,5 +82,15 @@ inline constexpr double kPaintedFigureTolerance = 1e-6;
 [[nodiscard]] std::string reportPageDifference(
     std::span<const RecordedPaint> records, const QtRocket::Test::PrintReportPage& expected,
     const QtRocket::Test::PrintReportFigure* figure = nullptr);
+
+/// The first difference of @p records from @p expected, a page of OpenRocket's Monte Carlo report
+/// (the goldens' MonteCarloReportCaseData): the texts and the tables' lines as
+/// reportPageDifference() compares them, and in each of the page's chart boxes the chart of its
+/// index, of @p charts as the report has them, painted as chartPaintDifference() asks for the
+/// index' record of @p chartRecords. Nothing of a chart is outside its box.
+[[nodiscard]] std::string monteCarloReportPageDifference(
+    std::span<const RecordedPaint> records, const QtRocket::Test::PrintReportPage& expected,
+    std::span<const MonteCarloReportCharts::Chart>               charts,
+    std::span<const QtRocket::Test::MonteCarloReportChartRecord> chartRecords);
 
 }  // namespace QtRocket::Gui::Test

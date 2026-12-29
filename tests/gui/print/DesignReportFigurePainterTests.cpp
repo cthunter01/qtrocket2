@@ -8,7 +8,6 @@
 #include <cstddef>
 #include <limits>
 #include <memory>
-#include <optional>
 #include <string>
 #include <vector>
 
@@ -29,7 +28,6 @@
 #include "QtRocket/preferences/Preferences.h"
 #include "QtRocket/print/DesignReportFigure.h"
 #include "QtRocket/print/DesignReportPhysics.h"
-#include "QtRocket/print/PageSize.h"
 #include "QtRocket/print/PaperSize.h"
 #include "QtRocket/rocket/FlightConfiguration.h"
 #include "QtRocket/rocket/Rocket.h"
@@ -203,27 +201,15 @@ TEST_F(DesignReportFigurePainterTest, ThePainterMayStandAnywhereAndKeepsItsState
     const DesignReportFigure         figure = figureOf(design->getRocket(), preferences);
     const std::vector<RecordedPaint> plain  = painted(figure, design->getRocket(), preferences);
     const QTransform                 twice(2, 0, 0, 2, 10, 20);
-    std::vector<RecordedPaint>       moved = Gui::Test::paintedOn(kLetter, [&](QPainter& painter) {
+    const std::vector<RecordedPaint> moved = Gui::Test::paintedOn(kLetter, [&](QPainter& painter) {
         painter.setPen(QPen(Qt::red, 3));
         painter.setWorldTransform(twice);
         DesignReportFigurePainter(preferences).paint(painter, figure, design->getRocket());
         EXPECT_EQ(painter.worldTransform(), twice);
         EXPECT_EQ(painter.pen(), QPen(Qt::red, 3));
     });
-    ASSERT_EQ(moved.size(), plain.size());
-    for (std::size_t index = 0; index < plain.size(); ++index)
-    {
-        const QRectF expected = twice.mapRect(plain.at(index).devicePath().boundingRect());
-        const QRectF actual   = moved.at(index).devicePath().boundingRect();
-        EXPECT_NEAR(actual.left(), expected.left(), 1e-6) << index;
-        EXPECT_NEAR(actual.top(), expected.top(), 1e-6) << index;
-        EXPECT_NEAR(actual.width(), expected.width(), 1e-6) << index;
-        EXPECT_NEAR(actual.height(), expected.height(), 1e-6) << index;
-        if (plain.at(index).pen.style() != Qt::NoPen)
-        {
-            EXPECT_NEAR(moved.at(index).pen.widthF(), 0.8, 1e-9) << index;
-        }
-    }
+    EXPECT_FALSE(plain.empty());
+    EXPECT_EQ(Gui::Test::movedRecordDifference(moved, plain, twice), std::string{});
 }
 
 }  // namespace

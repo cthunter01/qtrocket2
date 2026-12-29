@@ -26,7 +26,9 @@
 #include <QSizeF>
 #include <QString>
 #include <QStringList>
+#include <QTransform>
 #include <Qt>
+#include <QtContainerFwd>
 #include <QtTypes>
 
 #include <gtest/gtest.h>
@@ -34,7 +36,6 @@
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/figure/FigurePath.h"
 #include "QtRocket/figure/IntRectangle.h"
-#include "QtRocket/figure/PathSegment.h"
 #include "QtRocket/file/LoadedDocument.h"
 #include "QtRocket/gui/print/PdfFonts.h"
 #include "QtRocket/gui/print/PrintItemPainter.h"
@@ -43,6 +44,8 @@
 #include "QtRocket/gui/util/ComponentIcons.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/ThemeColors.h"
+#include "QtRocket/print/MonteCarloReportCharts.h"
+#include "QtRocket/print/MonteCarloReportColors.h"
 #include "QtRocket/print/PageSize.h"
 #include "QtRocket/print/PrintItem.h"
 #include "QtRocket/print/PrintStroke.h"
@@ -53,6 +56,8 @@
 #include "QtRocket/util/Geometry2D.h"
 #include "TestPaths.h"
 #include "figure/RecordingPaintDevice.h"
+#include "print/ChartPaintChecks.h"
+#include "print/MonteCarloReportGoldens.h"
 #include "print/PaintedItems.h"
 #include "print/PrintReportGoldens.h"
 #include "print/PrintTemplateDesigns.h"
@@ -64,6 +69,7 @@ namespace
 {
 
 using QtRocket::Test::kPrintReportPositionTolerance;
+using QtRocket::Test::MonteCarloReportChartRecord;
 using QtRocket::Test::PrintReportBox;
 using QtRocket::Test::PrintReportFigure;
 using QtRocket::Test::PrintReportPage;
@@ -198,22 +204,22 @@ struct FigureCall
     };
     while (next < tokens.size())
     {
-        const QString letter = tokens.at(next++);
-        if (letter == QLatin1String("Z"))
+        const QString& letter = tokens.at(next++);
+        if (letter == QLatin1Char('Z'))
         {
             path.closePath();
             continue;
         }
         const QPointF first = point();
-        if (letter == QLatin1String("M"))
+        if (letter == QLatin1Char('M'))
         {
             path.moveTo(first.x(), first.y());
         }
-        else if (letter == QLatin1String("L"))
+        else if (letter == QLatin1Char('L'))
         {
             path.lineTo(first.x(), first.y());
         }
-        else if (letter == QLatin1String("Q"))
+        else if (letter == QLatin1Char('Q'))
         {
             const QPointF end = point();
             path.quadTo(first.x(), first.y(), end.x(), end.y());
@@ -232,12 +238,12 @@ struct FigureCall
 [[nodiscard]] FigureCall callOf(std::string_view line, double scale)
 {
     const QString       text      = QtStrings::fromUtf8(line);
-    const qsizetype     colon     = text.indexOf(QLatin1String(" :"));
+    const qsizetype     colon     = text.indexOf(QStringLiteral(" :"));
     const QStringList   fields    = text.left(colon).split(QLatin1Char(' '));
     const QList<double> color     = numbersOf(fieldOf(fields, QStringLiteral("color=")));
     const QString       dashField = fieldOf(fields, QStringLiteral("dash="));
     FigureCall          call;
-    call.isFill = fields.value(0).startsWith(QLatin1String("fill"));
+    call.isFill = fields.value(0).startsWith(QStringLiteral("fill"));
     call.width  = fieldOf(fields, QStringLiteral("w=")).toDouble() * scale;
     call.color  = QColor(static_cast<int>(color.value(0)), static_cast<int>(color.value(1)),
                          static_cast<int>(color.value(2)), static_cast<int>(color.value(3, 255)));
@@ -469,6 +475,12 @@ public:
       : m_expected(&expected), m_figure(figure), m_fonts(&fonts)
     {
     }
+    ReportReader(const PrintReportPage&                         expected,
+                 std::span<const MonteCarloReportCharts::Chart> charts,
+                 std::span<const MonteCarloReportChartRecord> chartRecords, const PdfFonts& fonts)
+      : m_expected(&expected), m_charts(charts), m_chartRecords(chartRecords), m_fonts(&fonts)
+    {
+    }
 
     /// Takes the first records of @p records, those of one drawing call; how many it took, 0 with
     /// the reason in page().difference when they are none of a report's.
@@ -477,7 +489,8 @@ public:
         const RecordedPaint& record = records.front();
         if (record.clip.has_value())
         {
-            return refuse("a clipped call");
+            // The charts alone are drawn under a clip.
+            return takeChart(records);
         }
         if (record.kind == RecordedPaint::Kind::TEXT)
         {
@@ -578,8 +591,11 @@ private:
                 {
                     if (className(kind) == box.component)
                     {
-                        m_page.items.push_back(PrintItem::icon(
-                            {rect.x(), rect.y(), rect.width(), rect.height()}, kind));
+                        m_page.items.push_back(PrintItem::icon({.x      = rect.x(),
+                                                                .y      = rect.y(),
+                                                                .width  = rect.width(),
+                                                                .height = rect.height()},
+                                                               kind));
                     }
                 }
                 return 1;
@@ -621,11 +637,100 @@ private:
         return refuse("a figure in " + textOf(extent) + ", where OpenRocket has none");
     }
 
-    const PrintReportPage*   m_expected;
-    const PrintReportFigure* m_figure;
-    const PdfFonts*          m_fonts;
-    ReadBackPage             m_page;
+    std::size_t takeChart(std::span<const RecordedPaint> records)
+    {
+        const QRectF ground = records.front().devicePath().boundingRect();
+        std::size_t  count  = 1;
+        // Until the next chart, which begins with its ground.
+        while (count < records.size() && records[count].clip.has_value() &&
+               !isGround(records[count]))
+        {
+            ++count;
+        }
+        for (const PrintReportBox& box : m_expected->boxes)
+        {
+            const auto index = static_cast<std::size_t>(std::max(box.chart, 0));
+            if (box.kind != "chart" || index >= m_charts.size() || index >= m_chartRecords.size() ||
+                !sameRect(ground, rectOf(box.bounds), kPrintReportPositionTolerance))
+            {
+                continue;
+            }
+            std::string difference = chartPaintDifference(records.first(count), m_charts[index],
+                                                          ground, m_chartRecords[index]);
+            if (!difference.empty())
+            {
+                return refuse(std::format("the chart {}: {}", box.chart, difference));
+            }
+            m_page.items.push_back(PrintItem::box(PrintItem::Kind::CHART, box.bounds, box.chart));
+            return count;
+        }
+        return refuse("a clipped call in " + textOf(ground) + ", where OpenRocket has no chart");
+    }
+
+    /// Whether @p record is a chart's ground: the area that fills its clip.
+    [[nodiscard]] static bool isGround(const RecordedPaint& record)
+    {
+        return record.kind == RecordedPaint::Kind::RECT && record.pen.style() == Qt::NoPen &&
+               record.brush.color() ==
+                   ColorConversion::toQColor(MonteCarloReportColors::kBackground);
+    }
+
+    const PrintReportPage*                         m_expected;
+    const PrintReportFigure*                       m_figure{nullptr};
+    std::span<const MonteCarloReportCharts::Chart> m_charts;
+    std::span<const MonteCarloReportChartRecord>   m_chartRecords;
+    const PdfFonts*                                m_fonts;
+    ReadBackPage                                   m_page;
 };
+
+/// The first difference of @p records from @p expected, read back by @p reader.
+[[nodiscard]] std::string pageDifference(std::span<const RecordedPaint> records,
+                                         const PrintReportPage& expected, ReportReader reader)
+{
+    while (!records.empty())
+    {
+        const std::size_t taken = reader.take(records);
+        if (taken == 0)
+        {
+            return reader.page().difference;
+        }
+        records = records.subspan(taken);
+    }
+    const std::vector<std::string> differences =
+        QtRocket::Test::printReportPageDifferences(expected, reader.page().items);
+    return differences.empty() ? std::string{} : differences.front();
+}
+
+/// How far a moved call may be from its place, in points.
+constexpr double kMovedTolerance = 1e-6;
+
+/// How many times longer @p transform, which keeps shapes, makes a line.
+[[nodiscard]] double scaleOf(const QTransform& transform)
+{
+    return std::sqrt(std::abs(transform.determinant()));
+}
+
+/// Where @p record lands: its shape's extent, or the point where a text starts.
+[[nodiscard]] QRectF placeOf(const RecordedPaint& record)
+{
+    return record.kind == RecordedPaint::Kind::TEXT
+               ? QRectF(record.transform.map(record.position), QSizeF(0.0, 0.0))
+               : record.devicePath().boundingRect();
+}
+
+/// How wide the line of @p record is where it lands, 0 without one.
+[[nodiscard]] double lineWidthOf(const RecordedPaint& record)
+{
+    return record.kind == RecordedPaint::Kind::TEXT || record.pen.style() == Qt::NoPen
+               ? 0.0
+               : record.pen.widthF() * scaleOf(record.transform);
+}
+
+[[nodiscard]] bool isMovedTo(const QRectF& actual, const QRectF& expected)
+{
+    return (actual.topLeft() - expected.topLeft()).manhattanLength() <= kMovedTolerance &&
+           (actual.bottomRight() - expected.bottomRight()).manhattanLength() <= kMovedTolerance;
+}
 
 }  // namespace
 
@@ -691,6 +796,30 @@ std::string firstRecordDifference(std::span<const RecordedPaint> records,
     return {};
 }
 
+std::string movedRecordDifference(std::span<const RecordedPaint> records,
+                                  std::span<const RecordedPaint> plain, const QTransform& move)
+{
+    if (records.size() != plain.size())
+    {
+        return std::format("{} calls, not {}", records.size(), plain.size());
+    }
+    for (std::size_t index = 0; index < records.size(); ++index)
+    {
+        const RecordedPaint& a = records[index];
+        const RecordedPaint& b = plain[index];
+        if (a.kind != b.kind || a.text != b.text)
+        {
+            return std::format("call {} is another one", index);
+        }
+        if (!isMovedTo(placeOf(a), move.mapRect(placeOf(b))) ||
+            std::abs(lineWidthOf(a) - (lineWidthOf(b) * scaleOf(move))) > kMovedTolerance)
+        {
+            return std::format("call {} is not where it belongs", index);
+        }
+    }
+    return {};
+}
+
 std::string templatePageDifference(std::span<const RecordedPaint> records,
                                    const TemplatePrintPlan&       plan,
                                    const TemplatePrintPlan::Page& page)
@@ -723,23 +852,21 @@ std::string reportPageDifference(std::span<const RecordedPaint> records,
                                  const PrintReportPage& expected, const PrintReportFigure* figure)
 {
     const Result<PdfFonts>& fonts = PdfFonts::instance();
+    return fonts.has_value() ? pageDifference(records, expected, {expected, figure, *fonts})
+                             : fonts.error().toString();
+}
+
+std::string monteCarloReportPageDifference(
+    std::span<const RecordedPaint> records, const PrintReportPage& expected,
+    std::span<const MonteCarloReportCharts::Chart> charts,
+    std::span<const MonteCarloReportChartRecord>   chartRecords)
+{
+    const Result<PdfFonts>& fonts = PdfFonts::instance();
     if (!fonts.has_value())
     {
         return fonts.error().toString();
     }
-    ReportReader reader(expected, figure, *fonts);
-    while (!records.empty())
-    {
-        const std::size_t taken = reader.take(records);
-        if (taken == 0)
-        {
-            return reader.page().difference;
-        }
-        records = records.subspan(taken);
-    }
-    const std::vector<std::string> differences =
-        QtRocket::Test::printReportPageDifferences(expected, reader.page().items);
-    return differences.empty() ? std::string{} : differences.front();
+    return pageDifference(records, expected, {expected, charts, chartRecords, *fonts});
 }
 
 }  // namespace QtRocket::Gui::Test

@@ -152,11 +152,13 @@ public:
     /// The box plot: the margins on both sides of its one category and the most the box may take,
     /// as shares of the category axis' length (the category has 0.2 of it, so the box takes its
     /// most, 0.14 of the plot's height); the whiskers' caps as a share of the box's height; the
-    /// line of the box's outline and of the whiskers.
-    static constexpr double kBoxCategoryMargin  = 0.4;
-    static constexpr double kBoxMaximumBarWidth = 0.14;
-    static constexpr double kBoxWhiskerWidth    = 0.8;
-    static constexpr double kBoxOutlineWidth    = 2.4;
+    /// line of the box's outline and of the median; the line of the whiskers and their caps
+    /// (JFreeChart's own for an item: OpenRocket sets the outline's alone).
+    static constexpr double kBoxCategoryMargin   = 0.4;
+    static constexpr double kBoxMaximumBarWidth  = 0.14;
+    static constexpr double kBoxWhiskerWidth     = 0.8;
+    static constexpr double kBoxOutlineWidth     = 2.4;
+    static constexpr double kBoxWhiskerLineWidth = 1.0;
 
     /// The styles of a landing chart's series, in LandingDispersionPlotModel's order
     /// (configureLandingRenderer()).
