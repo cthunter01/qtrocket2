@@ -1,4 +1,4 @@
-# GUI area 10, dialogs: the custom expressions' dialogs (OpenRocket's swing gui/customexpression/: the expression
+# GUI area dialogs: the custom expressions' dialogs (OpenRocket's swing gui/customexpression/: the expression
 # builder, its operator and variable selectors and their tables; the custom expressions dialog and its panel), a
 # subdirectory of the area.
 # Each source with its header (${gui_include_dir}/dialogs/customexpression/X.h): AUTOMOC reads only the headers listed

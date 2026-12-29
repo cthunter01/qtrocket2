@@ -162,7 +162,8 @@ struct ReportParagraph
     /// at its end, what moves on loses one blank from its start when it is longer than that
     /// blank, and what is then left of blanks alone is a line of its own. The date is the first
     /// of what is left of the run when a line starts, and what CELL leaves out stays in the text:
-    /// U+00AD is printed as a hyphen, as wide as '-'.
+    /// U+00AD is printed as a hyphen, as wide as '-', but takes no room while the line is filled
+    /// (PdfChunk.getCharWidth()), so the line may run over by the hyphen's width.
     ///
     /// The first line and the first after a line feed are shorter by indent.
     [[nodiscard]] std::vector<ReportLine> lines(float width, const ReportTextMeasurer& measurer,

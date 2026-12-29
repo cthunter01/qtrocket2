@@ -317,6 +317,14 @@ TEST(ReportParagraph, ASoftHyphenIsPrintedOnThePageOnly)
     EXPECT_EQ(textsOf(page), (Lines{"so\u00adft"}));
     ASSERT_EQ(page.size(), 1U);
     EXPECT_NEAR(page[0].width(), 22.23F, 1e-4F);
+    // It takes no room when the line is filled: the line may run over by its width.
+    const std::string twice = "so\u00adft so\u00adft";
+    EXPECT_EQ(textsOf(ReportParagraph::ofText(twice, ReportTextStyle{.size = 10.0F})
+                          .lines(46.0F, bundledReportMeasurer(), ReportLineBreaking::PAGE)),
+              (Lines{twice}));
+    EXPECT_EQ(textsOf(ReportParagraph::ofText(twice, ReportTextStyle{.size = 10.0F})
+                          .lines(40.0F, bundledReportMeasurer(), ReportLineBreaking::PAGE)),
+              (Lines{"so\u00adft", "so\u00adft"}));
     const std::vector<ReportLine> cell =
         paragraph.lines(225.0F, bundledReportMeasurer(), ReportLineBreaking::CELL);
     EXPECT_EQ(textsOf(cell), (Lines{"soft"}));

@@ -1143,8 +1143,8 @@ Found while porting, and numbered later:
      component '...' was left out of the RockSim file: the format has no place for it there."
      (`RockSimExportContext.h`).
 211. **A mass object is exported without its LocationMode.** OpenRocket writes every mass component and shock cord as
-     placed from the front of its parent, although the distance beside it is the one from the bottom, the middle or
-     the tip of the nose that the design has: one placed otherwise, and every one inside a tube coupler, comes back
+     placed from the front of its parent, although for one placed from the bottom or from the tip of the nose the
+     distance beside it is the one from there: such a part, and every one inside a tube coupler, comes back
      elsewhere. QtRocket writes how the part is placed, as for the other parts (`MassObjectDto.h`).
 212. **A shock cord is exported as a plain mass object.** OpenRocket writes a shock cord as a mass object with its
      packed length and no material, and it comes back a mass component. QtRocket writes it as RockSim's shock cord,

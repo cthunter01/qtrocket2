@@ -59,9 +59,10 @@ class RocketComponent;
 ///   <RearDia> before the shoulders' diameters; the export, OpenRocket's as QtRocket's, writes the
 ///   shoulders first, and the ends still have their automatic radii then, 25 mm or a neighbour's:
 ///   a wider shoulder stays that narrow in Java (TransitionHandler.java:74-93). Here the handler
-///   keeps the shoulders' radii and sets one again when its end's radius is read. Not one of 0,
-///   which no end clamps: a transition gives such a shoulder a radius of its own with its length
-///   (Transition::setForeShoulderLength()), and keeps it, as in Java.
+///   keeps the shoulders' radii and sets one again when its end's radius is read. Not one of 0
+///   (MathUtil::equals()), unless the end's automatic radius was -1 (behind a transition without a
+///   <RearDia>) and clamped it below 0: a transition gives a shoulder of 0 a radius of its own with
+///   its length (Transition::setForeShoulderLength()), and keeps it, as in Java.
 /// - Every number is read by BaseHandler::parseDouble(), which refuses a NaN and an infinity as a
 ///   text that is no number (decision L3 of the .ork loader). OpenRocket stores them.
 /// - The depth (BaseHandler::getDepth()) and the loader's bounds of BaseHandler; Java's

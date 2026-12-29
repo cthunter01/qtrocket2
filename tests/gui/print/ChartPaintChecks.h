@@ -48,19 +48,21 @@ inline constexpr double kPaintedChartTolerance = 1e-6;
 /// The first difference of @p records, everything painted of @p chart in the box @p bounds of the
 /// page, from what @p expected holds, empty for none; a chart without a plot or with a call too
 /// many differs, too. In this order:
-/// - the ground first, every call clipped to the box and what shows the data to the plot;
+/// - the ground first, every call opaque and clipped to the box, and what shows the data to the
+/// plot;
 /// - the axes' ranges, OpenRocket's, or for a landing chart a metre as long to the north as to the
 ///   east;
 /// - the title, the subtitle, the axes' labels, the ticks' (each beside its tick, with its value)
-///   and the legend's texts, each at its place;
+///   and the legend's texts, each at its place, and only the vertical axis' label turned;
 /// - around the data: the dashed lines of the grid at the ticks, with the black lines at the value
 ///   0 of a histogram's axes; the plot's outline; the axes with their tick marks; the legend's
 ///   shapes and lines, each its series' or its marker's;
 /// - the data: a landing chart's three ellipses, then the landings, the nominal landing, the mean
 ///   and the launch pad; the histogram's bars, the box plot's box, whiskers and median; the
 ///   interval and the lines of the values.
-/// Of a line or an area its path is compared, point by point, its colours, and the line's width,
-/// dashes, ends and corners (ChartPaintChecksTests.cpp changes each of them).
+/// Of a line or an area its path is compared, point by point, its colours (an area's is solid), and
+/// the line's width, dashes with where they begin, ends and corners (ChartPaintChecksTests.cpp
+/// changes each of them).
 [[nodiscard]] std::string chartPaintDifference(
     std::span<const RecordedPaint> records, const MonteCarloReportChartPainter::Chart& chart,
     const QRectF& bounds, const QtRocket::Test::MonteCarloReportChartRecord& expected);

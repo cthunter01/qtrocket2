@@ -384,6 +384,19 @@ TEST_F(LandingDispersionPlotTest, TheEllipsesAreFlatCappedLinesInPerimeterOrder)
     EXPECT_EQ(LandingDispersionPlot::dashPattern(SeriesKind::LANDINGS), QList<qreal>{});
 }
 
+TEST_F(LandingDispersionPlotTest, TheEllipsesLieUnderThePoints)
+{
+    const LandingPlotUnderTest test(cloudModel());
+    QList<rocketplot::Series*> expected;
+    for (const SeriesKind kind :
+         {SeriesKind::ONE_SIGMA, SeriesKind::TWO_SIGMA, SeriesKind::THREE_SIGMA,
+          SeriesKind::LANDINGS, SeriesKind::NOMINAL, SeriesKind::MEAN, SeriesKind::LAUNCH_PAD})
+    {
+        expected.append(test.plot().series(kind));
+    }
+    EXPECT_EQ(test.widget().seriesInDrawOrder(), expected);
+}
+
 TEST_F(LandingDispersionPlotTest, TheLegendListsOnlyTheSeriesTheModelShows)
 {
     // One landing and no nominal landing: the statistics of the one point (its mean and its

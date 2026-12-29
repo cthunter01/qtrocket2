@@ -1,5 +1,6 @@
 #include "QtRocket/file/rocksim/TransitionHandler.h"
 
+#include <memory>
 #include <string>
 #include <type_traits>
 #include <vector>
@@ -379,6 +380,49 @@ TEST(TransitionHandler, AShoulderOfNoDiameterKeepsTheRadiusOfItsLength)
     const ShoulderRadii none = shouldersOf("<FrontShoulderDia>0</FrontShoulderDia>" + ends);
     EXPECT_EQ(none.fore, 0.0);
     EXPECT_EQ(none.aft, 0.0);
+}
+
+/// The radius of the fore shoulder of the transition of a <Transition> that holds @p elements,
+/// behind a transition whose aft radius is still automatic, as a file without its <RearDia> leaves
+/// it: the fore end's automatic radius is -1 then (Transition::getFrontAutoRadius()). The stage is
+/// a rocket's, as a stage of its own gives its parts no neighbours.
+[[nodiscard]] double foreShoulderBehindAnAutomaticEnd(const std::string& elements)
+{
+    HandlerFixture    fixture;
+    AxialStage&       stage = fixture.rocket().addChild(std::make_unique<AxialStage>());
+    WarningSet        warnings;
+    TransitionHandler before(fixture.context(), stage, warnings);
+    TransitionHandler handler(fixture.context(), stage, warnings);
+    EXPECT_EQ(handler.getComponent().getForeRadius(), -1.0);
+    const HandlerRun run = runHandler(handler, "<Transition>" + elements + "</Transition>");
+    EXPECT_TRUE(run.result.has_value());
+    return handler.getComponent().getForeShoulderRadius();
+}
+
+// A fore shoulder of diameter 0 whose end has the automatic radius -1 when it is read is clamped
+// below 0. The end that is read after it brings the 0 back; Java keeps -1 m.
+TEST(TransitionHandler, AShoulderOfNoDiameterIsNotLeftBelowZeroByItsEnd)
+{
+    const std::string end      = "<FrontDia>50</FrontDia>";
+    const std::string shoulder = "<FrontShoulderDia>0</FrontShoulderDia>";
+    EXPECT_EQ(foreShoulderBehindAnAutomaticEnd(end + shoulder), 0.0);
+    EXPECT_EQ(foreShoulderBehindAnAutomaticEnd(shoulder + end), 0.0);
+}
+
+// A diameter so small that the transition takes it for none (MathUtil::equals()) gives way to the
+// radius of the shoulder's length in both orders too, as one of 0 does.
+TEST(TransitionHandler, AShoulderOfNearlyNoDiameterKeepsTheRadiusOfItsLength)
+{
+    const std::string ends = "<FrontDia>100</FrontDia><RearDia>80</RearDia>";
+    const std::string shoulders =
+        "<FrontShoulderDia>1e-6</FrontShoulderDia><RearShoulderDia>1e-6</RearShoulderDia>"
+        "<FrontShoulderLen>10</FrontShoulderLen><RearShoulderLen>12</RearShoulderLen>";
+    for (const std::string& elements : {ends + shoulders, shoulders + ends})
+    {
+        const ShoulderRadii radii = shouldersOf(elements);
+        EXPECT_NEAR(radii.fore, 0.023, 1e-15) << elements;
+        EXPECT_NEAR(radii.aft, 0.023, 1e-15) << elements;
+    }
 }
 
 // Not OpenRocket's: a NaN or an infinity is a text that is no number (decision L3 of the .ork

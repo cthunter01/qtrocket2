@@ -63,6 +63,8 @@ struct RecordedPaint
     std::optional<QPainterPath> clip;
     /// Whether QPainter::LosslessImageRendering was on.
     bool losslessImages{false};
+    /// The painter's opacity (setOpacity()), which its colours do not hold.
+    double opacity{1.0};
     /// The text and its baseline origin of a TEXT record.
     QString text;
     QPointF position;
@@ -75,7 +77,7 @@ struct RecordedPaint
 };
 
 /// A paint device that draws nothing and records every call a QPainter makes on it, with the pen,
-/// the brush, the transform, the clip, the antialiasing and the lossless pictures of the moment
+/// the brush, the transform, the clip, the opacity and the two render hints of the moment
 /// (RecordedPaint), for tests that check what is painted (shapes, pens, dashes, colours, texts,
 /// pictures) without looking at pixels. Nothing is cut at the clip: a call is recorded whole, with
 /// the clip beside it. Its engine takes every QPainter feature, so that QPainter hands it the

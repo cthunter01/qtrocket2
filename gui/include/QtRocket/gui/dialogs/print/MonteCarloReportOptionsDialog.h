@@ -58,8 +58,9 @@ class MonteCarloTableView;
 /// - After the table was refreshed the row stays selected and "Configure..." enabled (Java's
 ///   fireTableDataChanged() clears the selection); a Ctrl+click in a selected row's Include cell
 ///   leaves the row selected.
-/// - A click in the Include cell of a row that shows in part does not scroll the row into view, as
-///   a JTable does.
+/// - A click in the Include cell of a row that shows in part does not scroll the row into view at
+///   the press, as a JTable does: one on the box never does, and after one beside the box Qt's view
+///   does so when the time for a double click is over.
 /// - The dialog can be resized (a JOptionPane cannot): the table grows with it, and its column
 ///   "Simulation" takes the width; the column "Include" keeps its 55 pixels. OptionDialog's
 ///   deviations.

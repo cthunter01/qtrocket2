@@ -1,4 +1,4 @@
-# GUI area 10, dialogs: the simulation extensions' configurators (OpenRocket's swing simulation/extension/: the
+# GUI area dialogs: the simulation extensions' configurators (OpenRocket's swing simulation/extension/: the
 # configurator interface, its base and dialog, and the Air-start, Roll Control and Stop Simulation configurators of
 # example/), a subdirectory of the area.
 # Each source with its header (${gui_include_dir}/dialogs/extension/X.h): AUTOMOC reads only the headers listed here.

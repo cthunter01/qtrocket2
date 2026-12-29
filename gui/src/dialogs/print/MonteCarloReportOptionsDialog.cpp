@@ -28,7 +28,6 @@
 #include <QWidget>
 #include <Qt>
 
-#include "PressedIndex.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/gui/dialogs/ModalDialog.h"
 #include "QtRocket/gui/dialogs/OptionDialog.h"
@@ -39,6 +38,7 @@
 #include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/gui/util/SimulationDialogs.h"
 #include "QtRocket/gui/widgets/HeaderToolTipTable.h"
+#include "QtRocket/gui/widgets/PressedIndex.h"
 #include "QtRocket/util/BugError.h"
 
 namespace QtRocket::Gui

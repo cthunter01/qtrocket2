@@ -81,6 +81,10 @@ public:
             m_antialiased                     = hints.testFlag(QPainter::Antialiasing);
             m_losslessImages                  = hints.testFlag(QPainter::LosslessImageRendering);
         }
+        if (flags.testFlag(QPaintEngine::DirtyOpacity))
+        {
+            m_opacity = engineState.opacity();
+        }
         updateClip(engineState, flags);
     }
 
@@ -225,6 +229,7 @@ private:
         paint.transform      = m_transform;
         paint.antialiased    = m_antialiased;
         paint.losslessImages = m_losslessImages;
+        paint.opacity        = m_opacity;
         if (m_clipEnabled)
         {
             paint.clip = m_clip;
@@ -246,6 +251,7 @@ private:
     QTransform                  m_transform;
     bool                        m_antialiased{false};
     bool                        m_losslessImages{false};
+    double                      m_opacity{1.0};
     std::optional<QPainterPath> m_clip;
     bool                        m_clipEnabled{true};
 };

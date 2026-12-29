@@ -1,4 +1,4 @@
-# GUI area 5, plot: the plots (rocketplot's PlotWidget and what QtRocket configures on it: colours, theme,
+# GUI area plot: the plots (rocketplot's PlotWidget and what QtRocket configures on it: colours, theme,
 # gestures, export, the thrust curves, the simulation plots). The only area that includes rocketplot's headers
 # (<rocketplot/X.h>, lint.layers); the areas after it use rocketplot through its classes.
 # Each source with its header (${gui_include_dir}/plot/X.h): AUTOMOC reads only the headers listed here.

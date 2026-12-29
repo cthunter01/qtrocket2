@@ -415,8 +415,9 @@ TEST(FinSetHandler, ANumberThatCannotBeReadGivesTheWarningOfTheImport)
 }
 
 // The dimensions of a fin set are read as they are, unlike most of the other parts
-// (FinSetHandler.java:222-249), and a fin set keeps a negative tab length or height as it is
-// (FinSet::setTabLength()), as in Java. One of the two alone makes no tab: it has no mass.
+// (FinSetHandler.java:222-249), and a fin set keeps a negative tab length as it is
+// (FinSet::setTabLength()), as in Java; a negative height leaves the 0 of a new fin set
+// (FinSet::setTabHeight()). One of the two alone makes no tab: it has no mass.
 TEST(FinSetHandler, ANegativeTabLengthIsKeptAsInJavaAndMakesNoTab)
 {
     HandlerFixture  fixture;

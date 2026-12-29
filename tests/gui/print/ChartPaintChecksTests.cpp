@@ -11,6 +11,7 @@
 #include <format>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <QColor>
@@ -18,6 +19,7 @@
 #include <QPainterPath>
 #include <QRectF>
 #include <QSizeF>
+#include <QTransform>
 #include <Qt>
 
 #include <gtest/gtest.h>
@@ -217,7 +219,29 @@ bool changeItsDashes(RecordedPaint& record)
     return true;
 }
 
-constexpr std::array<Change, 7> kChanges{{
+bool shiftItsDashes(RecordedPaint& record)
+{
+    record.pen.setDashOffset(1.0);
+    return hasLine(record) && record.pen.style() != Qt::SolidLine;
+}
+
+bool hatchItsArea(RecordedPaint& record)
+{
+    if (record.brush.style() == Qt::NoBrush || record.kind == RecordedPaint::Kind::LINE)
+    {
+        return false;
+    }
+    record.brush.setStyle(Qt::Dense1Pattern);
+    return true;
+}
+
+bool letItShineThrough(RecordedPaint& record)
+{
+    record.opacity = 0.5;
+    return true;
+}
+
+constexpr std::array<Change, 10> kChanges{{
     {.name = "moved", .apply = moveIt},
     {.name = "area recoloured", .apply = recolourItsArea},
     {.name = "line recoloured", .apply = recolourItsLine},
@@ -225,6 +249,9 @@ constexpr std::array<Change, 7> kChanges{{
     {.name = "other ends", .apply = changeItsEnds},
     {.name = "other corners", .apply = changeItsCorners},
     {.name = "other dashes", .apply = changeItsDashes},
+    {.name = "dashes begin elsewhere", .apply = shiftItsDashes},
+    {.name = "area hatched", .apply = hatchItsArea},
+    {.name = "not opaque", .apply = letItShineThrough},
 }};
 
 /// Whether the record at @p index of @p records is neither a text nor a bold text's outlines
@@ -261,6 +288,58 @@ TEST_F(ChartPaintChecksTest, EveryCallThatLooksOrLiesOtherwiseIsNoticed)
         const PaintedChart painted = paintedChart(kind);
         ASSERT_FALSE(painted.records.empty());
         EXPECT_EQ(unnoticedChanges(painted), Strings{});
+    }
+}
+
+/// The texts of @p painted that can be moved, turned or upside down without a difference; at least
+/// one of them reads up the page. A bold text's outlines go with it.
+[[nodiscard]] Strings unnoticedPlacesOfTexts(const PaintedChart& painted)
+{
+    // About the text's own start: only its turn changes.
+    QTransform moved;
+    moved.translate(1.0, 0.0);
+    QTransform turned;
+    turned.rotate(90.0);
+    QTransform upsideDown;
+    upsideDown.rotate(180.0);
+    const std::array<std::pair<std::string_view, QTransform>, 3> changes{
+        {{"moved", moved}, {"turned", turned}, {"upside down", upsideDown}}};
+    Strings     unnoticed;
+    std::size_t texts = 0;
+    for (std::size_t index = 0; index < painted.records.size(); ++index)
+    {
+        if (painted.records.at(index).kind != RecordedPaint::Kind::TEXT)
+        {
+            continue;
+        }
+        ++texts;
+        const QTransform unchanged = painted.records.at(index).transform;
+        for (const auto& [name, change] : changes)
+        {
+            Records changed = painted.records;
+            for (std::size_t at = index;
+                 at < changed.size() && at <= index + 1 && changed.at(at).transform == unchanged;
+                 ++at)
+            {
+                changed.at(at).transform = change * unchanged;
+            }
+            if (painted.differenceOf(changed).empty())
+            {
+                unnoticed.push_back(std::format("{}: {}", index, name));
+            }
+        }
+    }
+    EXPECT_GT(texts, 0U);
+    return unnoticed;
+}
+
+TEST_F(ChartPaintChecksTest, ATextThatLiesOrIsTurnedOtherwiseIsNoticed)
+{
+    for (const Kind kind : kKinds)
+    {
+        const PaintedChart painted = paintedChart(kind);
+        ASSERT_FALSE(painted.records.empty());
+        EXPECT_EQ(unnoticedPlacesOfTexts(painted), Strings{});
     }
 }
 

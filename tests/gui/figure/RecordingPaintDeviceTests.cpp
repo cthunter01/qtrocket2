@@ -165,6 +165,22 @@ TEST_F(RecordingPaintDeviceTest, AClipThatLetsNothingThroughIsAClip)
     }
 }
 
+TEST_F(RecordingPaintDeviceTest, TheOpacityIsRecorded)
+{
+    const std::vector<RecordedPaint> records = recorded([](QPainter& painter) {
+        mark(painter);
+        painter.save();
+        painter.setOpacity(0.25);
+        mark(painter);
+        painter.restore();
+        mark(painter);
+    });
+    ASSERT_EQ(records.size(), 3U);
+    EXPECT_EQ(records[0].opacity, 1.0);
+    EXPECT_EQ(records[1].opacity, 0.25);
+    EXPECT_EQ(records[2].opacity, 1.0);
+}
+
 /// A picture of 3 by 2 pixels, each of another colour.
 [[nodiscard]] QImage picture()
 {

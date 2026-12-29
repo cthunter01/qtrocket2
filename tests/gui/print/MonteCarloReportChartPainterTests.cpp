@@ -507,10 +507,11 @@ TEST_F(MonteCarloReportChartPainterTest, TheGridLiesUnderTheDataAndABoxPlotsHasO
 TEST_F(MonteCarloReportChartPainterTest, AHistogramHasBlackLinesAtTheValueZeroOfItsAxes)
 {
     // Apogees from 100 to 110: the count's axis alone shows 0, at the plot's bottom.
-    const Chart far = chartOf(chartsOf(handMadeLandingAt(0.0, 50.0), threeRuns()), Kind::HISTOGRAM);
-    ASSERT_EQ(blackLinesOf(far).size(), 1U);
-    const QRectF bottom = blackLinesOf(far).front();
-    const QRectF plot   = layoutOf(far).plot;
+    const Chart aboveZero =
+        chartOf(chartsOf(handMadeLandingAt(0.0, 50.0), threeRuns()), Kind::HISTOGRAM);
+    ASSERT_EQ(blackLinesOf(aboveZero).size(), 1U);
+    const QRectF bottom = blackLinesOf(aboveZero).front();
+    const QRectF plot   = layoutOf(aboveZero).plot;
     EXPECT_NEAR(bottom.width(), kScale * plot.width(), 1e-6);
     EXPECT_NEAR(bottom.top(), kBox.y() + (kScale * plot.bottom()), 1e-6);
     EXPECT_EQ(bottom.height(), 0.0);

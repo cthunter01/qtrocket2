@@ -27,8 +27,8 @@ class PrintTreeModel;
 /// - One row is highlighted, the current one: the first when the view is made (Java's manager
 ///   highlights the last row it shows before the dialog expands the tree: the rocket's).
 /// - A click of the left button on a row's box ticks or unticks it and highlights the row; one on
-///   its text only highlights it. A row that shows in part stays where it is. Return is left to the
-///   dialog's default button.
+///   its text only highlights it. A row that shows in part stays where it is. A drag selects and
+///   scrolls nothing. Return is left to the dialog's default button.
 /// - The preferred size is the dialog's (PrintDialog.java:135: 400 by 200).
 ///
 /// OpenRocket bug fixed here: bug 253, "The print tree's boxes cannot be toggled from the
@@ -75,6 +75,9 @@ protected:
     /// Makes the pressed row current first: Qt's delegate takes a press on a check box, which
     /// would leave the current row, and so what Space toggles next, where it was.
     void mousePressEvent(QMouseEvent* event) override;
+    /// Nothing while a button is held (a JTree selects nothing on a drag): Qt's view would select
+    /// the rows it passes and, near an edge, scroll the pressed row away from under the mouse.
+    void mouseMoveEvent(QMouseEvent* event) override;
     /// The row @p index alone, whatever the keys held (Qt's single selection takes a selected row
     /// out at a Ctrl+click, which would leave no row highlighted), and no change for no row.
     [[nodiscard]] QItemSelectionModel::SelectionFlags selectionCommand(

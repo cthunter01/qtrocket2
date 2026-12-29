@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 #include <format>
+#include <numbers>
 #include <optional>
 #include <span>
 #include <string>
@@ -71,6 +72,8 @@ struct Mark
     /// Its line's dashes and gaps in points, none for a solid one.
     // NOLINTNEXTLINE(readability-redundant-member-init): designated initializers omit it
     std::vector<double> dashes{};
+    /// Where in its dashes the line begins, in points.
+    double dashOffset{0.0};
     /// Its line's ends and corners: a plain BasicStroke's.
     Qt::PenCapStyle  cap{Qt::SquareCap};
     Qt::PenJoinStyle join{Qt::SvgMiterJoin};
@@ -97,7 +100,8 @@ using MarkGroup = std::vector<Mark>;
         mark.join      = record.pen.joinStyle();
         if (record.pen.style() != Qt::SolidLine)
         {
-            // Qt counts dashes in widths of the line.
+            // Qt counts dashes in widths of the line, and where they begin too.
+            mark.dashOffset = record.pen.dashOffset() * mark.lineWidth;
             for (const double length : record.pen.dashPattern())
             {
                 mark.dashes.push_back(length * mark.lineWidth);
@@ -141,7 +145,8 @@ using MarkGroup = std::vector<Mark>;
 {
     return samePath(a.path, b.path) && a.fill.rgba() == b.fill.rgba() &&
            a.line.rgba() == b.line.rgba() && isNear(a.lineWidth, b.lineWidth) && a.cap == b.cap &&
-           a.join == b.join && std::ranges::equal(a.dashes, b.dashes, isNear);
+           a.join == b.join && isNear(a.dashOffset, b.dashOffset) &&
+           std::ranges::equal(a.dashes, b.dashes, isNear);
 }
 
 /// Whether @p inner is inside @p outer but for rounding.
@@ -683,9 +688,12 @@ private:
         }
         const Label&  label = *labels.at(index);
         const QPointF place = page.map(label.start);
+        // The vertical axis' label reads up the page.
+        const double turn = label.upwards ? -std::numbers::pi / 2.0 : 0.0;
         if (text->face != PdfFonts::Face::SANS || text->bold != label.font.bold ||
             !isNear(text->size, label.font.size * page.scale()) ||
             !isNear(text->start.x(), place.x()) || !isNear(text->start.y(), place.y()) ||
+            !isNear(std::remainder(text->rotation - turn, 2.0 * std::numbers::pi), 0.0) ||
             records[at].pen.color().rgba() != ColorConversion::toQColor(Colors::kText).rgba())
         {
             return std::format("the text \"{}\" is not as it is laid out",
@@ -770,6 +778,14 @@ private:
     if (!record.antialiased && record.kind != RecordedPaint::Kind::TEXT)
     {
         return "a call without antialiasing";
+    }
+    if (record.opacity != 1.0)
+    {
+        return "a call that is not opaque";
+    }
+    if (record.brush.style() != Qt::NoBrush && record.brush.style() != Qt::SolidPattern)
+    {
+        return "an area with a pattern";
     }
     return {};
 }

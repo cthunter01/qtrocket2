@@ -16,6 +16,7 @@
 #include "QtRocket/rocket/Transition.h"
 #include "QtRocket/rocket/TransitionShape.h"
 #include "QtRocket/util/Error.h"
+#include "QtRocket/util/MathUtil.h"
 
 namespace QtRocket
 {
@@ -146,8 +147,10 @@ void TransitionHandler::setForeRadius(double radius)
 {
     m_transition->setForeRadius(radius);
     // Not OpenRocket's: a shoulder read before its end was clamped to the end's radius of that
-    // moment (OpenRocket bug 262). One of 0 was not, and may have a radius from its length by now.
-    if (m_foreShoulderRadius && *m_foreShoulderRadius > 0.0)
+    // moment (OpenRocket bug 262). One of 0 was not, unless that radius was the automatic -1, and
+    // may have a radius from its length by now.
+    if (m_foreShoulderRadius && (!MathUtil::equals(*m_foreShoulderRadius, 0.0) ||
+                                 m_transition->getForeShoulderRadius() < 0.0))
     {
         m_transition->setForeShoulderRadius(*m_foreShoulderRadius);
     }
@@ -156,7 +159,8 @@ void TransitionHandler::setForeRadius(double radius)
 void TransitionHandler::setAftRadius(double radius)
 {
     m_transition->setAftRadius(radius);
-    if (m_aftShoulderRadius && *m_aftShoulderRadius > 0.0)
+    if (m_aftShoulderRadius && (!MathUtil::equals(*m_aftShoulderRadius, 0.0) ||
+                                m_transition->getAftShoulderRadius() < 0.0))
     {
         m_transition->setAftShoulderRadius(*m_aftShoulderRadius);
     }

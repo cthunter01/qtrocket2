@@ -1,4 +1,4 @@
-# GUI area 7, figure3d: the 3D view (Milestone 6, plan section 13.2): the OpenGL foundation (the functions, shader
+# GUI area figure3d: the 3D view (Milestone 6, plan section 13.2): the OpenGL foundation (the functions, shader
 # programs, meshes, render targets and textures on the GPU), the renderer and its passes, the QOpenGLWidget that
 # shows them and the 3D view's host; the meshes, the scene, the camera and the materials are the core's figure3d/.
 # The only area that may hold QOpenGLWidget, QOpenGLContext and QOffscreenSurface, and every OpenGL call goes through

@@ -9,12 +9,12 @@
 #include <QPainter>
 #include <QPointF>
 #include <QRect>
+#include <QScopeGuard>
 #include <QSize>
 #include <QTreeView>
 #include <QWidget>
 #include <Qt>
 
-#include "PressedIndex.h"
 #include "QtRocket/gui/dialogs/print/PrintTreeModel.h"
 #include "QtRocket/util/BugError.h"
 
@@ -55,22 +55,38 @@ void PrintTreeView::drawBranches(QPainter* /*painter*/, const QRect& /*rect*/,
 
 void PrintTreeView::mousePressEvent(QMouseEvent* event)
 {
+    // Neither setCurrentIndex() nor, half a second after the press, the view may scroll a row that
+    // shows in part.
+    const bool autoScroll = hasAutoScroll();
+    setAutoScroll(false);
+    const auto restore = qScopeGuard([this, autoScroll] { setAutoScroll(autoScroll); });
     if (event->button() == Qt::LeftButton)
     {
         const QModelIndex pressed = indexAt(event->position().toPoint());
         if (pressed.isValid())
         {
-            makePressedIndexCurrent(*this, pressed);
+            setCurrentIndex(pressed);
         }
     }
     QTreeView::mousePressEvent(event);
 }
 
-QItemSelectionModel::SelectionFlags PrintTreeView::selectionCommand(const QModelIndex& index,
-                                                                    const QEvent* /*event*/) const
+void PrintTreeView::mouseMoveEvent(QMouseEvent* event)
 {
-    return index.isValid() ? QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows
-                           : QItemSelectionModel::SelectionFlags(QItemSelectionModel::NoUpdate);
+    if (event->buttons() == Qt::NoButton)
+    {
+        QTreeView::mouseMoveEvent(event);
+    }
+}
+
+QItemSelectionModel::SelectionFlags PrintTreeView::selectionCommand(const QModelIndex& index,
+                                                                    const QEvent*      event) const
+{
+    // The release of a press below the rows would select the row it is on.
+    const bool released = event != nullptr && event->type() == QEvent::MouseButtonRelease;
+    return index.isValid() && !released
+               ? QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows
+               : QItemSelectionModel::SelectionFlags(QItemSelectionModel::NoUpdate);
 }
 
 }  // namespace QtRocket::Gui

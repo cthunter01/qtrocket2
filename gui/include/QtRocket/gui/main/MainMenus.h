@@ -122,11 +122,11 @@ public:
     [[nodiscard]] QMenu* exportAsMenu() const noexcept { return m_exportAsMenu; }
     /// Export as > RockSim (.rkt) ("exportRockSimAction"; BasicFrame.java:570-578's
     /// main.menu.file.exportAs.RockSim, no mnemonic or key, icon FILE_EXPORT): the design saved as
-    /// a RockSim file (main/RockSimExportRequests, which enables it once it serves it).
+    /// a RockSim file (main/RockSimExportRequests, which serves it and enables it).
     [[nodiscard]] QAction* exportRockSimAction() const noexcept { return m_exportRockSim; }
     /// Export as > SVG (.svg) ("exportSvgAction"; BasicFrame.java:600-609's
     /// main.menu.file.exportAs.SVGProfiles, no mnemonic or key, icon FILE_EXPORT): the components'
-    /// profiles as an SVG sheet (main/SvgExportRequests, which enables it once it serves it).
+    /// profiles as an SVG sheet (main/SvgExportRequests, which serves it and enables it).
     [[nodiscard]] QAction* exportSvgAction() const noexcept { return m_exportSvg; }
     /// File > Save decal images... ("exportDecalAction"; BasicFrame's main.menu.file.exportDecal,
     /// no mnemonic or key, as Java's): the design's decals saved to files (main/DecalExport, which

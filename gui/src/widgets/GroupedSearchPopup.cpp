@@ -22,6 +22,7 @@
 #include <QPoint>
 #include <QPushButton>
 #include <QScopedValueRollback>
+#include <QSignalBlocker>
 #include <QSize>
 #include <QString>
 #include <QWidget>
@@ -31,6 +32,7 @@
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/gui/util/MenuText.h"
+#include "QtRocket/gui/widgets/PressedIndex.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Strings.h"
 
@@ -108,8 +110,9 @@ GroupedSearchPopup::GroupedSearchPopup(const QString&              placeholder,
     m_searchList->setMouseTracking(true);
     m_searchList->setFocusPolicy(Qt::NoFocus);  // the search field keeps the keyboard
     m_searchList->setSelectionMode(QAbstractItemView::SingleSelection);
-    connect(m_searchList, &QListWidget::itemEntered, this,
-            [this](QListWidgetItem* item) { m_searchList->setCurrentItem(item); });
+    connect(m_searchList, &QListWidget::itemEntered, this, [this](const QListWidgetItem* item) {
+        makePressedIndexCurrent(*m_searchList, m_searchList->indexFromItem(item));
+    });
     connect(m_searchList, &QListWidget::itemClicked, this, [this](QListWidgetItem* item) {
         const int row = m_searchList->row(item);
         if (row >= 0 && static_cast<std::size_t>(row) < m_searchRows.size())
@@ -305,12 +308,14 @@ bool GroupedSearchPopup::searchKey(int key)
         case Qt::Key_Down:
             if (m_searching && m_searchList->currentRow() + 1 < m_searchList->count())
             {
+                const QSignalBlocker blocker(m_searchList);
                 m_searchList->setCurrentRow(m_searchList->currentRow() + 1);
             }
             return true;
         case Qt::Key_Up:
             if (m_searching && m_searchList->currentRow() > 0)
             {
+                const QSignalBlocker blocker(m_searchList);
                 m_searchList->setCurrentRow(m_searchList->currentRow() - 1);
             }
             return true;

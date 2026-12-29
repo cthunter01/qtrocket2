@@ -37,7 +37,9 @@ class GuiServices;
 /// its combo box chooses (setModel(), Java's updateChart()).
 ///
 /// What it draws, as the model has it (see LandingDispersionPlotModel for the computing), in
-/// Java's series order, each series over the ones before it (SeriesRenderingOrder.FORWARD):
+/// Java's series order, each series over the ones before it (SeriesRenderingOrder.FORWARD), but the
+/// ellipses under all the points: JFreeChart draws every series' line first and every series'
+/// points then (the comment in OpenRocket's source wants the ellipses on top):
 /// - the dispersed landings: filled circles kLandingMarkerSize pixels across in
 ///   MONTE_CARLO_LANDING;
 /// - the nominal landing: a filled square kNominalMarkerSide pixels across in MONTE_CARLO_NOMINAL;

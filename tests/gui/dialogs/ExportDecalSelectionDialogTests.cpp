@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <format>
 #include <initializer_list>
 #include <memory>
 #include <string>
@@ -30,6 +31,8 @@
 #include <QMargins>
 #include <QPoint>
 #include <QPushButton>
+#include <QRect>
+#include <QScrollBar>
 #include <QSize>
 #include <QString>
 #include <QStringList>
@@ -379,6 +382,42 @@ TEST_F(ExportDecalSelectionDialogTest, AClickOnACheckBoxTicksItAndSelectsItsRow)
     EXPECT_EQ(list.currentRow(), 0);
     // wide.png, 300 x 200: 200 x 133.
     EXPECT_EQ(dialog.previewLabel().pixmap().size(), QSize(200, 133));
+    dialog.close();
+}
+
+/// Twenty-four decals, more than the dialog shows at once.
+[[nodiscard]] Decals manyDecals()
+{
+    Decals decals;
+    for (int row = 0; row < 24; ++row)
+    {
+        decals.push_back(decalOf(std::format("decals/{:02}.png", row), pngBytes(Qt::red)));
+    }
+    return decals;
+}
+
+TEST_F(ExportDecalSelectionDialogTest, AClickOnACheckBoxCutOffAtTheBottomIsThatRows)
+{
+    constexpr int              kRow = 6;
+    ScriptedUserPrompts        prompts;
+    Decals                     decals = manyDecals();
+    ExportDecalSelectionDialog dialog(decals, prompts);
+    QListWidget&               list = dialog.decalList();
+    // The rows before kRow whole, and three quarters of it.
+    const int height = list.sizeHintForRow(0);
+    list.setFixedHeight((kRow * height) + (height * 3 / 4) + (2 * list.frameWidth()));
+    ASSERT_NE(dialog.layout(), nullptr);
+    dialog.layout()->activate();
+    dialog.show();
+    ASSERT_TRUE(QTest::qWaitForWindowExposed(&dialog));
+    const QRect viewport = list.viewport()->rect();
+    ASSERT_FALSE(viewport.contains(list.visualItemRect(list.item(kRow))));
+    ASSERT_TRUE(viewport.contains(checkBoxCenter(list, kRow)));
+    QTest::mouseClick(list.viewport(), Qt::LeftButton, Qt::NoModifier, checkBoxCenter(list, kRow));
+    EXPECT_EQ(list.verticalScrollBar()->value(), 0);
+    EXPECT_EQ(list.currentRow(), kRow);
+    decals.erase(decals.begin() + kRow);
+    EXPECT_EQ(dialog.selectedDecals(), decals);
     dialog.close();
 }
 

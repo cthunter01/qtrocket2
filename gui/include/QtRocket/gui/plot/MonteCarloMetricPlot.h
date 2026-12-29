@@ -99,7 +99,9 @@ class GuiServices;
 /// rocketplot cannot draw (bins narrower than the doubles tell apart, so that edges repeat;
 /// JFreeChart draws such bars with no width) is drawn without its bars, and a box whose numbers are
 /// not finite and in order without its box; an axis' range rocketplot cannot show
-/// (DataPlot::showableRange()) leaves that axis to autoscale.
+/// (DataPlot::showableRange()) leaves that axis to autoscale. JFreeChart's zero baselines of a
+/// histogram (ChartFactory.createHistogram(): black, half a pixel) are not drawn: no metric is
+/// negative, so they could only lie on the plot area's left and bottom edges.
 ///
 /// The plot holds the model (values and texts); nothing here refers to the result or the design.
 class MonteCarloMetricPlot final : public QWidget

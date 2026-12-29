@@ -5,6 +5,7 @@
 #include "QtRocket/gui/widgets/GroupedSearchPopup.h"
 
 #include <cstddef>
+#include <format>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -14,12 +15,16 @@
 #include <vector>
 
 #include <QAction>
+#include <QCoreApplication>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QListWidgetItem>
 #include <QMenu>
 #include <QObject>
+#include <QPoint>
 #include <QPushButton>
+#include <QRect>
+#include <QScrollBar>
 #include <QString>
 #include <QTest>
 #include <QWidget>
@@ -329,6 +334,76 @@ TEST_F(GroupedSearchPopupTest, RefillsOnlyWhileOpen)
     EXPECT_EQ(searchRows(owner.popup()),
               (std::vector<std::string>{"\u2713 apple", "Apricot", "Avocado", "Banana"}));
     EXPECT_EQ(owner.popup().groupMenu(1).actions().size(), 3);
+}
+
+/// Sixty items that a search for "item" finds, in this order.
+[[nodiscard]] std::vector<Item> manyItems()
+{
+    std::vector<Item> items;
+    for (int item = 0; item < 60; ++item)
+    {
+        const std::string text = std::format("item {:02}", item);
+        items.push_back({.text = QtStrings::fromUtf8(text), .sortKey = text, .group = 0});
+    }
+    return items;
+}
+
+TEST_F(GroupedSearchPopupTest, TheRowUnderTheMouseIsHighlightedWithoutScrolling)
+{
+    // Java: mouseMoved() only sets highlightedListIdx and repaints.
+    Owner owner;
+    owner.items = manyItems();
+    ASSERT_TRUE(showActive(owner.window()));
+    const OffscreenPopupWarnings warnings;
+    owner.popup().popUpBelow(owner.window());
+    QTest::keyClicks(&owner.popup().searchField(), QStringLiteral("item"));
+    QCoreApplication::processEvents();
+    QListWidget& list = owner.popup().searchList();
+    // The last row that shows, cut off.
+    const int height = list.sizeHintForRow(0);
+    list.setFixedHeight((5 * height) + (height * 3 / 4) + (2 * list.frameWidth()));
+    QCoreApplication::processEvents();
+    const QRect  viewport = list.viewport()->rect();
+    const QPoint bottom(viewport.width() / 2, viewport.bottom() - 1);
+    const int    row = list.row(list.itemAt(bottom));
+    ASSERT_GT(row, 1);
+    ASSERT_FALSE(viewport.contains(list.visualItemRect(list.item(row))));
+    QTest::mouseMove(list.viewport(), list.visualItemRect(list.item(row - 1)).center());
+    EXPECT_EQ(list.currentRow(), row - 1);
+    QTest::mouseMove(list.viewport(), bottom);
+    EXPECT_EQ(list.currentRow(), row);
+    EXPECT_EQ(list.verticalScrollBar()->value(), 0);
+    owner.popup().hide();
+}
+
+/// Presses @p key twenty times in the search field of @p popup.
+void pressTwentyTimes(const GroupedSearchPopup& popup, Qt::Key key)
+{
+    for (int press = 0; press < 20; ++press)
+    {
+        QTest::keyClick(&popup.searchField(), key);
+    }
+}
+
+TEST_F(GroupedSearchPopupTest, TheKeysGoOnWhereTheMouseRestsOnTheList)
+{
+    Owner owner;
+    owner.items = manyItems();
+    ASSERT_TRUE(showActive(owner.window()));
+    const OffscreenPopupWarnings warnings;
+    owner.popup().popUpBelow(owner.window());
+    QTest::keyClicks(&owner.popup().searchField(), QStringLiteral("item"));
+    QCoreApplication::processEvents();
+    const QListWidget& list = owner.popup().searchList();
+    QTest::mouseMove(list.viewport(), list.visualItemRect(list.item(3)).center());
+    ASSERT_EQ(list.currentRow(), 3);
+    pressTwentyTimes(owner.popup(), Qt::Key_Down);
+    EXPECT_EQ(list.currentRow(), 23);
+    EXPECT_GT(list.verticalScrollBar()->value(), 0);
+    EXPECT_TRUE(list.viewport()->rect().contains(list.visualItemRect(list.item(23))));
+    pressTwentyTimes(owner.popup(), Qt::Key_Up);
+    EXPECT_EQ(list.currentRow(), 3);
+    EXPECT_TRUE(list.viewport()->rect().contains(list.visualItemRect(list.item(3))));
 }
 
 // ------------------------------------------------------ the buttons below the groups (M5, M2)

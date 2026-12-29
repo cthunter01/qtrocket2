@@ -50,7 +50,7 @@ struct Character
 }
 
 /// The soft hyphen and the zero width and direction marks, which a cell's text loses before it is
-/// broken (iText's PdfChunk.noPrint()).
+/// broken (iText's PdfChunk.noPrint()), and which take no room where a page's line is filled.
 [[nodiscard]] constexpr bool isLeftOutOfCells(char32_t c) noexcept
 {
     return c == 0x00AD || (c >= 0x200B && c <= 0x200F) || (c >= 0x202A && c <= 0x202E);
@@ -86,8 +86,12 @@ void appendCharacters(const ReportParagraph& paragraph, std::size_t run,
         {
             continue;
         }
-        const float width =
-            measurer.textWidth(text.substr(start, position - start), paragraph.runs[run].style);
+        // On the page they stay in the text, but take no room when a line is filled
+        // (PdfChunk.getCharWidth()); appendPieces() measures what is printed.
+        const float width = isLeftOutOfCells(codePoint)
+                                ? 0.0F
+                                : measurer.textWidth(text.substr(start, position - start),
+                                                     paragraph.runs[run].style);
         characters.push_back({.codePoint = codePoint, .run = run, .width = width});
     }
 }

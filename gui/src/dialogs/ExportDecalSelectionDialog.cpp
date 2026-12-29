@@ -40,6 +40,7 @@
 #include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/UserPrompts.h"
+#include "QtRocket/gui/widgets/PressedIndex.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/MathUtil.h"
@@ -212,7 +213,7 @@ bool ExportDecalSelectionDialog::eventFilter(QObject* watched, QEvent* event)
             if (const QModelIndex index = m_list->indexAt(press->position().toPoint());
                 index.isValid())
             {
-                m_list->setCurrentIndex(index);
+                makePressedIndexCurrent(*m_list, index);
             }
         }
     }

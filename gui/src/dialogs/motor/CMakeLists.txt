@@ -1,4 +1,4 @@
-# GUI area 9, dialogs: the motor chooser (OpenRocket's gui/dialogs/motor/ and its thrustcurve/ package), a
+# GUI area dialogs: the motor chooser (OpenRocket's gui/dialogs/motor/ and its thrustcurve/ package), a
 # subdirectory of the area. Each source with its header (${gui_include_dir}/dialogs/motor/X.h): AUTOMOC reads only
 # the headers listed here.
 target_sources(QtRocket_gui PRIVATE

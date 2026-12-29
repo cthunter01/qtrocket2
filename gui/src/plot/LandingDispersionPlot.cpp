@@ -207,7 +207,9 @@ LandingDispersionPlot::LandingDispersionPlot(LandingDispersionPlotModel model, Q
     m_plot->legend()->setAnchor(rocketplot::LegendAnchor::OUTSIDE_BOTTOM);
     m_plot->legend()->setValuesVisible(false);
 
-    // The series in Java's order, the first drawn first (SeriesRenderingOrder.FORWARD).
+    // The series in Java's order, the first drawn first (SeriesRenderingOrder.FORWARD), the
+    // ellipses before the points: XYLineAndShapeRenderer draws every line in a pass before every
+    // shape's.
     for (const SeriesKind kind : kSeriesKinds)
     {
         rocketplot::Series* series = nullptr;
@@ -227,6 +229,7 @@ LandingDispersionPlot::LandingDispersionPlot(LandingDispersionPlotModel model, Q
             {
                 line->setDashPattern(dashes);
             }
+            line->setZValue(-1.0);
             series = line;
         }
         else

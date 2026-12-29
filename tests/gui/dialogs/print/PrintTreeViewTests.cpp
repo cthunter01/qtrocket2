@@ -3,7 +3,10 @@
 #include <vector>
 
 #include <QAbstractItemView>
+#include <QApplication>
+#include <QCoreApplication>
 #include <QDialog>
+#include <QEvent>
 #include <QItemSelectionModel>
 #include <QLayout>
 #include <QModelIndex>
@@ -21,6 +24,7 @@
 #include <QVBoxLayout>
 #include <QWidget>
 #include <Qt>
+#include <QtCore/qtestsupport_core.h>
 #include <QtWidgets/qtestsupport_widgets.h>
 
 #include <gtest/gtest.h>
@@ -41,6 +45,7 @@ namespace
 using Gui::Test::clickAt;
 using Gui::Test::printTreeRowsOf;
 using Gui::Test::secondClickAt;
+using Gui::Test::sendMouse;
 
 using PrintTreeViewTest = Gui::Test::GuiTest;
 
@@ -339,6 +344,70 @@ TEST_F(PrintTreeViewTest, AClickOnARowCutOffAtTheTopIsThatRows)
     const QModelIndex partsDetail = tree.model().index(0, 0, booster);
     expectClicksOnACutOffRow(tree, booster, partsDetail,
                              {booster, partsDetail, tree.model().index(1, 0, booster)});
+}
+
+TEST_F(PrintTreeViewTest, AClickThatIsHeldAndMovesALittleIsAClick)
+{
+    for (const QAbstractItemView::ScrollMode mode :
+         {QAbstractItemView::ScrollPerItem, QAbstractItemView::ScrollPerPixel})
+    {
+        SCOPED_TRACE(static_cast<int>(mode));
+        ShownTree tree;
+        tree.view().setVerticalScrollMode(mode);
+        ASSERT_TRUE(tree.waitUntilShown());
+        tree.cutOffAfter(7);
+        // The scroll bar that this shows takes its width from the rows.
+        QCoreApplication::processEvents();
+        const QModelIndex row = tree.below(2);
+        ASSERT_TRUE(isCutOffBesideItsBox(tree.view(), row));
+        const QRect     place = tree.view().visualRect(row);
+        QModelIndexList after = tickedRowsOf(tree.model());
+        after.removeOne(row);
+        QWidget&     viewport = *tree.view().viewport();
+        const QPoint box      = boxCentre(tree.view(), row);
+        sendMouse(viewport, QEvent::MouseButtonPress, box, Qt::LeftButton, Qt::LeftButton);
+        sendMouse(viewport, QEvent::MouseMove, box + QPoint(1, 0), Qt::NoButton, Qt::LeftButton);
+        // Longer than Qt's timer for scrolling at an edge (150 ms).
+        QTest::qWait(250);
+        sendMouse(viewport, QEvent::MouseButtonRelease, box + QPoint(1, 0), Qt::LeftButton,
+                  Qt::NoButton);
+        EXPECT_TRUE(isLeftWith(tree.view(), row, place, after));
+    }
+}
+
+TEST_F(PrintTreeViewTest, AClickOnATextNeverScrollsItsRow)
+{
+    ShownTree tree;
+    ASSERT_TRUE(tree.waitUntilShown());
+    tree.cutOffAfter(7);
+    QCoreApplication::processEvents();
+    const QModelIndex row = tree.below(2);
+    ASSERT_TRUE(isCutOffBesideItsBox(tree.view(), row));
+    const QRect           place  = tree.view().visualRect(row);
+    const QModelIndexList ticked = tickedRowsOf(tree.model());
+    tree.click(textPlace(tree.view(), row));
+    // Qt's view scrolls to the pressed row 100 ms after the time for a double click.
+    QTest::qWait(QApplication::doubleClickInterval() + 250);
+    EXPECT_TRUE(isLeftWith(tree.view(), row, place, ticked));
+}
+
+TEST_F(PrintTreeViewTest, ADragSelectsNothing)
+{
+    ShownTree tree;
+    ASSERT_TRUE(tree.waitUntilShown());
+    QWidget&              viewport = *tree.view().viewport();
+    const QModelIndexList ticked   = tickedRowsOf(tree.model());
+    const QPoint          nothing(viewport.width() / 2, viewport.height() - 3);
+    ASSERT_FALSE(tree.view().indexAt(nothing).isValid());
+    const QPoint onARow = textPlace(tree.view(), tree.below(2));
+    for (const QPoint& start : {nothing, textPlace(tree.view(), tree.rocket())})
+    {
+        sendMouse(viewport, QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton);
+        sendMouse(viewport, QEvent::MouseMove, onARow, Qt::NoButton, Qt::LeftButton);
+        sendMouse(viewport, QEvent::MouseButtonRelease, onARow, Qt::LeftButton, Qt::NoButton);
+        EXPECT_TRUE(onlyHighlights(tree.view(), tree.rocket()));
+    }
+    EXPECT_EQ(tickedRowsOf(tree.model()), ticked);
 }
 
 // OpenRocket bug 253: its boxes hear the mouse only.
