@@ -407,8 +407,8 @@ inline constexpr std::string_view kGuiRockSimImportInput = "gui-rocksim-import";
 
 /// The RockSim file of kGuiRockSimImportInput, one of tests/data/rkt
 /// (InteropCheck.GUI_IMPORT_FILE): 30 components, two launch lugs among them, imported without a
-/// warning, and with nothing that QtRocket's fixes of OpenRocket's import (bugs 206, 207, 221, 261
-/// and 262) would change: both programs import one design.
+/// warning, and with nothing that QtRocket's fixes of OpenRocket's import (bugs 173 to 179, 204 to
+/// 207, 221, 261, 262 and 264) would change: both programs import one design.
 inline constexpr std::string_view kGuiRockSimImportFile = "apocdecals.rkt";
 
 /// InteropCheck's name of the RockSim file QtRocket's GUI exports (Milestone 8;

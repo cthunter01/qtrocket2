@@ -37,7 +37,7 @@
 // (RockSimLoaderTest.testPodRocket loads PodTest.rkt: RockSimLoaderTests.cpp); these are
 // QtRocket's: the stage that follows the pod set's configuration as Java's configuration listener
 // makes it (decision O-M8-6), the end of a detachable, removed and plain pod, and what is not
-// OpenRocket's: its bugs 205, 206 and 261, and the loader's bounds.
+// OpenRocket's: its bugs 205, 206, 261 and 264, and the loader's bounds.
 
 namespace
 {
@@ -297,6 +297,17 @@ TEST(PodHandler, ALugsAngleLessThePodsIsReducedToHalfATurn)
     // Within half a turn the difference is Java's, to the last bit.
     EXPECT_EQ(lugAngleOnAPod(0.0, -0.18963), 0.18963);
     EXPECT_EQ(lugAngleOnAPod(-1.25, 1.75), -3.0);
+}
+
+// OpenRocket bugs 261 and 264 (fixed): a lug's angle in the file may itself pass half a turn, as
+// may the pod's. Java clamps the lug's to half a turn before it takes the pod's off.
+TEST(PodHandler, ALugsAngleBeyondHalfATurnIsTheSamePlaceOnThePod)
+{
+    constexpr double kTurn = 2.0 * std::numbers::pi;
+    EXPECT_NEAR(lugAngleOnAPod(4.712, 0.5), 4.212 - kTurn, 1e-12);
+    EXPECT_NEAR(lugAngleOnAPod(-4.712, -0.5), kTurn - 4.212, 1e-12);
+    EXPECT_NEAR(lugAngleOnAPod(4.712, 4.712), 0.0, 1e-12);
+    EXPECT_NEAR(lugAngleOnAPod(0.5, 5.0), 0.5 - 5.0 + kTurn, 1e-12);
 }
 
 // A difference that is half a turn but for rounding is half a turn of its own sign: the lug's

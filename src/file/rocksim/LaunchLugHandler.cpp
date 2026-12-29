@@ -8,6 +8,7 @@
 #include "QtRocket/file/rocksim/PositionDependentHandler.h"
 #include "QtRocket/file/rocksim/RockSimCommonConstants.h"
 #include "QtRocket/file/rocksim/RockSimFinishCode.h"
+#include "QtRocket/file/rocksim/RockSimLaunchLugAngle.h"
 #include "QtRocket/file/simplesax/ElementHandler.h"
 #include "QtRocket/file/simplesax/PlainTextHandler.h"
 #include "QtRocket/logging/WarningSet.h"
@@ -83,7 +84,9 @@ bool LaunchLugHandler::closeLaunchLugElement(std::string_view element, std::stri
     }
     if (element == Constants::kRadialAngle)
     {
-        return readDouble(content, [&lug](double angle) { lug.setAngleOffset(angle); });
+        // The same place within half a turn (OpenRocket bug 264; Java: the lug clamps the angle).
+        return readDouble(
+            content, [&lug](double angle) { lug.setAngleOffset(rockSimLaunchLugAngle(angle)); });
     }
     if (element == Constants::kFinishCode)
     {

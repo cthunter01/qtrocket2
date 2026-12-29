@@ -131,6 +131,7 @@ target_sources(QtRocket_core PRIVATE
     rocksim/RockSimDensityType.cpp
     rocksim/RockSimFinishCode.cpp
     rocksim/RockSimHandler.cpp
+    rocksim/RockSimLaunchLugAngle.cpp
     rocksim/RockSimLoader.cpp
     rocksim/RockSimLocationMode.cpp
     rocksim/RockSimNoseConeCode.cpp

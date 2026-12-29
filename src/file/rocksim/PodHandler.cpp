@@ -1,11 +1,9 @@
 #include "QtRocket/file/rocksim/PodHandler.h"
 
-#include <cmath>
 #include <cstddef>
 #include <expected>
 #include <format>
 #include <memory>
-#include <numbers>
 #include <string_view>
 #include <utility>
 
@@ -15,6 +13,7 @@
 #include "QtRocket/file/rocksim/PositionDependentHandler.h"
 #include "QtRocket/file/rocksim/RockSimAppearanceBuilder.h"
 #include "QtRocket/file/rocksim/RockSimCommonConstants.h"
+#include "QtRocket/file/rocksim/RockSimLaunchLugAngle.h"
 #include "QtRocket/file/simplesax/ElementHandler.h"
 #include "QtRocket/file/simplesax/PlainTextHandler.h"
 #include "QtRocket/logging/WarningSet.h"
@@ -30,7 +29,6 @@
 #include "QtRocket/rocket/position/RadiusMethod.h"
 #include "QtRocket/util/Color.h"
 #include "QtRocket/util/Error.h"
-#include "QtRocket/util/MathUtil.h"
 #include "QtRocket/util/Strings.h"
 
 namespace QtRocket
@@ -51,13 +49,11 @@ void subtractAngleOffset(RocketComponent& c, double angleOffset)
         if (auto* const anglePositionable = dynamic_cast<AnglePositionable*>(&child))
         {
             double angle = anglePositionable->getAngleOffset() - angleOffset;
-            if (dynamic_cast<const LaunchLug*>(&child) != nullptr &&
-                !MathUtil::equals(std::abs(angle), std::numbers::pi))
+            if (dynamic_cast<const LaunchLug*>(&child) != nullptr)
             {
                 // OpenRocket bug 261 (fixed; see the class comment): the same angle within half a
-                // turn, as a fin set reduces the difference itself. One that is half a turn but
-                // for rounding is left to the lug's clamp, which keeps its sign.
-                angle = MathUtil::reducePi(angle);
+                // turn, as a fin set reduces the difference itself.
+                angle = rockSimLaunchLugAngle(angle);
             }
             anglePositionable->setAngleOffset(angle);
         }

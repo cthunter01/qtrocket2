@@ -1,14 +1,13 @@
 #include "QtRocket/file/rocksim/export/PodSetDto.h"
 
-#include <cmath>
 #include <cstddef>
 #include <memory>
-#include <numbers>
 #include <string_view>
 #include <utility>
 #include <vector>
 
 #include "QtRocket/file/rocksim/RockSimCommonConstants.h"
+#include "QtRocket/file/rocksim/RockSimLaunchLugAngle.h"
 #include "QtRocket/file/rocksim/export/BasePartDto.h"
 #include "QtRocket/file/rocksim/export/BodyTubeDto.h"
 #include "QtRocket/file/rocksim/export/NoseConeDto.h"
@@ -25,7 +24,6 @@
 #include "QtRocket/rocket/position/AnglePositionable.h"
 #include "QtRocket/rocket/position/AxialMethod.h"
 #include "QtRocket/rocket/position/RadiusMethod.h"
-#include "QtRocket/util/MathUtil.h"
 
 namespace QtRocket
 {
@@ -44,8 +42,7 @@ void addAngleOffsetToChildren(RocketComponent& component, double angleOffset)
         if (auto* const anglePositionable = dynamic_cast<AnglePositionable*>(&child))
         {
             double angle = anglePositionable->getAngleOffset() + angleOffset;
-            if (dynamic_cast<const LaunchLug*>(&child) != nullptr &&
-                !MathUtil::equals(std::abs(angle), std::numbers::pi))
+            if (dynamic_cast<const LaunchLug*>(&child) != nullptr)
             {
                 // OpenRocket bug 260: A launch lug whose angle and its pod's exceed half a turn is
                 // exported at half a turn. Fixed: the same angle within half a turn, as a fin set
@@ -53,7 +50,7 @@ void addAngleOffsetToChildren(RocketComponent& component, double angleOffset)
                 // A sum that is half a turn but for rounding is left to that clamp: it keeps its
                 // sign, so that an import that subtracts the pod's angle and clamps the difference
                 // (OpenRocket's, bug 261) gives the lug's own angle back too.
-                angle = MathUtil::reducePi(angle);
+                angle = rockSimLaunchLugAngle(angle);
             }
             anglePositionable->setAngleOffset(angle);
         }

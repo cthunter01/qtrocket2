@@ -745,14 +745,15 @@ None of the eleven files meets another of the OpenRocket bugs QtRocket fixes in 
 fin set without a point that can be read, a colour with fewer than three numbers or a channel
 outside 0 to 255, a texture that names an existing image file, a parachute or streamer without area
 whose density is 0; 204 to 207: a position that is no number, a removed pod that its parent cannot
-hold, a negative parachute diameter or shroud line mass; 261, a launch lug whose angle less its
-pod's passes half a turn; 262, a transition's shoulder read before its end's diameter and wider than
+hold, a negative parachute diameter or shroud line mass; 261 and 264, a launch lug whose angle, or
+whose angle less its pod's, passes half a turn; 262, a transition's shoulder read before its end's diameter and wider than
 the end was then): their fin sets have the shape codes 0, 1 and 2, each its location mode and finish
 code, and every custom fin set its points; every colour is a name or three numbers of 0 to 255;
 all 147 textures name no file (`file=()`); every parachute and streamer has an area and a positive
-diameter; no pod is marked as removed; the one lug on a pod is 0.19 rad from its pod's angle; and a
-transition's ends come before its shoulders but in `apocdecals.rkt`, whose fore shoulder, 49.53 mm in
-radius, is narrower than the tube before it, 50 mm, to which it would be clamped.
+diameter; no pod is marked as removed; every lug's angle is within half a turn, 3.14 at most, and the
+one lug on a pod is 0.19 rad from its pod's; and a transition's ends come before its shoulders but in
+`apocdecals.rkt`, whose fore shoulder, 49.53 mm in radius, is narrower than the tube before it, 50 mm,
+to which it would be clamped.
 
 What QtRocket's tests do with them: `tests/core/goldens/rocksim_import_golden_tests.cpp`
 (`RockSimImportGolden`) imports each file through `GeneralRocketLoader` in the same environment
@@ -1281,7 +1282,7 @@ core's writer removes the GUI's saves of an earlier run with its own (`guiIntero
 | the 2 flights QtRocket ran | opened (File > Open) from `data/examples` in QtRocket's running application, the first simulation run in its Flight simulations tab on the application's executor (`FlightDataInteropSave`); the input is the example, loaded by OpenRocket as for its own saves | Save as: an archive with the simulation data (the document's default, which the file chooser offers) |
 | the design with the 3D document preferences | opened (File > Open) from `data/examples` in a design window whose services load as the examples' own saves (`DesignFileEnvironment`: the bundled motors, the six presets of the examples) and whose 3D view is live on the tests' headless backend, the eleven 3D preferences of `GUI_DOCPREFS` set in View settings (`View3DSettingsInteropSave`); the input is the example, loaded by OpenRocket as for its own saves, its expected document preferences those of OpenRocket's load of its own save of the example with the table's eleven put (`guiDocprefsReference()`) | Save as: an archive with the simulation data (the document's default, which the file chooser offers) |
 | the 4 examples changed with the analysis tools | opened (File > Open) from `data/examples` in QtRocket's running application and changed through its dialogs (`analysis_interop_tests.cpp`: a simulation's extensions, the custom expressions with a run of the first simulation on the application's executor, an applied stability optimization, the Monte Carlo settings of the first simulation kept with Close); the input is the example, loaded by OpenRocket as for its own saves and changed by OpenRocket's own API as QtRocket's GUI changed it (`GuiEdit`'s `ReferenceEdit`: `extensionsEdit()`, `customExpressionsEdit()`, `optimizedEdit()`, `landingDispersionEdit()`: the settings built as OpenRocket's setup dialog builds them, its rows' units and default spreads replicated, and saved with `Simulation.setLandingDispersionSettings()`) | Save as: an archive with the simulation data (the document's default, which the file chooser offers) |
-| the RockSim design the GUI imported | imported (File > Import > RockSim) from `tests/data/rkt/apocdecals.rkt` in QtRocket's running application (`RockSimImportInteropSave`): 30 components, two launch lugs among them, no import warning, and nothing that QtRocket's fixes of OpenRocket's import (bugs 206, 207, 221, 261 and 262) change; the input is the `.rkt` (with the SHA-256 `manifest.json` records), which OpenRocket's own `GeneralRocketLoader` imports | Save as: an archive with the document's default storage options (no data: an import brings no simulation) |
+| the RockSim design the GUI imported | imported (File > Import > RockSim) from `tests/data/rkt/apocdecals.rkt` in QtRocket's running application (`RockSimImportInteropSave`): 30 components, two launch lugs among them, no import warning, and nothing that QtRocket's fixes of OpenRocket's import (bugs 173 to 179, 204 to 207, 221, 261, 262 and 264) change; the input is the `.rkt` (with the SHA-256 `manifest.json` records), which OpenRocket's own `GeneralRocketLoader` imports | Save as: an archive with the document's default storage options (no data: an import brings no simulation) |
 | the RockSim file the GUI exported | opened (File > Open) from `data/examples` in QtRocket's running application (`RockSimExportInteropSave`): three stages and two launch lugs, no warning of the export; the input is OpenRocket's own export of the example, `tests/data/goldens/interchange/rocksim-export/<example>/export.rkt` (`tools/openrocket-interchange`), with what its `export.json` records of OpenRocket's import of it | File > Export as > RockSim: `gui-rocksim-export.rkt` |
 
 `interop.sh` needs what `generate.sh` needs (Java 17; the OpenRocket checkout at the commit of the

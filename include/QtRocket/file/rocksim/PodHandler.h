@@ -73,9 +73,8 @@ class RocketComponent;
 ///   reduces it to that range: Java (PodHandler.java:120-130) gives the lug its angle less the
 ///   pod's, and one beyond half a turn, as the export writes it for a lug at 1 on a pod at 2.5
 ///   (-2.78 in the file, the same place as 3.5), becomes half a turn. Here the difference is
-///   reduced first (MathUtil::reducePi()), but for one that is half a turn within rounding, which
-///   the lug's clamp makes exactly pi or -pi, of the difference's sign: the mirror of what the
-///   export does with the sum (PodSetDto, OpenRocket bug 260).
+///   reduced first (rockSimLaunchLugAngle()), as LaunchLugHandler reduces the angle of the file
+///   (OpenRocket bug 264) and the export the sum (PodSetDto, OpenRocket bug 260).
 /// - A component that leaves the tree (the pod set or the parallel stage, a child the stage does
 ///   not take) is kept by the handler until it ends (Java: the garbage collector).
 /// - The numbers are read by BaseHandler::parseDouble(), which refuses a NaN and an infinity as a

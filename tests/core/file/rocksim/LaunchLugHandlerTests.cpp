@@ -25,7 +25,7 @@
 
 // LaunchLugHandler: a RockSim launch lug. Ports of OpenRocket's LaunchLugHandlerTest; Java's
 // null context is the fixture's here, and its null arguments of openElement() an empty element.
-// Then QtRocket's tests of what the ports do not reach and of OpenRocket bug 221.
+// Then QtRocket's tests of what the ports do not reach and of OpenRocket bugs 221 and 264.
 
 namespace
 {
@@ -172,18 +172,37 @@ TEST(LaunchLugHandler, TheRadialAngleIsTheAngleOffset)
     EXPECT_EQ(handler.getComponent().getChildCount(), 0U);
 }
 
-// OpenRocket bug (to be numbered): Import: a launch lug's angle beyond half a turn is clamped.
-// Kept as OpenRocket has it.
-TEST(LaunchLugHandler, ARadialAngleBeyondHalfATurnIsHalfATurnAsInOpenRocket)
+// OpenRocket bug 264 (fixed): Import: a launch lug's angle beyond half a turn is clamped. A lug at
+// three quarters of a turn is at that place, counted the other way round; Java, whose lug clamps
+// the angle, reads it at half a turn. An angle beyond a whole turn is read as a fin set reads it
+// too.
+TEST(LaunchLugHandler, ARadialAngleBeyondHalfATurnIsTheSamePlaceWithinIt)
 {
+    constexpr double kTurn = 2.0 * std::numbers::pi;
     HandlerFixture   fixture;
     BodyTube         tube;
     WarningSet       warnings;
     LaunchLugHandler handler(fixture.context(), tube, warnings);
     EXPECT_TRUE(closeElementOf(handler, "RadialAngle", "4.712", warnings));
-    EXPECT_EQ(handler.getComponent().getAngleOffset(), std::numbers::pi);
+    EXPECT_NEAR(handler.getComponent().getAngleOffset(), 4.712 - kTurn, 1e-12);
     EXPECT_TRUE(closeElementOf(handler, "RadialAngle", "-4.712", warnings));
+    EXPECT_NEAR(handler.getComponent().getAngleOffset(), kTurn - 4.712, 1e-12);
+    EXPECT_TRUE(closeElementOf(handler, "RadialAngle", "13.5", warnings));
+    EXPECT_NEAR(handler.getComponent().getAngleOffset(), 13.5 - (2.0 * kTurn), 1e-12);
+    EXPECT_EQ(warnings.size(), 0U);
+}
+
+// Half a turn, as the export writes it, is half a turn of its own sign.
+TEST(LaunchLugHandler, ARadialAngleOfHalfATurnKeepsItsSign)
+{
+    HandlerFixture   fixture;
+    BodyTube         tube;
+    WarningSet       warnings;
+    LaunchLugHandler handler(fixture.context(), tube, warnings);
+    EXPECT_TRUE(closeElementOf(handler, "RadialAngle", "-3.141592653589793", warnings));
     EXPECT_EQ(handler.getComponent().getAngleOffset(), -std::numbers::pi);
+    EXPECT_TRUE(closeElementOf(handler, "RadialAngle", "3.1415926535898", warnings));
+    EXPECT_EQ(handler.getComponent().getAngleOffset(), std::numbers::pi);
     EXPECT_EQ(warnings.size(), 0U);
 }
 

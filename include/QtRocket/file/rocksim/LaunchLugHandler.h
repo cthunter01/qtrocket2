@@ -32,16 +32,11 @@ class RocketComponent;
 ///   <ID> alone, whose outside is then that wall further out;
 /// - <Len>, millimetres: the length, no less than 0;
 /// - <Material>: the name of the material, which BaseHandler::endHandler() gives the lug;
-/// - <RadialAngle>, radians: the angle offset;
+/// - <RadialAngle>, radians: the angle offset, within half a turn (rockSimLaunchLugAngle());
 /// - <FinishCode>: the finish (rockSimFinishCodeFromCode()).
 /// A number that cannot be read gives BaseHandler::couldNotConvert()'s warning. Every element is
 /// plain text (a lug has no parts). endHandler() is PositionDependentHandler's: the lug is placed
 /// along its parent.
-///
-/// OpenRocket bug (to be numbered): Import: a launch lug's angle beyond half a turn is clamped.
-/// The lug's setter clamps the <RadialAngle> to [-pi, pi] (LaunchLug.java:113), where a fin set
-/// reduces the same angle to that range: a lug at three quarters of a turn (4.712) is read as one
-/// at half a turn. Kept as OpenRocket has it.
 ///
 /// Deviations from OpenRocket:
 /// - OpenRocket bug 221 (fixed): Import: a RockSim launch lug's ID sets its outer radius. Java
@@ -49,6 +44,11 @@ class RocketComponent;
 ///   (LaunchLugHandler.java:65-68, LaunchLug.java:71-79), so that a lug with an <ID> is as wide as
 ///   its inside and twice the wall of a new lug, whatever its <OD> says. Here the handler keeps
 ///   both radii and sets the outer radius and the wall from them.
+/// - OpenRocket bug 264 (fixed): Import: a launch lug's angle beyond half a turn is clamped. The
+///   lug's setter clamps the <RadialAngle> to [-pi, pi] (LaunchLugHandler.java:76-78,
+///   LaunchLug.java:113), where a fin set reduces the same angle to that range: a lug at three
+///   quarters of a turn (4.712) is read as one at half a turn. Here it is read at the same place,
+///   -1.571 (rockSimLaunchLugAngle()).
 /// - Every number is read by BaseHandler::parseDouble(), which refuses a NaN and an infinity as a
 ///   text that is no number (decision L3 of the .ork loader). OpenRocket stores them.
 /// - The depth (BaseHandler::getDepth()) and the loader's bounds of BaseHandler; Java's

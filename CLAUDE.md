@@ -553,7 +553,7 @@ boundaries of OpenGL and QPdfWriter (section GUI); a new subsystem or area is ad
   `file/rocksim/RockSimLoader` (OpenRocket's handler tree on the non-template `BaseHandler`, a handler owning its
   component until it is attached; the `.ork` loader's bounds, its rule for numbers (NaN and infinities refused) and
   its decal rule, `AppearanceHandler::readableImage()`, with `RockSimAttachmentFactory` for a design in an archive,
-  bug 178; `RockSimLoader.h` lists the bugs of OpenRocket's import it fixes: 173-179, 204-207, 221, 261 and 262).
+  bug 178; `RockSimLoader.h` lists the bugs of OpenRocket's import it fixes: 173-179, 204-207, 221, 261, 262 and 264).
   `GeneralRocketSaver` writes one for storage options of the type `StorageOptions::FileType::ROCKSIM`, a
   plain text without an archive (give it options of the export's own: the document's say what the next Save writes),
   through `file/rocksim/export/RockSimSaver` (static: `marshalToRockSim()`, `estimateFileSize()`): a copy of the
