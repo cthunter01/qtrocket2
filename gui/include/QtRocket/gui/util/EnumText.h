@@ -6,6 +6,10 @@
 
 #include <QString>
 
+#include "QtRocket/print/PaperOrientation.h"
+#include "QtRocket/print/PaperSize.h"
+#include "QtRocket/print/PrintableKind.h"
+
 namespace QtRocket
 {
 class CADataType;
@@ -58,5 +62,19 @@ template <DisplayedEnum Enum>
 /// which has no key (Java's literal), as it is. Where Java removes the HTML (the plot's combo
 /// boxes, labels and legends, the CSV), the caller removes it (Strings::removeHtmlTags()).
 [[nodiscard]] QString caDataTypeText(const CADataType& type);
+
+/// The description of @p kind that the print dialog's tree shows (OpenRocketPrintable.
+/// getDescription()): its English text (englishDescription()) through the application's
+/// translators with its key (descriptionKey()) as an enum's text is translated.
+[[nodiscard]] QString printableKindText(PrintableKind kind);
+
+/// The name of @p size that the print settings show (PaperSize.toString(): "A4", "Letter (ANSI
+/// A)"): the core's displayName(), an English literal in Java without a key, through the
+/// application's translators with an empty key.
+[[nodiscard]] QString paperSizeText(PaperSize size);
+
+/// The name of @p orientation that the print settings show (PaperOrientation.toString():
+/// "Portrait", "Landscape"), translated as paperSizeText() is.
+[[nodiscard]] QString paperOrientationText(PaperOrientation orientation);
 
 }  // namespace QtRocket::Gui

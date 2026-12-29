@@ -5,6 +5,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     DecalEditorPreferencesTests.cpp
     GuiPreferenceKeysTests.cpp
     PreferencesTranscript.cpp
+    PrintSettingsPreferencesTests.cpp
     SettingsPreferencesTests.cpp
     TableUiPreferencesTests.cpp
     UiPreferencesTests.cpp

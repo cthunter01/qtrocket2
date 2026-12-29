@@ -41,6 +41,8 @@ CI ever needs Java. They change only through this tool. Each subdirectory is one
 | `custom-expressions` | `tests/data/goldens/gui/custom-expressions/` (`custom-expressions.json` and the three designs OpenRocket saved, `builder-probe.ork`, `simple-model-rocket.ork`, `unparsable.ork`, with `decals/`) | `CustomExpressionsDialogProbe` | `gen_custom_expressions_pins.py` | `tests/core/simulation/customexpression/CustomExpressionsDialogPins.h` (`QtRocket_test_support`): `custom_expressions_dialog_pins_golden_tests.cpp` (`CustomExpressionsDialogPinsGolden`: the designs load in QtRocket with OpenRocket's expressions, the LEDs are QtRocket's checks, the units and the run's custom types the expressions' types'); Milestone 7's run 4: `CustomExpressionsExitGolden` (`tests/gui/exit/custom_expressions_exit_tests.cpp`, through `CustomExpressionsDialogPinChecks.h`) |
 | `simulation-extensions` | `tests/data/goldens/gui/simulation-extensions/simulation-extensions.json` | `SimulationExtensionsProbe` | `gen_simulation_extensions_pins.py` | `tests/core/simulation/extension/SimulationExtensionsDialogPins.h` (`QtRocket_test_support`): `simulation_extensions_dialog_pins_golden_tests.cpp` (`SimulationExtensionsDialogPinsGolden`: the examples load in QtRocket with OpenRocket's extensions, the edits' names and configurations are QtRocket's extensions'); Milestone 7's run 4: `SimulationExtensionsExitGolden` (`tests/gui/exit/simulation_extensions_exit_tests.cpp`, through `SimulationExtensionsDialogPinChecks.h`) |
 | `svg-options-dialog` | `tests/data/goldens/gui/svg-options-dialog/svg-options-dialog.json` | `SvgOptionsDialogProbe` (with `optimizer`'s `OptimizerEnvironment`) | `gen_svg_options_dialog_pins.py` (the stored options and the offered components checked against `tests/data/goldens/interchange/svg-export/`) | `SvgOptionsDialogGolden` (`tests/gui/dialogs/svg_options_dialog_golden_tests.cpp`, through `SvgOptionsDialogPins.h`): QtRocket's `dialogs/SvgOptionsDialog` |
+| `print-dialog` | `tests/data/goldens/gui/print-dialog/print-dialog.json` | `PrintDialogProbe` (with `optimizer`'s `OptimizerEnvironment`) | `gen_print_dialog_pins.py` | `tests/gui/dialogs/print/PrintDialogPins.h`: `PrintTreeModelGolden` and `PrintTreeModelGoldenSteps` (`tests/gui/dialogs/print/print_tree_model_golden_tests.cpp`): QtRocket's `dialogs/print/PrintTreeModel`; `PrintDialogGolden` and `PrintSettingsDialogGolden` (`print_dialog_golden_tests.cpp` and `print_settings_dialog_golden_tests.cpp` there): QtRocket's `dialogs/print/PrintDialog` and `PrintSettingsDialog` |
+| `monte-carlo-report-options` | `tests/data/goldens/gui/monte-carlo-report-options/monte-carlo-report-options.json` | `MonteCarloReportOptionsProbe` (with `MonteCarloReportOptionsAccess` in OpenRocket's package and `optimizer`'s `OptimizerEnvironment`) | `gen_monte_carlo_report_options_pins.py` | `MonteCarloReportOptionsGolden` (`tests/gui/dialogs/print/monte_carlo_report_options_golden_tests.cpp`, through `MonteCarloReportOptionsPins.h`): QtRocket's `dialogs/print/MonteCarloReportOptionsDialog` and `MonteCarloReportTableModel` |
 
 `shared/probe/DelegatingGraphics2D.java` is a `Graphics2D` that forwards every call to another one (written
 once from the JDK's `Graphics2D` with a reflection helper that is not kept; edit it by hand); `figure-paint`
@@ -1696,6 +1698,119 @@ of the dialog's width is shared by the split's sides in proportion to their widt
 tree's deviations are `tree/SelectableComponentTreeView.h`'s (no drag and drop, bug 134; Shift and the arrow keys),
 which no row shows.
 
+## print-dialog
+
+Milestone 8's run 3, part D1: what OpenRocket's "Print or export" dialog shows (`gui/dialogs/PrintDialog` with its tree
+of what can be printed, `gui/print/components/`: `RocketPrintTree`, `CheckTreeManager`, `CheckTreeSelectionModel`,
+`CheckTreeCellRenderer` and `CheckBoxNode`), and its "Print settings" dialog (`gui/dialogs/PrintSettingsDialog`), for
+QtRocket's `dialogs/print/`. One JSON document, `tests/data/goldens/gui/print-dialog/print-dialog.json`, written whole,
+from `PrintDialogProbe` (under `xvfb-run`: JDialogs, made and never shown, over an owner never shown) in the family
+`optimizer`'s environment (`optimizer/probe/OptimizerEnvironment.java`, compiled with it: `probe_sources` in
+`generate.sh`), which loads and settles the 16 example designs.
+
+What QtRocket fixes is there twice: "openrocket", as OpenRocket has it, and "fixed", as QtRocket must have it, which the
+probe makes from OpenRocket's own classes:
+- bug 246 (the ticks to print are read from state that only painting updates): the fixed selection is read from the
+  check model (`isPathSelected(path, true)`), OpenRocket's (`getToBePrinted()`) after the whole tree was painted once
+  into an image;
+- bug 247 (a staged tree with one top-level stage starts with only the stage ticked) and bug 248 (with "Show by stage"
+  off the stage kinds print stage 0 only; parallel stages are in neither tree): the fixed staged tree is made from
+  `rocket.getStageList()`, OpenRocket's from `rocket.getChildren()` (`PrintDialog.java:121`), and the fixed selection of
+  the unstaged tree has every stage's number for the two stage specific kinds;
+- bug 249 (the print settings' Reset does not reset the two combo boxes): the fixed walk after Reset is that of a dialog
+  made anew over the settings Reset left;
+- bug 251 (Preview and Save are enabled by the last tree event, not by the shown tree): fixed, they are enabled exactly
+  while the shown tree has a tick.
+
+A click on a box is what `CheckTreeManager.mouseClicked()` does with the check model: the path removed when it is
+selected (itself or through a parent), else added.
+
+`print-dialog.json` holds:
+- "fixes": those five bugs, by number, with their titles;
+- "designs", per example: "file", "rocket" (its name), "stageCount" (`getStageCount()`), "stages" (`getStageList()`:
+  "number", "name" and "class", the Java class) and "trees": "unstaged" (`RocketPrintTree.create(name)`) and, for a
+  design of more than one stage, "staged" (`create(name, stages)`; else null), each with "openrocket" and "fixed": its
+  "rows" as it opens (every row is shown: the tree is expanded) and its "selection", what the ticks choose to print. A
+  row is its "depth" (0 at the first level), "text", "kind" (`OpenRocketPrintable`'s constant, or null for the rocket's
+  and a stage's row), "stage" (in a staged tree the number of a stage's row and of the kinds below it, else null) and
+  whether it is "ticked"; a selection's entry its "kind" and "stages" (`PrintableContext`'s, in its iterator's order).
+  The staged trees' two forms differ for "Parallel booster staging" alone (9 rows, of which three are ticked, against
+  13), the unstaged selections for the five designs with more than one stage;
+- "steps": clicks on the boxes of three fixed trees, one after the other from the state the tree opens in ("A simple
+  model rocket", unstaged; "Three stage low power rocket" and "Parallel booster staging", staged): each step's "row" (by
+  its place from the top), "action" ("tick" or "untick"), "ticks" (every row's after it) and "selection". One step also
+  has "unpainted": what `getToBePrinted()` still answers before the tree is painted again (bug 246);
+- "dialogs": the real `PrintDialog` over those three designs: "dialog" (its title, modality, whether it is resizable,
+  its default button's text and whether its root pane binds Escape), "walk" (its widgets as it opens, in `SwingFacts`'
+  format, `SwingEntryPin`) and four "states": "opened", "nothingTicked" (every ticked box of the shown tree clicked,
+  from the top down), "byStageClicked" ("Show by stage"'s `doClick()`, which does nothing to the disabled box of a
+  design of one stage) and "byStageClickedAgain". A state is the "shown" tree ("staged" or "unstaged"), whether
+  "settings", "preview" and "save" are enabled (the last two in both forms), the two check boxes ("enabled",
+  "selected") and the shown tree in both forms: its "rows" and the "highlighted" ones (the tree's own selection, by
+  their places from the top). OpenRocket's staged tree of "Parallel booster staging" (one stage below the rocket: no
+  row for the rocket) opens with its last row highlighted, not its first;
+- "settings": `PrintSettingsDialog` over settings unlike the defaults (red, blue, Legal, landscape): "dialog" as above,
+  the two combo boxes' items ("paperSizes" and "orientations", each constant's name and text), the settings and the walk
+  as it opens ("opened") and after a click on Reset ("reset", its walk in both forms). Reset takes the paper size of
+  `PaperSize.getDefault()`, which reads the machine: `generate.sh` runs the probe with `PAPERSIZE=A4`, and the probe
+  refuses to run without it.
+
+The probe prints no size: the dialogs' follow the look and feel's font.
+
+The generator checks the records against each other and refuses a table in which the two forms differ in anything but
+what the fixes above change, one whose designs are not the examples, one in which the selection read from the ticks and
+OpenRocket's own, read after a paint, differ after a step, and one in which the step read before a paint shows no
+difference. It writes no value of its own but the fixes' titles.
+
+`PrintTreeModelGolden` (`tests/gui/dialogs/print/print_tree_model_golden_tests.cpp`, through `PrintDialogPins.h`) makes
+QtRocket's two trees over every example, settled, and compares their rows and selections with the fixed form, exactly;
+`PrintTreeModelGoldenSteps` repeats the steps.
+`PrintDialogGolden` and `PrintSettingsDialogGolden` (`print_dialog_golden_tests.cpp` and
+`print_settings_dialog_golden_tests.cpp` in the same directory) compare the two dialogs, their facts, their walks and
+their states or settings, with the fixed form, and check that OpenRocket's form differs from it by the fixed bugs alone.
+
+## monte-carlo-report-options
+
+Milestone 8's run 3, part D4: OpenRocket's choice of the simulations of the Monte Carlo report
+(`gui/dialogs/MonteCarloReportOptionsPanel`, which `PrintDialog` shows in a JOptionPane when "Monte Carlo report" is
+ticked), for QtRocket's `dialogs/print/`. One JSON document,
+`tests/data/goldens/gui/monte-carlo-report-options/monte-carlo-report-options.json`, written whole, from
+`MonteCarloReportOptionsProbe` (under `xvfb-run`) in the family `optimizer`'s environment
+(`optimizer/probe/OptimizerEnvironment.java`, compiled with it: `probe_sources` in `generate.sh`). The panel's class and
+its methods are package private: `MonteCarloReportOptionsAccess`, a class of the probe's own in the package
+`info.openrocket.swing.gui.dialogs`, reaches them.
+
+The probe loads the example "A simple model rocket", settles it, and configures its five simulations in every way the
+panel tells apart: settings of 40 runs with their result in the cache; settings of 1500 runs with the result of 1000
+runs there; settings of 25 runs without a result; and twice nothing. The results are made by hand: nothing is flown.
+The panel is never shown. The Monte Carlo setup dialogs it opens are, on the virtual display; a timer finds each one,
+stores the step's settings through the API, or none, and disposes it.
+
+No bug of OpenRocket's that QtRocket fixes lies in the panel, so everything is there once, as OpenRocket has it.
+`monte-carlo-report-options.json` holds:
+- "design": the example's "file", its "rocket"'s name and its "simulations", each with its "name", the run count of its
+  settings ("runs", or null) and that of the result in the cache ("cachedRuns", or null);
+- "panel": its "preferredSize", its table's "columns" ("name", "preferredWidth", "maxWidth" or null for none, "class",
+  the model's column class) and the text of its button, "configure";
+- "states": the panel as it opens and after each of nine steps, one after the other. A state is its "action" ("open";
+  "tick" and "untick", `JTable.setValueAt()` of the "row"'s first cell; "select", the row selected; "configure", the
+  button's `doClick()`; "refresh", `refreshStatuses()` after the row's simulation lost its settings), the "setup" dialog
+  the step opened (null, or the "simulation" it was opened for and the "runs" of the settings it stored, or null), the
+  "rows" (each cell its "value" and Java "class"), "configureEnabled", the "selectedRow" (or null) and "chosen", the
+  names `getSelectedSimulations()` answers. The steps: a tick taken away and given back; a tick on a simulation without
+  settings whose setup dialog stores none (it stays unticked) and again with 60 runs (it is ticked); that tick taken
+  away, and 90 runs stored through the button (it stays unticked); and settings that went (the row stays ticked, and is
+  not chosen).
+
+The generator refuses a table whose simulations or steps are other ones, or whose states contradict the panel's rules
+(the status by the settings and the cache, what a tick and a setup dialog change, which simulations are chosen). It
+writes no value of its own.
+
+`MonteCarloReportOptionsGolden` (`tests/gui/dialogs/print/monte_carlo_report_options_golden_tests.cpp`, through
+`MonteCarloReportOptionsPins.h`) repeats the steps in QtRocket's dialog over the same design and compares every state,
+exactly. One difference is expected, after the last step: Java's `refreshStatuses()` clears the table's selection, which
+disables Configure, and QtRocket's `refresh()` keeps both.
+
 ## Regenerating
 
 Requirements:
@@ -1720,9 +1835,9 @@ Requirements:
   and refuses classes of another commit (`ALLOW_OTHER_COMMIT=1` overrides).
 - `python3`, `clang-format` and, for `rocket-panel`, `thrust-curves`, `flight-config`, `preset-chooser`,
   `open-designs`, `simulation-table`, `simulation-dialog`, `plot-dialog`, `scale-dialog`, `design-tab`,
-  `appearance-panel`, `materials` and `svg-options-dialog`, `xvfb-run`; for `design-tab`, an Xvfb whose GLX gives
-  OpenGL 3.3 (Mesa's llvmpipe does: OpenRocket's 3D view is made for its Milestone 6 surfaces; LWJGL's natives come
-  from the jars of the class path).
+  `appearance-panel`, `materials`, `svg-options-dialog`, `print-dialog` and `monte-carlo-report-options`, `xvfb-run`;
+  for `design-tab`, an Xvfb whose GLX gives OpenGL 3.3 (Mesa's llvmpipe does: OpenRocket's 3D view is made for its
+  Milestone 6 surfaces; LWJGL's natives come from the jars of the class path).
 
 ```sh
 OPENROCKET_DIR=/path/to/openrocket OPENROCKET_CLASSPATH=... tools/openrocket-gui-pins/generate.sh        # every family
@@ -1883,6 +1998,13 @@ the dialog's modal loop), and it prints no size and no time. Two runs gave the s
 `svg-options-dialog` (Milestone 8) reseeds from the design's file name before each load (`OptimizerEnvironment.
 loadSettled()`; the table shows no UUID); the dialog is never shown, and its width and height, which follow OpenRocket's
 UI font, are those outside any desktop session, where the family runs as the others do. Two runs gave the same table.
+`print-dialog` (Milestone 8) reseeds from the design's file name before each load in the same way (the table shows no
+UUID); it prints no size and no time, and the one thing it would read from the machine, the default paper size, is given
+by `PAPERSIZE=A4`. Two runs gave the same table.
+`monte-carlo-report-options` (Milestone 8) reseeds from the design's file name before its load in the same way (the
+table shows no UUID); its setup dialogs are answered from a timer, but what it prints does not depend on when the timer
+fires (the step waits for its modal dialog), and it prints no size but the panel's preferred one, a constant. Two runs
+gave the same table.
 `figure3d-meshes` (Milestone 6) reseeds from the design's name before each design and from "case <name>" before each
 case (a case builds its design, which draws UUIDs; nothing it prints depends on them: the components are printed in
 tree order); it runs headless, outside any desktop session as the other families, and prints nothing that depends on
@@ -2114,6 +2236,15 @@ Milestone 8's run 2, part G5, added `svg-options-dialog` (OpenRocket's SVG Expor
 rocket", with and without a component selected, with the default options and with another set stored), checked against
 the SVG export goldens of `tools/openrocket-interchange`; the run's review added the two cases whose stored numbers lie
 outside the fields' bounds. Two runs of `--check` gave the same table.
+
+Milestone 8's run 3, part D1, added `print-dialog` (OpenRocket's Print or export dialog over the 16 examples, its tree
+of what can be printed in both shapes, clicks on the boxes of three of them, and the dialog and the Print settings
+dialog themselves), each as OpenRocket has it and with QtRocket's fixes of OpenRocket bugs 246 to 249 and 251 made by
+the probe. Two runs of `--check` gave the same table.
+
+Milestone 8's run 3, part D4, added `monte-carlo-report-options` (OpenRocket's choice of the simulations of the Monte
+Carlo report over "A simple model rocket", as it opens and after nine steps), as OpenRocket has it: no fix is applied.
+Two runs of `--check` gave the same table.
 
 The other generators of GUI-related tables: `tools/openrocket-panel-pins` (the configuration panels' pins),
 `tools/openrocket-goldens/figure-pins` (the core's figure shapes), `tools/openrocket-component-factory`,
