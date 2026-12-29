@@ -17,6 +17,7 @@
 
 #include <QColor>
 #include <QImage>
+#include <QLatin1Char>
 #include <QList>
 #include <QPainter>
 #include <QPainterPath>

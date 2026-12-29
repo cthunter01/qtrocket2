@@ -9,6 +9,7 @@
 #include <vector>
 
 #include <QColor>
+#include <QLatin1Char>
 #include <QLineF>
 #include <QPainter>
 #include <QPen>

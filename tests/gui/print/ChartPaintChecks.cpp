@@ -14,6 +14,7 @@
 #include <vector>
 
 #include <QColor>
+#include <QLatin1Char>
 #include <QPainterPath>
 #include <QPointF>
 #include <QPolygonF>
