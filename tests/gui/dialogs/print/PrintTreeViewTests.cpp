@@ -4,17 +4,22 @@
 
 #include <QAbstractItemView>
 #include <QDialog>
+#include <QItemSelectionModel>
+#include <QLayout>
 #include <QModelIndex>
+#include <QModelIndexList>
 #include <QObject>
 #include <QPoint>
 #include <QPushButton>
 #include <QRect>
+#include <QScrollBar>
 #include <QSignalSpy>
 #include <QString>
 #include <QStyle>
 #include <QStyleOptionViewItem>
 #include <QTest>
 #include <QVBoxLayout>
+#include <QWidget>
 #include <Qt>
 #include <QtWidgets/qtestsupport_widgets.h>
 
@@ -24,12 +29,18 @@
 #include "QtRocket/gui/dialogs/print/PrintTreeModel.h"
 #include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/util/BugError.h"
+#include "dialogs/print/PrintDialogPins.h"
+#include "figure/FigureMouse.h"
 
 namespace QtRocket::Gui
 {
 
 namespace
 {
+
+using Gui::Test::clickAt;
+using Gui::Test::printTreeRowsOf;
+using Gui::Test::secondClickAt;
 
 using PrintTreeViewTest = Gui::Test::GuiTest;
 
@@ -98,11 +109,20 @@ public:
     [[nodiscard]] QModelIndex rocket() const { return m_model.index(0, 0); }
     [[nodiscard]] QModelIndex below(int row) const { return m_model.index(row, 0, rocket()); }
 
-    void click(const QPoint& place) const
+    void click(const QPoint& place, Qt::KeyboardModifiers modifiers = {}) const
     {
-        QTest::mouseClick(m_view->viewport(), Qt::LeftButton, Qt::NoModifier, place);
+        QTest::mouseClick(m_view->viewport(), Qt::LeftButton, modifiers, place);
     }
     void press(Qt::Key key) const { QTest::keyClick(m_view, key); }
+
+    /// Makes the tree so low that @p rows rows show whole and three quarters of the next one.
+    void cutOffAfter(int rows) const
+    {
+        const int row   = m_view->visualRect(rocket()).height();
+        const int frame = m_view->height() - m_view->viewport()->height();
+        m_view->setFixedHeight((rows * row) + (row * 3 / 4) + frame);
+        m_dialog.layout()->activate();
+    }
 
 private:
     PrintTreeModel m_model;
@@ -110,6 +130,85 @@ private:
     PrintTreeView* m_view;
     QPushButton*   m_button;
 };
+
+/// Whether @p row, and it alone, is highlighted: the current row, and the one selected.
+[[nodiscard]] testing::AssertionResult onlyHighlights(const PrintTreeView& view,
+                                                      const QModelIndex&   row)
+{
+    if (view.currentIndex() != row)
+    {
+        return testing::AssertionFailure()
+               << "the current row is " << view.currentIndex().data().toString().toStdString();
+    }
+    const QModelIndexList selected = view.selectionModel()->selectedRows();
+    if (selected != QModelIndexList{row})
+    {
+        return testing::AssertionFailure() << selected.size() << " rows are selected";
+    }
+    return testing::AssertionSuccess();
+}
+
+/// The ticked rows of @p model, from the top.
+[[nodiscard]] QModelIndexList tickedRowsOf(const PrintTreeModel& model)
+{
+    QModelIndexList ticked;
+    for (const QModelIndex& row : printTreeRowsOf(model).indexes)
+    {
+        if (model.isTicked(row))
+        {
+            ticked.push_back(row);
+        }
+    }
+    return ticked;
+}
+
+/// Whether the row @p row of @p view shows in part, but the middle of its box does show.
+[[nodiscard]] bool isCutOffBesideItsBox(const PrintTreeView& view, const QModelIndex& row)
+{
+    const QRect viewport = view.viewport()->rect();
+    return !viewport.contains(view.visualRect(row)) && viewport.contains(boxCentre(view, row));
+}
+
+/// Whether a click left @p view with @p row alone highlighted and where it was, @p place, and with
+/// the rows @p ticked ticked.
+[[nodiscard]] testing::AssertionResult isLeftWith(const PrintTreeView& view, const QModelIndex& row,
+                                                  const QRect& place, const QModelIndexList& ticked)
+{
+    if (view.visualRect(row) != place)
+    {
+        return testing::AssertionFailure()
+               << "the row is at " << view.visualRect(row).top() << ", not at " << place.top();
+    }
+    if (tickedRowsOf(view.printModel()) != ticked)
+    {
+        return testing::AssertionFailure()
+               << tickedRowsOf(view.printModel()).size() << " rows are ticked, not the "
+               << ticked.size() << " expected";
+    }
+    return onlyHighlights(view, row);
+}
+
+/// Clicks on the text and then on the box of the row @p row of @p tree, which shows in part, with
+/// a click on the text of @p elsewhere, a row that shows, between them: none scrolls the tree, both
+/// highlight that row, and the second unticks @p unticked, it and what goes with it, and nothing
+/// else.
+void expectClicksOnACutOffRow(ShownTree& tree, const QModelIndex& row, const QModelIndex& elsewhere,
+                              const QModelIndexList& unticked)
+{
+    const PrintTreeView& view = tree.view();
+    ASSERT_TRUE(isCutOffBesideItsBox(view, row));
+    const QRect           place  = view.visualRect(row);
+    const QModelIndexList before = tickedRowsOf(tree.model());
+    QModelIndexList       after  = before;
+    after.removeIf([&unticked](const QModelIndex& ticked) { return unticked.contains(ticked); });
+    ASSERT_EQ(after.size() + unticked.size(), before.size());
+    tree.click(textPlace(view, row));
+    EXPECT_TRUE(isLeftWith(view, row, place, before));
+    tree.click(textPlace(view, elsewhere));
+    ASSERT_TRUE(onlyHighlights(view, elsewhere));
+    tree.click(boxCentre(view, row));
+    EXPECT_TRUE(isLeftWith(view, row, place, after));
+}
 
 }  // namespace
 
@@ -150,7 +249,7 @@ TEST_F(PrintTreeViewTest, AClickOnABoxTogglesItAndHighlightsItsRow)
     EXPECT_TRUE(tree.model().isTicked(tree.rocket()));
     EXPECT_EQ(ticks.count(), 1);
     // Java highlights the row whose box is clicked too: Space goes on with it.
-    EXPECT_EQ(tree.view().currentIndex(), monteCarlo);
+    EXPECT_TRUE(onlyHighlights(tree.view(), monteCarlo));
     tree.press(Qt::Key_Space);
     EXPECT_FALSE(tree.model().isTicked(monteCarlo));
     EXPECT_EQ(ticks.count(), 2);
@@ -162,6 +261,27 @@ TEST_F(PrintTreeViewTest, AClickOnABoxTogglesItAndHighlightsItsRow)
     EXPECT_FALSE(tree.model().isTicked(tree.model().index(1, 0, tree.below(1))));
     EXPECT_TRUE(tree.model().isTicked(tree.below(0)));
     EXPECT_EQ(ticks.count(), 3);
+
+    // With Ctrl as without.
+    tree.click(boxCentre(tree.view(), monteCarlo), Qt::ControlModifier);
+    EXPECT_TRUE(tree.model().isTicked(monteCarlo));
+    EXPECT_TRUE(onlyHighlights(tree.view(), monteCarlo));
+    EXPECT_EQ(ticks.count(), 4);
+}
+
+TEST_F(PrintTreeViewTest, ADoubleClickOnABoxTogglesItTwice)
+{
+    // As in Java, which hears each of the two clicks.
+    ShownTree tree;
+    ASSERT_TRUE(tree.waitUntilShown());
+    const QModelIndex monteCarlo = tree.below(3);
+    const QSignalSpy  ticks(&tree.model(), &PrintTreeModel::ticksChanged);
+    const QPoint      box = boxCentre(tree.view(), monteCarlo);
+    clickAt(*tree.view().viewport(), box);
+    EXPECT_TRUE(tree.model().isTicked(monteCarlo));
+    secondClickAt(*tree.view().viewport(), box);
+    EXPECT_FALSE(tree.model().isTicked(monteCarlo));
+    EXPECT_EQ(ticks.count(), 2);
 }
 
 TEST_F(PrintTreeViewTest, AClickOnATextOnlyHighlightsItsRow)
@@ -170,12 +290,55 @@ TEST_F(PrintTreeViewTest, AClickOnATextOnlyHighlightsItsRow)
     ASSERT_TRUE(tree.waitUntilShown());
     const QSignalSpy ticks(&tree.model(), &PrintTreeModel::ticksChanged);
     tree.click(textPlace(tree.view(), tree.below(2)));
-    EXPECT_EQ(tree.view().currentIndex(), tree.below(2));
-    // Not with Ctrl either (OpenRocket's accident, not ported).
-    QTest::mouseClick(tree.view().viewport(), Qt::LeftButton, Qt::ControlModifier,
-                      textPlace(tree.view(), tree.below(3)));
-    EXPECT_EQ(tree.view().currentIndex(), tree.below(3));
+    EXPECT_TRUE(onlyHighlights(tree.view(), tree.below(2)));
+    // Not with Ctrl either (OpenRocket's accident, not ported), on another row and on the same.
+    for (int time = 0; time < 2; ++time)
+    {
+        tree.click(textPlace(tree.view(), tree.below(3)), Qt::ControlModifier);
+        EXPECT_TRUE(onlyHighlights(tree.view(), tree.below(3)));
+    }
+    tree.click(textPlace(tree.view(), tree.below(4)), Qt::ShiftModifier);
+    EXPECT_TRUE(onlyHighlights(tree.view(), tree.below(4)));
+    // One below the rows takes nothing away.
+    const QWidget& viewport = *tree.view().viewport();
+    const QPoint   nothing(viewport.width() / 2, viewport.height() - 3);
+    ASSERT_FALSE(tree.view().indexAt(nothing).isValid());
+    tree.click(nothing);
+    tree.click(nothing, Qt::ControlModifier);
+    EXPECT_TRUE(onlyHighlights(tree.view(), tree.below(4)));
     EXPECT_EQ(ticks.count(), 0);
+}
+
+// The dialog opens with a tree whose last row is cut off, for most designs of several stages.
+TEST_F(PrintTreeViewTest, AClickOnARowCutOffAtTheBottomIsThatRows)
+{
+    // macOS scrolls by pixels.
+    for (const QAbstractItemView::ScrollMode mode :
+         {QAbstractItemView::ScrollPerItem, QAbstractItemView::ScrollPerPixel})
+    {
+        SCOPED_TRACE(static_cast<int>(mode));
+        ShownTree tree;
+        tree.view().setVerticalScrollMode(mode);
+        ASSERT_TRUE(tree.waitUntilShown());
+        // Above it the rocket, and two stages with two rows each.
+        tree.cutOffAfter(7);
+        expectClicksOnACutOffRow(tree, tree.below(2), tree.below(0), {tree.below(2)});
+    }
+}
+
+TEST_F(PrintTreeViewTest, AClickOnARowCutOffAtTheTopIsThatRows)
+{
+    ShownTree tree;
+    tree.view().setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    ASSERT_TRUE(tree.waitUntilShown());
+    tree.cutOffAfter(4);
+    const QModelIndex booster = tree.below(1);
+    const int         row     = tree.view().visualRect(booster).height();
+    // The rocket and the first stage with its two rows, and a quarter of the second stage's.
+    tree.view().verticalScrollBar()->setValue((4 * row) + (row / 4));
+    const QModelIndex partsDetail = tree.model().index(0, 0, booster);
+    expectClicksOnACutOffRow(tree, booster, partsDetail,
+                             {booster, partsDetail, tree.model().index(1, 0, booster)});
 }
 
 // OpenRocket bug 253: its boxes hear the mouse only.

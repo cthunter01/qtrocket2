@@ -58,6 +58,8 @@ class MonteCarloTableView;
 /// - After the table was refreshed the row stays selected and "Configure..." enabled (Java's
 ///   fireTableDataChanged() clears the selection); a Ctrl+click in a selected row's Include cell
 ///   leaves the row selected.
+/// - A click in the Include cell of a row that shows in part does not scroll the row into view, as
+///   a JTable does.
 /// - The dialog can be resized (a JOptionPane cannot): the table grows with it, and its column
 ///   "Simulation" takes the width; the column "Include" keeps its 55 pixels. OptionDialog's
 ///   deviations.
@@ -146,7 +148,7 @@ private:
     void configure(const std::shared_ptr<Simulation>& simulation);
     /// What the setup dialog of @p simulation is given to pause the window's estimate with: the
     /// request's own pause, and at false, when the setup dialog (or the results dialog it opened)
-    /// is closed, configured(). Outlives the question.
+    /// is closed, then configured(), also when that pause throws. Outlives the question.
     [[nodiscard]] std::function<void(bool paused)> setupPauseOf(
         const std::shared_ptr<Simulation>& simulation);
     /// The setup dialog of @p simulation was closed.

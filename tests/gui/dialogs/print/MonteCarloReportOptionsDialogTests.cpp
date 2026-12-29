@@ -25,6 +25,7 @@
 #include <QModelIndexList>
 #include <QObject>
 #include <QPoint>
+#include <QPointer>
 #include <QPushButton>
 #include <QRect>
 #include <QSize>
@@ -33,8 +34,10 @@
 #include <QStyle>
 #include <QStyleOption>
 #include <QTest>
+#include <QTimer>
 #include <QWidget>
 #include <Qt>
+#include <QtCore/qtestsupport_core.h>
 #include <QtWidgets/qtestsupport_widgets.h>
 
 #include <gtest/gtest.h>
@@ -44,12 +47,16 @@
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
 #include "QtRocket/gui/dialogs/print/MonteCarloReportTableModel.h"
+#include "QtRocket/gui/dialogs/print/PrintDialog.h"
 #include "QtRocket/gui/dialogs/simulation/LandingDispersionDialog.h"
+#include "QtRocket/gui/dialogs/simulation/LandingDispersionResultsDialog.h"
 #include "QtRocket/gui/dialogs/simulation/MonteCarloTableView.h"
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/LandingDispersionAnalysisCache.h"
 #include "QtRocket/gui/util/SimulationDialogs.h"
 #include "QtRocket/preferences/InMemoryPreferences.h"
+#include "QtRocket/print/PaperSize.h"
+#include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/util/BugError.h"
 #include "RecordingGuardHook.h"
@@ -69,6 +76,8 @@ using Model        = MonteCarloReportTableModel;
 using SetupRequest = SimulationDialogs::LandingDispersionRequest;
 using Gui::Test::clickAt;
 using Gui::Test::monteCarloReportChosenNames;
+using Gui::Test::monteCarloReportResult;
+using Gui::Test::monteCarloReportRowLines;
 using Gui::Test::monteCarloReportSettings;
 using Gui::Test::NextModalDialog;
 using Gui::Test::RecordingGuardHook;
@@ -106,9 +115,13 @@ public:
             });
     }
 
-    [[nodiscard]] TestGuiServices&            services() noexcept { return m_services; }
-    [[nodiscard]] QWidget&                    window() noexcept { return m_window; }
-    [[nodiscard]] std::shared_ptr<Simulation> simulation(std::size_t index) const
+    [[nodiscard]] TestGuiServices& services() noexcept { return m_services; }
+    [[nodiscard]] QWidget&         window() noexcept { return *m_window; }
+    /// The window goes, and every dialog over it.
+    void                                          destroyWindow() noexcept { m_window.reset(); }
+    [[nodiscard]] const Rocket&                   rocket() const { return m_document->getRocket(); }
+    [[nodiscard]] LandingDispersionAnalysisCache& cache() noexcept { return m_cache; }
+    [[nodiscard]] std::shared_ptr<Simulation>     simulation(std::size_t index) const
     {
         return m_document->getSimulations().at(index);
     }
@@ -117,7 +130,7 @@ public:
     [[nodiscard]] Dialog::Request request()
     {
         return {.document            = m_document.get(),
-                .window              = &m_window,
+                .window              = m_window.get(),
                 .cache               = &m_cache,
                 .pauseBackgroundRuns = [this](bool paused) { m_pauses.push_back(paused); }};
     }
@@ -144,7 +157,7 @@ private:
     std::unique_ptr<OpenRocketDocument> m_document;
     LandingDispersionAnalysisCache      m_cache;
     TestGuiServices                     m_services;
-    QWidget                             m_window;
+    std::unique_ptr<QWidget>            m_window{std::make_unique<QWidget>()};
     std::vector<SetupRequest>           m_setups;
     std::vector<bool>                   m_pauses;
 };
@@ -379,6 +392,82 @@ TEST_F(MonteCarloReportOptionsDialogTest, APressReleasedInAnotherCellTogglesNoth
     clickAt(viewport, boxOf(*dialog, 0));
     EXPECT_EQ(monteCarloReportChosenNames(dialog->model()), Lines{"B"});
     EXPECT_EQ(selectedRowsOf(*dialog), std::vector<int>{0});
+}
+
+/// Makes @p dialog so high that its table's last row shows three quarters of its height: that row.
+[[nodiscard]] int cutOffTheLastRow(Dialog& dialog)
+{
+    const MonteCarloTableView& table  = dialog.table();
+    const int                  row    = cellOf(dialog, 0, Model::kIncludeColumn).height();
+    const int                  height = table.viewport()->height();
+    const int                  rows   = height / row;
+    dialog.resize(dialog.width(), dialog.height() + (rows * row) + (row * 3 / 4) - height);
+    EXPECT_EQ(table.viewport()->height(), (rows * row) + (row * 3 / 4));
+    return rows;
+}
+
+/// Whether a click in the Include cell of the row @p row of @p dialog left the simulations
+/// @p chosen chosen, that row alone selected and its cell where it was, @p place.
+[[nodiscard]] testing::AssertionResult isLeftWith(const Dialog& dialog, int row, const QRect& place,
+                                                  const Lines& chosen)
+{
+    if (selectedRowsOf(dialog) != std::vector<int>{row})
+    {
+        return testing::AssertionFailure() << "the selected row is another one than " << row;
+    }
+    const int top = cellOf(dialog, row, Model::kIncludeColumn).top();
+    if (top != place.top())
+    {
+        return testing::AssertionFailure() << "the row is at " << top << ", not " << place.top();
+    }
+    if (monteCarloReportChosenNames(dialog.model()) != chosen)
+    {
+        return testing::AssertionFailure() << "other simulations are chosen";
+    }
+    return testing::AssertionSuccess();
+}
+
+/// Clicks twice in the Include cell of the row @p row of @p dialog, whose rows are all ticked at
+/// first and which shows in part: each click toggles that row, selects it and scrolls nothing.
+void expectClicksOnACutOffRow(const Dialog& dialog, int row)
+{
+    QWidget&    viewport = *dialog.table().viewport();
+    const QRect cell     = cellOf(dialog, row, Model::kIncludeColumn);
+    ASSERT_FALSE(viewport.rect().contains(cell));
+    // On the box and beside it.
+    const QPoint beside(cell.right() - 3, cell.center().y());
+    const Lines  all   = monteCarloReportChosenNames(dialog.model());
+    Lines        fewer = all;
+    fewer.erase(fewer.begin() + row);
+    for (const QPoint place : {boxOf(dialog, row), beside})
+    {
+        selectRow(dialog, row - 1);
+        clickAt(viewport, place);
+        EXPECT_TRUE(isLeftWith(dialog, row, cell, fewer));
+        secondClickAt(viewport, place);
+        EXPECT_TRUE(isLeftWith(dialog, row, cell, all));
+    }
+}
+
+TEST_F(MonteCarloReportOptionsDialogTest, AClickOnARowCutOffAtTheEdgeIsThatRows)
+{
+    // macOS scrolls by pixels.
+    for (const QAbstractItemView::ScrollMode mode :
+         {QAbstractItemView::ScrollPerItem, QAbstractItemView::ScrollPerPixel})
+    {
+        SCOPED_TRACE(static_cast<int>(mode));
+        QuestionCase                  many(std::vector<std::optional<int>>(20, 40));
+        const std::unique_ptr<Dialog> dialog = many.dialog();
+        dialog->table().setVerticalScrollMode(mode);
+        ASSERT_TRUE(show(*dialog));
+        const int row = cutOffTheLastRow(*dialog);
+        expectClicksOnACutOffRow(*dialog, row);
+        // Its simulation is the one Configure is for.
+        dialog->configureButton().click();
+        QCoreApplication::processEvents();
+        ASSERT_EQ(many.setups().size(), 1U);
+        EXPECT_EQ(many.setups().at(0).simulation, many.simulation(static_cast<std::size_t>(row)));
+    }
 }
 
 TEST_F(MonteCarloReportOptionsDialogTest, SpaceTogglesTheCurrentIncludeCell)
@@ -650,6 +739,136 @@ TEST_F(MonteCarloReportOptionsDialogTest, TheRealSetupDialogClosedUnchangedStore
     EXPECT_EQ(dialog->model().index(0, Model::kStatusColumn).data().toString(),
               QStringLiteral("Not configured"));
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+}
+
+/// A window's pause whose estimate cannot go on: PauseBackgroundRuns.
+void failToGoOn(bool paused)
+{
+    if (!paused)
+    {
+        throw std::runtime_error("no estimate");
+    }
+}
+
+TEST_F(MonteCarloReportOptionsDialogTest, AWindowsPauseThatThrowsLeavesTheQuestionUsable)
+{
+    QuestionCase    one({std::nullopt});
+    Dialog::Request request     = one.request();
+    request.pauseBackgroundRuns = failToGoOn;
+    Dialog dialog(one.services().services(), std::move(request));
+    dialog.show();
+    int setups = 0;
+    showTheRealSetupDialog(one, [&setups](const LandingDispersionDialog& setup) {
+        ++setups;
+        setup.runCountSpinner().setValue(120);
+        setup.closeButton().click();
+    });
+    const RecordingGuardHook reports;
+    setTick(dialog, 0, true);
+    QCoreApplication::processEvents();
+    // The estimate's failure is reported, and the question goes on: the row is ticked, and the
+    // next setup dialog opens.
+    ASSERT_EQ(reports.failures().size(), 1U);
+    EXPECT_EQ(reports.failures().front().message, QStringLiteral("no estimate"));
+    EXPECT_EQ(monteCarloReportChosenNames(dialog.model()), Lines{"A"});
+    selectRow(dialog, 0);
+    dialog.configureButton().click();
+    QCoreApplication::processEvents();
+    EXPECT_EQ(setups, 2);
+    EXPECT_EQ(reports.failures().size(), 2U);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+}
+
+/// The results dialog over @p window; null without one.
+[[nodiscard]] LandingDispersionResultsDialog* resultsOver(const QWidget& window)
+{
+    return window.findChild<LandingDispersionResultsDialog*>();
+}
+
+/// Ticks the one row of @p dialog, over @p one, whose setup dialog plots the cached results and
+/// closes; waits until they are open. Between the two the row's setup dialog is asked for again.
+/// The number of setup dialogs that opened.
+[[nodiscard]] int tickAndPlotTheCachedResults(QuestionCase& one, const Dialog& dialog)
+{
+    int setups = 0;
+    showTheRealSetupDialog(one, [&setups](const LandingDispersionDialog& setup) {
+        ++setups;
+        setup.plotCachedButton().click();
+    });
+    setTick(dialog, 0, true);
+    std::optional<bool> between;
+    QTimer::singleShot(0, &dialog, [&one, &dialog, &between] {
+        // The setup dialog has stored its settings and closed, and the results are not open yet.
+        between = one.simulation(0)->getLandingDispersionSettings().has_value() &&
+                  resultsOver(one.window()) == nullptr;
+        selectRow(dialog, 0);
+        dialog.configureButton().click();
+    });
+    EXPECT_TRUE(QTest::qWaitFor([&one] { return resultsOver(one.window()) != nullptr; }));
+    QCoreApplication::processEvents();
+    EXPECT_EQ(between, std::optional<bool>(true));
+    return setups;
+}
+
+TEST_F(MonteCarloReportOptionsDialogTest, TheResultsDialogsCloseEndsTheConfiguration)
+{
+    // Java's setVisible(true) of the setup dialog returns once the results dialog it opened closes.
+    QuestionCase one({std::nullopt});
+    one.cache().put(one.simulation(0), monteCarloReportResult(40));
+    const std::unique_ptr<Dialog> dialog = one.dialog();
+    dialog->show();
+    // The second request is ignored until the results are closed.
+    EXPECT_EQ(tickAndPlotTheCachedResults(one, *dialog), 1);
+    ASSERT_NE(resultsOver(one.window()), nullptr);
+    EXPECT_EQ(one.pauses(), std::vector<bool>{true});
+    EXPECT_EQ(monteCarloReportChosenNames(dialog->model()), Lines{});
+    resultsOver(one.window())->closeButton().click();
+    EXPECT_EQ(one.pauses(), (std::vector<bool>{true, false}));
+    EXPECT_EQ(monteCarloReportRowLines(dialog->model()),
+              Lines{"[x] A | [No motors] | 40 | Cached"});
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+}
+
+/// NextModalDialog's actions: Preview of the print dialog, and a tick in the question's first row.
+void clickPreview(QWidget& widget)
+{
+    auto* const printDialog = qobject_cast<PrintDialog*>(&widget);
+    ASSERT_NE(printDialog, nullptr);
+    printDialog->previewButton().click();
+}
+void tickTheFirstRow(QWidget& widget)
+{
+    auto* const question = qobject_cast<Dialog*>(&widget);
+    ASSERT_NE(question, nullptr);
+    setTick(*question, 0, true);
+}
+
+TEST_F(MonteCarloReportOptionsDialogTest, TheWindowMayGoUnderEveryDialog)
+{
+    // The print dialog, whose handler asks the question, in which a tick opens the real setup
+    // dialog; and with that one open the window goes.
+    QuestionCase one({std::nullopt});
+    showTheRealSetupDialog(one, [&one](const LandingDispersionDialog& setup) {
+        EXPECT_EQ(QApplication::activeModalWidget(), &setup);
+        QTimer::singleShot(0, QCoreApplication::instance(), [&one] { one.destroyWindow(); });
+    });
+    const NextModalDialog user(clickPreview);
+    std::optional<bool>   answered;
+    bool                  gone = false;
+    PrintDialog::showDialog(
+        one.rocket(), one.services().services(), PaperSize::A4,
+        [&one, &answered, &gone](PrintDialog& printDialog, const PrintDialog::Request&) {
+            const QPointer<PrintDialog> self(&printDialog);
+            const NextModalDialog       tick(tickTheFirstRow);
+            answered =
+                Dialog::ask(&printDialog, one.services().services(), one.request()).has_value();
+            gone = self.isNull();
+            return true;
+        },
+        one.window());
+    EXPECT_TRUE(user.acted());
+    EXPECT_EQ(answered, std::optional<bool>(false));
+    EXPECT_TRUE(gone);
 }
 
 // --------------------------------------------------------------------------------- the answers

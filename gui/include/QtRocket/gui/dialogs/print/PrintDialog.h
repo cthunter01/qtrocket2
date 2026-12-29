@@ -58,6 +58,10 @@ class PrintTreeView;
 /// - It answers true when the output was made: the dialog then closes (accept()). It answers false
 ///   when the user cancelled something, or when it failed and has said so: the dialog stays open
 ///   with its ticks (Java: if (onPreview()) setVisible(false)).
+/// - Request::selection is never empty, but its TemplatePrintPlan may still have no page: the rows
+///   are offered whatever the design holds, and "Transition templates" or "Nose Cone templates"
+///   alone give none in a design without a transition or a nose cone. OpenRocket then writes one
+///   blank page (PrintController.print(): writer.setPageEmpty(false)).
 /// - Request::updateSimulations is the wish to run the outdated simulations of the design report
 ///   first. The rotation of the figure (the third argument of Java's constructor) is not in the
 ///   request: whoever makes the handler captures it.
@@ -125,7 +129,9 @@ public:
     PrintDialog& operator=(PrintDialog&&)      = delete;
 
     /// Shows the dialog modal, a child of @p window, and returns when it is closed or was destroyed
-    /// with the window. What was made, @p handler knows.
+    /// with the window. What was made, @p handler knows. Over a window that is going already
+    /// (closed, its deleteLater() pending: MainWindow::isClosed()) the dialog goes with it in its
+    /// first turn of the event loop, before anyone can use it.
     static void showDialog(const Rocket& rocket, const GuiServices& services,
                            PaperSize defaultPaperSize, Handler handler, QWidget& window);
 

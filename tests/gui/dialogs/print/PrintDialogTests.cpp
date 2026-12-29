@@ -7,6 +7,7 @@
 
 #include <functional>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -32,6 +33,7 @@
 
 #include <gtest/gtest.h>
 
+#include "ForwardingUserPrompts.h"
 #include "GuiTestSupport.h"
 #include "NextModalDialog.h"
 #include "QtRocket/gui/dialogs/print/PrintSettingsDialog.h"
@@ -40,14 +42,18 @@
 #include "QtRocket/gui/settings/PrintSettingsPreferences.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/QtStrings.h"
+#include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/gui/widgets/ColorChooserButton.h"
 #include "QtRocket/print/PaperOrientation.h"
 #include "QtRocket/print/PaperSize.h"
 #include "QtRocket/print/PrintSettings.h"
+#include "QtRocket/print/PrintableKind.h"
+#include "QtRocket/print/TemplatePrintPlan.h"
 #include "QtRocket/rocket/AxialStage.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Color.h"
+#include "QtRocket/util/Error.h"
 #include "RecordingGuardHook.h"
 #include "TestGuiServices.h"
 #include "dialogs/PreferencesPageTranscript.h"
@@ -60,6 +66,7 @@ namespace
 {
 
 using Gui::Test::chooseItem;
+using Gui::Test::ForwardingUserPrompts;
 using Gui::Test::NextModalDialog;
 using Gui::Test::printSelectionLines;
 using Gui::Test::printSettingsLine;
@@ -387,6 +394,32 @@ TEST_F(PrintDialogTest, TheRocketMayChangeOrGo)
               QStringLiteral("My rocket"));
 }
 
+TEST_F(PrintDialogTest, ARequestMayBeOfNoPage)
+{
+    // The contract's warning to a handler: the rows are offered whatever the design holds, and a
+    // plan of a kind the design has no part of has no page.
+    DialogCase      one(1);
+    PrintTreeModel& model = one.dialog().shownModel();
+    untickAll(model);
+    const QModelIndex rocket = model.index(0, 0);
+    for (int row = 0; row < model.rowCount(rocket); ++row)
+    {
+        const QModelIndex kind = model.index(row, 0, rocket);
+        if (model.kindOf(kind) == PrintableKind::TRANSITION_TEMPLATE)
+        {
+            setTicks(model, {kind}, true);
+        }
+    }
+    EXPECT_EQ(enabledOutputs(one.dialog()), bothOutputs());
+    const Result<TemplatePrintPlan> plan =
+        TemplatePrintPlan::create(*one.rocket(), model.selection(), PrintSettings(PaperSize::A4));
+    ASSERT_TRUE(plan.has_value()) << plan.error().message;
+    EXPECT_EQ(plan->getPageCount(), 0U);
+    one.dialog().previewButton().click();
+    EXPECT_EQ(one.requests(), (std::vector<Lines>{{"PREVIEW", "TRANSITION_TEMPLATE",
+                                                   std::string(kDefaultSettings), "update"}}));
+}
+
 // ------------------------------------------------------------------------------- the settings
 
 TEST_F(PrintDialogTest, TheRequestHoldsTheSettingsStoredAtTheClick)
@@ -457,6 +490,49 @@ TEST_F(PrintDialogTest, SettingsStoresNothingWhenTheWindowGoes)
     }));
     PrintDialog::showDialog(
         *rocket, services.services(), PaperSize::A4,
+        [](PrintDialog& /*dialog*/, const PrintDialog::Request& /*request*/) { return true; },
+        *window);
+    EXPECT_TRUE(user.acted());
+    EXPECT_EQ(window, nullptr);
+    EXPECT_EQ(PrintSettingsPreferences::load(services.preferences(), PaperSize::LETTER),
+              PrintSettings(PaperSize::LETTER));
+}
+
+/// Questions of which the one for a colour lets go of the window @p window (as another window's
+/// event may, while the colour dialog is open) and then answers a colour.
+class WindowDestroyingPrompts final : public ForwardingUserPrompts
+{
+public:
+    WindowDestroyingPrompts(UserPrompts& prompts, std::unique_ptr<QWidget>& window)
+      : ForwardingUserPrompts(prompts), m_window(&window)
+    {
+    }
+
+    [[nodiscard]] std::optional<QColor> askColor(QWidget* /*parent*/, const QColor& /*initial*/,
+                                                 const QString& /*title*/) override
+    {
+        m_window->reset();
+        return QColor(10, 20, 30);
+    }
+
+private:
+    std::unique_ptr<QWidget>* m_window;
+};
+
+TEST_F(PrintDialogTest, SettingsStoresNothingWhenTheWindowGoesUnderAColourQuestion)
+{
+    TestGuiServices               services;
+    const std::unique_ptr<Rocket> rocket = rocketOf(1);
+    auto                          window = std::make_unique<QWidget>();
+    WindowDestroyingPrompts       prompts(services.prompts(), window);
+    const NextModalDialog         user(onDialog<PrintDialog>([](PrintDialog& dialog) {
+        const NextModalDialog colour(onDialog<PrintSettingsDialog>(
+            [](PrintSettingsDialog& settings) { settings.fillColorButton().click(); }));
+        dialog.settingsButton().click();
+        EXPECT_TRUE(colour.acted());
+    }));
+    PrintDialog::showDialog(
+        *rocket, services.services().withPrompts(prompts), PaperSize::A4,
         [](PrintDialog& /*dialog*/, const PrintDialog::Request& /*request*/) { return true; },
         *window);
     EXPECT_TRUE(user.acted());
@@ -617,17 +693,17 @@ TEST_F(PrintDialogTest, ARequestWhileTheHandlerRunsIsIgnored)
               (std::vector<Lines>{openedRequest("PREVIEW", "0"), openedRequest("PDF_FILE", "0")}));
 }
 
-/// Shows a print dialog over a window, presses Preview in it, and lets its handler destroy the
-/// window (and the dialog with it) and then do @p after with a text of 200 characters it captured
-/// and with its request: whoever reads freed memory there fails under AddressSanitizer.
+/// Shows a print dialog over a window, lets @p press press Preview in it, and its handler destroy
+/// the window (and the dialog with it) and then do @p after with a text of 200 characters it
+/// captured and with its request: whoever reads freed memory there fails under AddressSanitizer.
 void destroyTheWindowInTheHandler(
+    std::function<void(PrintDialog&)>                                           press,
     const std::function<void(const std::string&, const PrintDialog::Request&)>& after)
 {
     const TestGuiServices         services;
     const std::unique_ptr<Rocket> rocket = rocketOf(1);
     auto                          window = std::make_unique<QWidget>();
-    const NextModalDialog         user(
-        onDialog<PrintDialog>([](PrintDialog& dialog) { dialog.previewButton().click(); }));
+    const NextModalDialog         user(onDialog<PrintDialog>(std::move(press)));
     PrintDialog::showDialog(
         *rocket, services.services(), PaperSize::A4,
         [&window, &after, captured = std::string(200, 'x')](PrintDialog&                dialog,
@@ -643,24 +719,40 @@ void destroyTheWindowInTheHandler(
     EXPECT_EQ(window, nullptr);
 }
 
+void clickPreview(const PrintDialog& dialog)
+{
+    dialog.previewButton().click();
+}
+
 TEST_F(PrintDialogTest, AHandlerMayDestroyTheWindowAndGoOn)
 {
-    std::string read;
-    Lines       request;
-    destroyTheWindowInTheHandler(
-        [&read, &request](const std::string& captured, const PrintDialog::Request& asked) {
+    const std::vector<std::function<void(const PrintDialog&)>> presses{
+        clickPreview,
+        // Return in the tree: the key's event goes on in widgets that are gone.
+        [](const PrintDialog& dialog) {
+            dialog.unstagedTree().setFocus();
+            QTest::keyClick(&dialog.unstagedTree(), Qt::Key_Return);
+        },
+    };
+    for (const std::function<void(const PrintDialog&)>& press : presses)
+    {
+        std::string read;
+        Lines       request;
+        destroyTheWindowInTheHandler(press, [&read, &request](const std::string&          captured,
+                                                              const PrintDialog::Request& asked) {
             read    = captured;
             request = requestLines(asked);
         });
-    EXPECT_EQ(read, std::string(200, 'x'));
-    EXPECT_EQ(request, openedRequest("PREVIEW", "0"));
+        EXPECT_EQ(read, std::string(200, 'x'));
+        EXPECT_EQ(request, openedRequest("PREVIEW", "0"));
+    }
 }
 
 TEST_F(PrintDialogTest, AHandlerMayDestroyTheWindowAndThrow)
 {
     const RecordingGuardHook hook;
     destroyTheWindowInTheHandler(
-        [](const std::string& captured, const PrintDialog::Request& /*asked*/) {
+        clickPreview, [](const std::string& captured, const PrintDialog::Request& /*asked*/) {
             throw std::runtime_error(captured);
         });
     ASSERT_EQ(hook.failures().size(), 1U);
@@ -756,6 +848,25 @@ TEST_F(PrintDialogTest, ShowDialogIsModalOverItsWindowAndReturnsWhenItIsClosed)
     // Its window does not keep it.
     QApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     EXPECT_TRUE(shown.dialog.isNull());
+}
+
+TEST_F(PrintDialogTest, ShowDialogOverAWindowThatIsGoingReturnsWithoutARequest)
+{
+    // A closed window (its deleteLater() pending) goes in the dialog's own event loop.
+    const TestGuiServices         services;
+    const std::unique_ptr<Rocket> rocket = rocketOf(1);
+    const QPointer<QWidget>       window(std::make_unique<QWidget>().release());
+    window->deleteLater();
+    bool asked = false;
+    PrintDialog::showDialog(
+        *rocket, services.services(), PaperSize::A4,
+        [&asked](PrintDialog& /*dialog*/, const PrintDialog::Request& /*request*/) {
+            asked = true;
+            return true;
+        },
+        *window);
+    EXPECT_TRUE(window.isNull());
+    EXPECT_FALSE(asked);
 }
 
 }  // namespace

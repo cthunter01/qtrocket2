@@ -28,6 +28,7 @@
 #include <QWidget>
 #include <Qt>
 
+#include "PressedIndex.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/gui/dialogs/ModalDialog.h"
 #include "QtRocket/gui/dialogs/OptionDialog.h"
@@ -218,7 +219,7 @@ void MonteCarloReportOptionsDialog::press(const QModelIndex& index)
     {
         m_pressed = index;
         // The view selects nothing for a press on the box itself.
-        m_table->setCurrentIndex(index);
+        makePressedIndexCurrent(*m_table, index);
     }
 }
 
@@ -296,13 +297,18 @@ std::function<void(bool)> MonteCarloReportOptionsDialog::setupPauseOf(
         // the question.
         const std::function<void()>     afterwards = closed;
         const std::function<void(bool)> pause      = windowPause;
+        // Also when the window's pause throws: else the question would take its setup dialog for
+        // open, and refuse the next one, until it is closed. Guarded, as that exception is then
+        // under way.
+        const auto over = qScopeGuard([&afterwards, paused] {
+            if (!paused)
+            {
+                Guard::run(afterwards, context());
+            }
+        });
         if (pause)
         {
             pause(paused);
-        }
-        if (!paused)
-        {
-            afterwards();
         }
     };
 }

@@ -30,7 +30,8 @@ namespace QtRocket::Gui
 ///   caller of defaultPaperSize() asks anew, and no state is kept.
 /// - The two countries are Qt's: the system locale's territory (for Java's user.country) and the
 ///   default QLocale's (for Locale.getDefault()). On Linux both read LC_ALL, LC_MESSAGES and LANG;
-///   Qt also follows LANGUAGE, which Java does not.
+///   Qt also follows LANGUAGE, which Java does not. And in the locale C (or POSIX), or with none of
+///   the variables set, Qt has no country, which gives A4, where Java takes it for en_US: Letter.
 /// - A papersize file of more than kMaxPapersizeFileBytes bytes is as one that cannot be read.
 class PrintSettingsPreferences final
 {

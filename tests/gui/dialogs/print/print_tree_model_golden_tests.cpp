@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <iterator>
 #include <vector>
 
@@ -65,6 +66,12 @@ void expectTree(const PrintTreeModel& model, const PrintTreePin& pin)
     ticks.reserve(rows.size());
     std::ranges::transform(rows, std::back_inserter(ticks), &PrintTreeRowPin::ticked);
     return ticks;
+}
+
+/// Whether @p step has what OpenRocket answers before it has painted the tree again (bug 246).
+[[nodiscard]] bool answersUnpainted(const PrintTreeStepPin& step)
+{
+    return step.unpainted.has_value();
 }
 
 /// The click @p step on @p model.
@@ -150,6 +157,19 @@ TEST_F(PrintTreeModelGoldenSteps, TicksAsOpenRocketsTreesDo)
             expectStep(model, step);
         }
     }
+}
+
+TEST_F(PrintTreeModelGoldenSteps, OneStepShowsWhatOpenRocketAnswersBeforeItPaints)
+{
+    // OpenRocket bug 246, which expectStep() compares for the steps that have it.
+    const PrintDialogPins* const pins = printDialogPinsOrFail();
+    ASSERT_NE(pins, nullptr);
+    std::ptrdiff_t unpainted = 0;
+    for (const PrintTreeStepsPin& steps : pins->steps)
+    {
+        unpainted += std::ranges::count_if(steps.steps, answersUnpainted);
+    }
+    EXPECT_EQ(unpainted, 1);
 }
 
 TEST_F(PrintTreeModelGoldenSteps, ThePinsHoldThePartsOfTheTable)

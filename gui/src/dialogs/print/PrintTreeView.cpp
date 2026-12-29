@@ -2,6 +2,8 @@
 
 #include <QAbstractItemModel>
 #include <QAbstractItemView>
+#include <QEvent>
+#include <QItemSelectionModel>
 #include <QModelIndex>
 #include <QMouseEvent>
 #include <QPainter>
@@ -12,6 +14,7 @@
 #include <QWidget>
 #include <Qt>
 
+#include "PressedIndex.h"
 #include "QtRocket/gui/dialogs/print/PrintTreeModel.h"
 #include "QtRocket/util/BugError.h"
 
@@ -57,10 +60,17 @@ void PrintTreeView::mousePressEvent(QMouseEvent* event)
         const QModelIndex pressed = indexAt(event->position().toPoint());
         if (pressed.isValid())
         {
-            setCurrentIndex(pressed);
+            makePressedIndexCurrent(*this, pressed);
         }
     }
     QTreeView::mousePressEvent(event);
+}
+
+QItemSelectionModel::SelectionFlags PrintTreeView::selectionCommand(const QModelIndex& index,
+                                                                    const QEvent* /*event*/) const
+{
+    return index.isValid() ? QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows
+                           : QItemSelectionModel::SelectionFlags(QItemSelectionModel::NoUpdate);
 }
 
 }  // namespace QtRocket::Gui
