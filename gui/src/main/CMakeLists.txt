@@ -9,6 +9,7 @@ target_sources(QtRocket_gui PRIVATE
     CustomExpressionRequests.cpp ${gui_include_dir}/main/CustomExpressionRequests.h
     DecalExport.cpp ${gui_include_dir}/main/DecalExport.h
     DesignPanel.cpp ${gui_include_dir}/main/DesignPanel.h
+    DesignSaveFlow.cpp ${gui_include_dir}/main/DesignSaveFlow.h
     DocumentFileOperations.cpp ${gui_include_dir}/main/DocumentFileOperations.h
     ExampleDesigns.cpp ${gui_include_dir}/main/ExampleDesigns.h
     ExampleDesignsMenu.cpp ${gui_include_dir}/main/ExampleDesignsMenu.h
@@ -20,6 +21,7 @@ target_sources(QtRocket_gui PRIVATE
     RecentFiles.cpp ${gui_include_dir}/main/RecentFiles.h
     RecentFilesMenu.cpp ${gui_include_dir}/main/RecentFilesMenu.h
     RocketActions.cpp ${gui_include_dir}/main/RocketActions.h
+    RockSimExport.cpp ${gui_include_dir}/main/RockSimExport.h
     RockSimExportRequests.cpp ${gui_include_dir}/main/RockSimExportRequests.h
     SaveFileNames.cpp ${gui_include_dir}/main/SaveFileNames.h
     SplitPane.cpp ${gui_include_dir}/main/SplitPane.h

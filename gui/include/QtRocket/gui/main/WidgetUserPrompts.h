@@ -119,7 +119,10 @@ class GuiServices;
 ///
 /// Milestone 8's: askSvgExportOptions() shows the SVG export's options and components
 /// (SvgOptionsDialog, whose colour buttons ask through these prompts and whose OK with no
-/// component selected says so through them).
+/// component selected says so through them); askRockSimExport() is BasicFrame.saveAsRockSim()'s
+/// warning (without a title, as Java's "") that the RockSim format does not support all features
+/// of QtRocket, with "Do not show this dialog again", OK (initial) and Cancel (also Escape and the
+/// close button); the box is answered whatever the answer, the caller stores it.
 ///
 /// Each dialog is made for its question (ModalDialog), and so is the menu of a file or a
 /// directory, so that it survives its parent being destroyed while it is open: the question then
@@ -238,8 +241,9 @@ public:
     /// through these prompts.
     [[nodiscard]] std::optional<SvgExportChoice> askSvgExportOptions(
         QWidget* parent, const SvgExportOptionsRequest& request) override;
-    [[nodiscard]] OverwriteChoice askOverwriteAll(QWidget*       parent,
-                                                  const QString& fileName) override;
+    [[nodiscard]] RockSimExportAnswer askRockSimExport(QWidget* parent) override;
+    [[nodiscard]] OverwriteChoice     askOverwriteAll(QWidget*       parent,
+                                                      const QString& fileName) override;
     /// CaptureDesignViewDialog::ask() (dialogs/CaptureDesignViewDialog).
     [[nodiscard]] std::optional<CaptureDestination> askCaptureDestination(QWidget* parent) override;
     [[nodiscard]] bool askOkCancel(QWidget* parent, const Question& question) override;

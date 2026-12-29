@@ -218,6 +218,20 @@ TEST_F(ForwardingUserPromptsTest, ForwardsTheMilestoneEightQuestion)
     EXPECT_EQ(scripted.svgExportOptionsQuestions().front().document, document.get());
 }
 
+TEST_F(ForwardingUserPromptsTest, ForwardsTheRockSimExportsWarning)
+{
+    ScriptedUserPrompts   scripted;
+    ForwardingUserPrompts forwarding(scripted);
+    scripted.answerRockSimExport(true, true);
+    scripted.answerRockSimExport(false);
+
+    EXPECT_EQ(forwarding.askRockSimExport(nullptr),
+              (UserPrompts::RockSimExportAnswer{.exportDesign = true, .doNotAskAgain = true}));
+    EXPECT_EQ(forwarding.askRockSimExport(nullptr),
+              (UserPrompts::RockSimExportAnswer{.exportDesign = false, .doNotAskAgain = false}));
+    EXPECT_EQ(kindsOf(scripted), (std::vector<Kind>{Kind::ROCKSIM_EXPORT, Kind::ROCKSIM_EXPORT}));
+}
+
 TEST_F(ForwardingUserPromptsTest, TheServicesWithOtherPromptsKeepTheSimulationsServices)
 {
     // withPrompts() (a double's services) keeps the executor, the plot defaults and the

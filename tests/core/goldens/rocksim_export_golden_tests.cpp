@@ -64,7 +64,9 @@ using QtRocket::Test::GoldenRockSimExportManifest;
 using QtRocket::Test::GoldenRockSimInputEntry;
 using QtRocket::Test::GoldenRockSimInputKind;
 using QtRocket::Test::GoldenRockSimToolFix;
+using QtRocket::Test::RockSimExpectedWarnings;
 using QtRocket::Test::RockSimExportDesignCase;
+using QtRocket::Test::RockSimMotorLine;
 
 /// The synthetic designs of the family, in the manifest's order.
 constexpr std::array<std::string_view, 4> kSyntheticDesigns{
@@ -989,189 +991,6 @@ TEST(RockSimExportGoldenText, EveryChangeOfASimulationIsReportedAndNothingWithin
 
 // ============================================================================== the export
 
-/// A warning of a simulation's motor, as the tables below hold it: the simulation's name, the
-/// name of the motor's mount, the motor's code, and the element Java files the motor under
-/// though the file's stage of that element does not hold its mount; without an element, a motor
-/// that never ignites and is left out of the file.
-struct MotorLine
-{
-    std::string_view simulation;
-    std::string_view mount;
-    std::string_view code;
-    std::string_view misfiledUnder;
-};
-
-/// The export's warning of @p line.
-[[nodiscard]] std::string warningOf(const MotorLine& line)
-{
-    using QtRocket::RockSimExportContext;
-    if (line.misfiledUnder.empty())
-    {
-        return RockSimExportContext::motorLeftOut(line.code, line.mount, line.simulation,
-                                                  RockSimExportContext::kMotorNeverIgnites);
-    }
-    return RockSimExportContext::motorMisfiled(line.code, line.mount, line.simulation,
-                                               line.misfiledUnder);
-}
-
-/// What the export of one simulation of the design synthetic-simulations warns of. The design
-/// has the stages Sustainer, Boosters (a parallel stage on the sustainer's tube) and Lower stage,
-/// numbered 0, 1 and 2, of which the file holds two: Stage3Parts, the sustainer with its
-/// boosters, and Stage2Parts, the lower stage.
-struct SimulationsFlight
-{
-    /// The simulation's name.
-    std::string_view simulation;
-    /// The code of the sustainer's motor when it never ignites, else empty.
-    std::string_view sustainerThatNeverIgnites;
-    /// The code of the boosters' motor, which is filed under Stage2Engines.
-    std::string_view booster;
-    /// The code of the lower stage's motor, which is filed under Stage1Engines.
-    std::string_view lower;
-};
-
-/// The simulations of the design synthetic-simulations that have motors, in the document's
-/// order (the seventh, "No motors", has none and gives no warning).
-constexpr std::array<SimulationsFlight, 6> kSimulationsFlights{{
-    {.simulation = "Defaults", .sustainerThatNeverIgnites = "", .booster = "C6", .lower = "F52T"},
-    {.simulation                = "Average wind, into the wind",
-     .sustainerThatNeverIgnites = "",
-     .booster                   = "B6",
-     .lower                     = "G80T"},
-    {.simulation                = "Average wind & a rod direction <123>",
-     .sustainerThatNeverIgnites = "",
-     .booster                   = "D21T",
-     .lower                     = "116G126-13A"},
-    {.simulation                = "Multi-level wind, two levels above sea level",
-     .sustainerThatNeverIgnites = "",
-     .booster                   = "C6",
-     .lower                     = "F52T"},
-    {.simulation                = "Multi-level wind, 26 levels above ground",
-     .sustainerThatNeverIgnites = "D12",
-     .booster                   = "C6",
-     .lower                     = "F52T"},
-    {.simulation                = "A motor that never ignites",
-     .sustainerThatNeverIgnites = "D12",
-     .booster                   = "C6",
-     .lower                     = "F52T"},
-}};
-
-/// The motor warnings of the design synthetic-simulations: for each simulation, in the order of
-/// its motors, the sustainer's motor that never ignites and is left out, the boosters' motor,
-/// which Java files under Stage2Engines though the boosters are parts of the file's first stage
-/// (one warning for the two boosters: equal texts), and the lower stage's, which Java files under
-/// Stage1Engines, a stage the file does not have.
-[[nodiscard]] std::vector<MotorLine> simulationsMotorLines()
-{
-    std::vector<MotorLine> lines;
-    for (const SimulationsFlight& flight : kSimulationsFlights)
-    {
-        if (!flight.sustainerThatNeverIgnites.empty())
-        {
-            lines.push_back({.simulation    = flight.simulation,
-                             .mount         = "Sustainer mount",
-                             .code          = flight.sustainerThatNeverIgnites,
-                             .misfiledUnder = ""});
-        }
-        lines.push_back({.simulation    = flight.simulation,
-                         .mount         = "Booster mount",
-                         .code          = flight.booster,
-                         .misfiledUnder = "Stage2Engines"});
-        lines.push_back({.simulation    = flight.simulation,
-                         .mount         = "Lower mount",
-                         .code          = flight.lower,
-                         .misfiledUnder = "Stage1Engines"});
-    }
-    return lines;
-}
-
-/// The warnings of a design's export: those of its parts and stages, then those of its
-/// simulations' motors, each in the export's order.
-struct ExpectedWarnings
-{
-    std::vector<std::string> ofTheDesign;
-    std::vector<MotorLine>   ofTheMotors;
-
-    /// The texts, in the export's order.
-    [[nodiscard]] std::vector<std::string> texts() const
-    {
-        std::vector<std::string> all = ofTheDesign;
-        for (const MotorLine& line : ofTheMotors)
-        {
-            all.push_back(warningOf(line));
-        }
-        return all;
-    }
-};
-
-/// The warnings the export of the design @p input gives, in their order; a design that is not
-/// named gives none (twelve of the examples and the pods and boosters, whose heavy pod's
-/// override covers no subcomponent).
-/// - Four examples hold rail buttons, which the format has no place for: Chute release, Dual
-///   parachute deployment and Parallel booster staging one, Two stage high power rocket two of
-///   one name, which are one warning (equal texts). Dual parachute deployment's override that
-///   covers subcomponents is its stage's, which the file's stage holds: no warning.
-/// - Parallel booster staging has one stage, whose body tube holds the boosters, a parallel
-///   stage: its stage number is 1, so Java files the boosters' motor under Stage2Engines, while
-///   the boosters are parts of the file's one stage, Stage3Parts (one warning for the two
-///   boosters: equal texts).
-/// - Of the airframe the rocket's own mass override, for which the format has no place, the
-///   overrides of the second and the third stage, which do not cover their parts and which the
-///   file holds as those of the whole stages, and the fourth stage, which it cannot hold.
-/// - Of the attachments, in the order of the design: the launch lug of two instances, the rail
-///   button, the three components inside the payload box, a mass component, and the body tube
-///   whose mass override covers its subcomponents.
-/// - Of the simulations those of their engines (simulationsMotorLines()).
-[[nodiscard]] ExpectedWarnings expectedExportWarnings(std::string_view input)
-{
-    using QtRocket::RockSimExportContext;
-    if (input == "example-chute-release" || input == "example-dual-parachute-deployment" ||
-        input == "example-two-stage-high-power-rocket")
-    {
-        return {.ofTheDesign = {RockSimExportContext::componentLeftOut("Rail Button")},
-                .ofTheMotors = {}};
-    }
-    if (input == "example-parallel-booster-staging")
-    {
-        return {.ofTheDesign = {RockSimExportContext::componentLeftOut("Rail Button")},
-                .ofTheMotors = {{.simulation    = "Simulation 1",
-                                 .mount         = "Booster Motor Tube",
-                                 .code          = "E12",
-                                 .misfiledUnder = "Stage2Engines"}}};
-    }
-    if (input == "synthetic-airframe")
-    {
-        return {
-            .ofTheDesign =
-                {
-                    RockSimExportContext::rocketOverride(R"(Airframe: <four> stages & "shapes")"),
-                    RockSimExportContext::stageOverride("Second"),
-                    RockSimExportContext::stageOverride("Third"),
-                    RockSimExportContext::stageLeftOut("Fourth"),
-                },
-            .ofTheMotors = {}};
-    }
-    if (input == "synthetic-attachments")
-    {
-        return {.ofTheDesign =
-                    {
-                        RockSimExportContext::launchLugInstances("Two lugs", 2),
-                        RockSimExportContext::componentLeftOut("Rail buttons"),
-                        RockSimExportContext::componentLeftOut("Boxed parachute"),
-                        RockSimExportContext::componentLeftOut("Boxed tube"),
-                        RockSimExportContext::componentLeftOut("Boxed battery"),
-                        RockSimExportContext::subcomponentOverride(
-                            "Tube with a covering mass override"),
-                    },
-                .ofTheMotors = {}};
-    }
-    if (input == "synthetic-simulations")
-    {
-        return {.ofTheDesign = {}, .ofTheMotors = simulationsMotorLines()};
-    }
-    return {};
-}
-
 /// The differences of the export of the design @p input from OpenRocket's that come from outside
 /// the export (another subsystem's number beyond the comparison's tolerance), pinned as
 /// rockSimTextDifferences() words them, each with the element, its cause and its OpenRocket bug:
@@ -1269,7 +1088,7 @@ TEST_P(RockSimExportGolden, TheExportIsOpenRocketsWithQtRocketsFixes)
     ASSERT_EQ(exported.error, "");
     EXPECT_EQ(QtRocket::Test::rockSimTextDifferences(exported.text, expected),
               pinnedExportDifferences(input));
-    EXPECT_EQ(exported.warnings, expectedExportWarnings(input).texts());
+    EXPECT_EQ(exported.warnings, QtRocket::Test::expectedRockSimExportWarnings(input).texts());
 }
 
 // A save of the design in the RockSim format is that text and nothing else, byte for byte, with
@@ -1497,7 +1316,7 @@ void addRocketLines(const QtRocket::Rocket& rocket, std::vector<std::string>& li
 /// or stands in a stage whose number, which counts the parallel stages, is the line's element
 /// and not the direct stage's that holds the mount (a motor filed under another stage).
 [[nodiscard]] std::string motorLineProblem(const QtRocket::OpenRocketDocument& document,
-                                           const MotorLine&                    line)
+                                           const RockSimMotorLine&             line)
 {
     const std::vector<std::shared_ptr<QtRocket::Simulation>> simulations =
         document.getSimulations();
@@ -1540,10 +1359,10 @@ void addRocketLines(const QtRocket::Rocket& rocket, std::vector<std::string>& li
 
 /// motorLineProblem() of every line of @p lines that has one.
 [[nodiscard]] std::vector<std::string> motorLineProblems(
-    const QtRocket::OpenRocketDocument& document, const std::vector<MotorLine>& lines)
+    const QtRocket::OpenRocketDocument& document, const std::vector<RockSimMotorLine>& lines)
 {
     std::vector<std::string> problems;
-    for (const MotorLine& line : lines)
+    for (const RockSimMotorLine& line : lines)
     {
         if (std::string problem = motorLineProblem(document, line); !problem.empty())
         {
@@ -1562,7 +1381,8 @@ TEST_P(RockSimExportGolden, TheTablesWarningsAreWhatTheDesignHolds)
 {
     const QtRocket::Result<QtRocket::LoadedDocument> loaded = loadDesign();
     ASSERT_TRUE(loaded.has_value());
-    const ExpectedWarnings expected = expectedExportWarnings(GetParam().input);
+    const RockSimExpectedWarnings expected =
+        QtRocket::Test::expectedRockSimExportWarnings(GetParam().input);
     EXPECT_EQ(designLinesOf(loaded->document->getRocket()), sorted(expected.ofTheDesign));
     EXPECT_EQ(motorLineProblems(*loaded->document, expected.ofTheMotors),
               std::vector<std::string>{});
@@ -1804,10 +1624,9 @@ void addPlaces(const QtRocket::RocketComponent& component, PlacesByName& places)
 /// placeDifferences() words them, by their causes. The places the export writes are right.
 /// - Not in the file, or fewer than the design has, each with a save warning: a rail button,
 ///   whatever is inside a mass component, a launch lug's second instance.
-/// - Read by the import, as by OpenRocket's, from what the file holds: a launch lug as 2 mm wider
-///   than its inside, so that its axis moves out; a canted fin set without its cant; the packed
-///   size of a parachute (approximated) and of a shock cord (a hundredth of the cord), whose
-///   fronts move when they are placed from the bottom.
+/// - Read by the import, as by OpenRocket's, from what the file holds: a canted fin set without
+///   its cant; the packed size of a parachute (approximated) and of a shock cord (a hundredth of
+///   the cord), whose fronts move when they are placed from the bottom.
 [[nodiscard]] std::vector<std::string> pinnedPlaceDifferences(std::string_view input)
 {
     if (input == "example-chute-release" || input == "example-dual-parachute-deployment" ||
@@ -1819,10 +1638,6 @@ void addPlaces(const QtRocket::RocketComponent& component, PlacesByName& places)
     if (input == "example-arc-payload-rocket")
     {
         return {R"(Elliptical 12-Gore 12" Parachute: up to 4.13 mm off)"};
-    }
-    if (input == "example-pods-airframes-and-winglets" || input == "example-tube-fin-rocket")
-    {
-        return {"Launch Lug: up to 0.78 mm off"};
     }
     if (input == "example-simulation-extensions")
     {
@@ -1838,7 +1653,6 @@ void addPlaces(const QtRocket::RocketComponent& component, PlacesByName& places)
             "Boxed battery: not in the file",
             "Boxed parachute: not in the file",
             "Boxed tube: not in the file",
-            "Lug: up to 0.70 mm off",
             "Nose parachute: up to 18.75 mm off",
             "Rail buttons: not in the file",
             "Shock cord of 1.25 m: up to 17.50 mm off",

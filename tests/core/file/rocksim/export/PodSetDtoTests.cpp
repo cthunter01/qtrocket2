@@ -662,8 +662,8 @@ struct LugAngles
 }
 
 // A lug's angle and its pod's that make up half a turn, but for a rounding to a little more, are
-// written as half a turn of the same sign. The import subtracts the pod's angle and clamps the
-// difference to [-pi, pi]: so the lug comes back at its own angle, and not at half a turn.
+// written as half a turn of the same sign. The import subtracts the pod's angle: so the lug comes
+// back at its own angle, and not at half a turn.
 TEST(PodSetDto, ALugsAngleOfHalfATurnButForRoundingKeepsItsSign)
 {
     constexpr double kDegree = std::numbers::pi / 180.0;
@@ -677,6 +677,19 @@ TEST(PodSetDto, ALugsAngleOfHalfATurnButForRoundingKeepsItsSign)
     const LugAngles negative = lugAnglesThroughTheFile(-kLug, -kPod);
     EXPECT_EQ(negative.written, -std::numbers::pi);
     EXPECT_NEAR(negative.readBack, -kLug, 1e-9);
+}
+
+// OpenRocket bug 261 (fixed in the import, PodHandler): a lug whose angle and its pod's add up to
+// more than half a turn is written at the same angle within it, and comes back at its own angle.
+// OpenRocket's import clamps the angle less the pod's, -5.28 here, to half a turn.
+TEST(PodSetDto, ALugsAngleBeyondHalfATurnComesBackAsItWas)
+{
+    const LugAngles positive = lugAnglesThroughTheFile(1.0, 2.5);
+    EXPECT_NEAR(positive.written, 3.5 - (2.0 * std::numbers::pi), 1e-9);
+    EXPECT_NEAR(positive.readBack, 1.0, 1e-9);
+    const LugAngles negative = lugAnglesThroughTheFile(-1.0, -2.5);
+    EXPECT_NEAR(negative.written, (2.0 * std::numbers::pi) - 3.5, 1e-9);
+    EXPECT_NEAR(negative.readBack, -1.0, 1e-9);
 }
 
 // A component assembly below a pod takes the pod's angle itself, and what is below that assembly

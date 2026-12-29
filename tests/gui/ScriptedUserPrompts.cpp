@@ -443,6 +443,8 @@ std::string_view ScriptedUserPrompts::kindName(Kind kind)
             return "OK_CANCEL";
         case Kind::SVG_EXPORT_OPTIONS:
             return "SVG_EXPORT_OPTIONS";
+        case Kind::ROCKSIM_EXPORT:
+            return "ROCKSIM_EXPORT";
     }
     QTROCKET_UNREACHABLE();
 }
@@ -697,6 +699,13 @@ void ScriptedUserPrompts::answerSvgExportOptions(std::optional<SvgExportChoice> 
     }
     script(Kind::SVG_EXPORT_OPTIONS,
            Answer(std::in_place_type<std::optional<SvgExportChoice>>, std::move(answer)));
+}
+
+void ScriptedUserPrompts::answerRockSimExport(bool exportDesign, bool doNotAskAgain)
+{
+    script(Kind::ROCKSIM_EXPORT, Answer(std::in_place_type<RockSimExportAnswer>,
+                                        RockSimExportAnswer{.exportDesign  = exportDesign,
+                                                            .doNotAskAgain = doNotAskAgain}));
 }
 
 UserPrompts::InsertPositionAnswer ScriptedUserPrompts::askInsertPosition(
@@ -1082,6 +1091,11 @@ std::optional<UserPrompts::SvgExportChoice> ScriptedUserPrompts::askSvgExportOpt
         }
     }
     return answer;
+}
+
+UserPrompts::RockSimExportAnswer ScriptedUserPrompts::askRockSimExport(QWidget* /*parent*/)
+{
+    return next(makePrompt(Kind::ROCKSIM_EXPORT, {}, {}), RockSimExportAnswer{});
 }
 
 void ScriptedUserPrompts::showMessage(QWidget* /*parent*/, const Message& message)

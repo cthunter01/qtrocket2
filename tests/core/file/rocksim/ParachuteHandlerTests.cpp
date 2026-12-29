@@ -243,6 +243,34 @@ TEST(ParachuteHandler, TheShroudLineMaterialTakesTheDensityReadBeforeIt)
     EXPECT_EQ(line.getDensity(), 0.0003);
 }
 
+// OpenRocket bug 207 (fixed): Import: a negative parachute diameter or shroud line mass is kept.
+// Both are read as 0, and the packed size of a parachute in no tube follows from that diameter.
+TEST(ParachuteHandler, ANegativeDiameterOrShroudLineMassIsReadAsZero)
+{
+    HandlerFixture fixture;
+    WarningSet     warnings;
+
+    BodyTube         tube;
+    ParachuteHandler inTube(fixture.context(), tube, warnings);
+    EXPECT_TRUE(closeElementOf(inTube, "Dia", "-300", warnings));
+    EXPECT_EQ(inTube.getComponent().getDiameter(), 0.0);
+    EXPECT_TRUE(closeElementOf(inTube, "ShroudLineMassPerMM", "-0.0003", warnings));
+    EXPECT_TRUE(closeElementOf(inTube, "ShroudLineMaterial", "Braided nylon", warnings));
+    const Material& line = inTube.getComponent().getLineMaterial();
+    EXPECT_EQ(line.getType(), Material::Type::LINE);
+    EXPECT_EQ(line.getName(), "Braided nylon");
+    EXPECT_EQ(line.getDensity(), 0.0);
+    EXPECT_EQ(warnings.size(), 0U);
+
+    // A pod set takes no parachute: the parachute is in no tree.
+    QtRocket::PodSet pods;
+    ParachuteHandler detached(fixture.context(), pods, warnings);
+    EXPECT_TRUE(closeElementOf(detached, "Dia", "-300", warnings));
+    EXPECT_EQ(detached.getComponent().getDiameter(), 0.0);
+    EXPECT_EQ(detached.getComponent().getRadius(), 0.0);
+    EXPECT_EQ(detached.getComponent().getLength(), 0.0);
+}
+
 // Not OpenRocket's: a shroud line count above the .ork loader's bound is refused, as the .ork
 // loader refuses its <linecount>, and the parachute keeps its count.
 TEST(ParachuteHandler, AShroudLineCountAboveTheBoundIsRefused)

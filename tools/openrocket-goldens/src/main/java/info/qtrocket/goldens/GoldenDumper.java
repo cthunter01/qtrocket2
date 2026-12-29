@@ -31,6 +31,11 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
+import javax.xml.parsers.DocumentBuilderFactory;
+
+import org.w3c.dom.Node;
+import org.w3c.dom.NodeList;
+
 import com.google.inject.AbstractModule;
 import com.google.inject.Guice;
 import com.google.inject.Injector;
@@ -62,7 +67,9 @@ import info.openrocket.core.preset.ComponentPreset;
 import info.openrocket.core.preset.xml.OpenRocketComponentLoader;
 import info.openrocket.core.rocketcomponent.AxialStage;
 import info.openrocket.core.rocketcomponent.FlightConfiguration;
+import info.openrocket.core.rocketcomponent.LaunchLug;
 import info.openrocket.core.rocketcomponent.Rocket;
+import info.openrocket.core.rocketcomponent.RocketComponent;
 import info.openrocket.core.simulation.DefaultSimulationOptionFactory;
 import info.openrocket.core.simulation.SimulationOptions;
 import info.openrocket.core.simulation.SimulationStepperMethod;
@@ -70,6 +77,7 @@ import info.openrocket.core.startup.Application;
 import info.openrocket.core.util.BuildProperties;
 import info.openrocket.core.util.DecalNotFoundException;
 import info.openrocket.core.util.GeodeticComputationStrategy;
+import info.openrocket.core.util.MathUtil;
 import info.openrocket.core.util.TestRockets;
 
 /**
@@ -97,6 +105,22 @@ public final class GoldenDumper {
 	private static final String ROCKSIM_PREFIX = "rocksim-";
 	/** What the manifest calls the RockSim imports (the kind of the entries of its "rocksim"). */
 	private static final String ROCKSIM_KIND = "rocksim";
+	/** RockSim's launch lug and its two diameters, in millimetres (RockSimCommonConstants, LaunchLugHandler). */
+	private static final String ROCKSIM_LAUNCH_LUG = "LaunchLug";
+	private static final String ROCKSIM_OUTER_DIAMETER = "OD";
+	private static final String ROCKSIM_INNER_DIAMETER = "ID";
+	private static final String ROCKSIM_LENGTH = "Len";
+	/** From RockSim's diameters to OpenRocket's radii (RockSimCommonConstants.ROCKSIM_TO_OPENROCKET_RADIUS). */
+	private static final int ROCKSIM_TO_RADIUS = 2000;
+	/** From RockSim's lengths to OpenRocket's (RockSimCommonConstants.ROCKSIM_TO_OPENROCKET_LENGTH). */
+	private static final int ROCKSIM_TO_LENGTH = 1000;
+	/** The number of the OpenRocket bug {@link #fixLaunchLugs} fixes, and what the manifest says of the fix. */
+	private static final int LAUNCH_LUG_BUG = 221;
+	private static final String LAUNCH_LUG_FIX = "Import: a RockSim launch lug's ID sets its outer radius. "
+			+ "OpenRocket's LaunchLugHandler (LaunchLugHandler.java:61-68) gives the ID to LaunchLug.setInnerRadius() "
+			+ "(LaunchLug.java:71-79), which keeps the wall of a new lug, 1 mm, and moves the outside, whatever the OD. "
+			+ "Fixed right after the import, before anything is read of the design: each lug gets the outer radius "
+			+ "OD / 2000 and the wall OD / 2000 - ID / 2000 of its element, as QtRocket's import gives it.";
 
 	/**
 	 * The examples whose re-save WITH simulation data is dumped as well ({@code resave-data/rocket.ork.gz}).
@@ -323,12 +347,13 @@ public final class GoldenDumper {
 		// gave back): whatever OpenRocket's static state keeps from an import cannot reach a file of the
 		// inputs above, and the UUID sequence, reseeded per input, keeps the imports apart.
 		List<Object> rockSimInputs = Json.array();
+		List<Object> launchLugChanges = Json.array();
 		for (Map.Entry<String, Path> rockSim : rockSimByName.entrySet()) {
 			String name = rockSim.getKey();
 			if (!a.only.isEmpty() && !a.only.contains(name)) {
 				continue;
 			}
-			rockSimInputs.add(dumpRockSim(a, name, rockSim.getValue()));
+			rockSimInputs.add(dumpRockSim(a, name, rockSim.getValue(), launchLugChanges));
 		}
 
 		if (a.only.isEmpty()) {
@@ -338,6 +363,13 @@ public final class GoldenDumper {
 			resaves.put("inputs", resaveInputs);
 			Map<String, Object> rocksim = Json.object();
 			rocksim.put("inputs", rockSimInputs);
+			Map<String, Object> launchLugFix = Json.object();
+			launchLugFix.put("bug", LAUNCH_LUG_BUG);
+			launchLugFix.put("description", LAUNCH_LUG_FIX);
+			launchLugFix.put("changes", launchLugChanges);
+			List<Object> toolFixes = Json.array();
+			toolFixes.add(launchLugFix);
+			rocksim.put("toolFixes", toolFixes);
 			writeManifest(a, environment.databases(), inputs, resaves, rocksim, presets);
 		} else {
 			log("--only given: manifest.json not written");
@@ -812,15 +844,18 @@ public final class GoldenDumper {
 
 	/**
 	 * {@code rocksim-<name>/}: the RockSim design file {@code file} of tests/data/rkt as OpenRocket imports it
-	 * (GeneralRocketLoader, in the harness's environment; the import reads no motor and no preset), in the
-	 * order of an example's default pass: {@code resave/rocket.ork} (OpenRocketSaver's XML of the design as
-	 * imported, without simulation data: an import brings no simulation), {@code load.json} (what the import
-	 * gave besides the design: {@link #rockSimLoad}), then, settled, {@code geometry.json}, {@code mass.json},
-	 * {@code aero.json} and {@code figure.json} ({@link #dumpDesign}). A RockSim file stores no component id:
-	 * the loader draws every one from the UUID sequence, reseeded from the input's name. Returns the entry of
-	 * the manifest's {@code rocksim.inputs}.
+	 * (GeneralRocketLoader, in the harness's environment; the import reads no motor and no preset) with
+	 * QtRocket's fix of OpenRocket bug 221 made right after ({@link #fixLaunchLugs}; the only fix, and
+	 * {@code name} goes to {@code launchLugChanges} when it changes the design), in the order of an example's
+	 * default pass: {@code resave/rocket.ork} (OpenRocketSaver's XML of the design as imported, without
+	 * simulation data: an import brings no simulation), {@code load.json} (what the import gave besides the
+	 * design: {@link #rockSimLoad}), then, settled, {@code geometry.json}, {@code mass.json}, {@code aero.json}
+	 * and {@code figure.json} ({@link #dumpDesign}). A RockSim file stores no component id: the loader draws
+	 * every one from the UUID sequence, reseeded from the input's name. Returns the entry of the manifest's
+	 * {@code rocksim.inputs}.
 	 */
-	private static Map<String, Object> dumpRockSim(Arguments a, String name, Path file) throws Exception {
+	private static Map<String, Object> dumpRockSim(Arguments a, String name, Path file,
+			List<Object> launchLugChanges) throws Exception {
 		log(name);
 		Map<String, Object> entry = Json.object();
 		entry.put("name", name);
@@ -830,6 +865,9 @@ public final class GoldenDumper {
 		DeterministicUuids.reseed(name + a.uuidSalt);
 		GeneralRocketLoader loader = new GeneralRocketLoader(file.toFile());
 		OpenRocketDocument doc = loader.load();
+		if (fixLaunchLugs(file, doc.getRocket())) {
+			launchLugChanges.add(name);
+		}
 
 		Path dir = a.out.resolve(name);
 		resave(Pass.DEFAULT, dir, doc);
@@ -840,6 +878,63 @@ public final class GoldenDumper {
 		ComponentIndex index = new ComponentIndex(rocket);
 		dumpDesign(Pass.DEFAULT, dir, name, rocket, index, loader.getWarnings(), entry);
 		return entry;
+	}
+
+	/**
+	 * QtRocket's fix of OpenRocket bug 221 in {@code rocket}, the import of the RockSim file {@code file}
+	 * ({@link #LAUNCH_LUG_FIX}): the launch lugs of the file in document order are those of the rocket in
+	 * pre-order, and each gets the size of its element, computed as QtRocket's LaunchLugHandler does (both
+	 * numbers divided first: the goldens hold the last bits). Another number of lugs, and a lug whose length is
+	 * not its element's, which the fix would pair with the wrong one, is an IllegalStateException. Returns
+	 * whether a lug has another size than OpenRocket's import gave it (a lug whose wall is 1 mm has not).
+	 */
+	private static boolean fixLaunchLugs(Path file, Rocket rocket) throws Exception {
+		NodeList elements = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file.toFile())
+				.getElementsByTagName(ROCKSIM_LAUNCH_LUG);
+		List<LaunchLug> lugs = new ArrayList<>();
+		for (RocketComponent component : new ComponentIndex(rocket).components()) {
+			if (component instanceof LaunchLug lug) {
+				lugs.add(lug);
+			}
+		}
+		if (elements.getLength() != lugs.size()) {
+			throw new IllegalStateException(file + " has " + elements.getLength() + " launch lugs, its import "
+					+ lugs.size());
+		}
+		boolean changed = false;
+		for (int i = 0; i < lugs.size(); i++) {
+			LaunchLug lug = lugs.get(i);
+			double fileLength = rockSimNumber(file, elements.item(i), ROCKSIM_LENGTH) / ROCKSIM_TO_LENGTH;
+			if (!MathUtil.equals(lug.getLength(), fileLength)) {
+				throw new IllegalStateException(file + ": launch lug " + i + " of the import is " + lug.getLength()
+						+ " m long, that of the file " + fileLength + " m");
+			}
+			double outerRadius = lug.getOuterRadius();
+			double thickness = lug.getThickness();
+			double fileOuterRadius = rockSimNumber(file, elements.item(i), ROCKSIM_OUTER_DIAMETER) / ROCKSIM_TO_RADIUS;
+			double fileInnerRadius = rockSimNumber(file, elements.item(i), ROCKSIM_INNER_DIAMETER) / ROCKSIM_TO_RADIUS;
+			lug.setOuterRadius(fileOuterRadius);
+			lug.setThickness(fileOuterRadius - fileInnerRadius);
+			changed |= lug.getOuterRadius() != outerRadius || lug.getThickness() != thickness;
+		}
+		return changed;
+	}
+
+	/** The number of the only child element {@code name} of {@code part}, a part of the RockSim file {@code file}. */
+	private static double rockSimNumber(Path file, Node part, String name) {
+		String text = null;
+		for (Node child = part.getFirstChild(); child != null; child = child.getNextSibling()) {
+			if (name.equals(child.getNodeName())) {
+				if (text != null) {
+					throw new IllegalStateException(file + ": a " + part.getNodeName() + " with two " + name);
+				}
+				text = child.getTextContent();
+			}
+		}
+		if (text == null) {
+			throw new IllegalStateException(file + ": a " + part.getNodeName() + " without " + name);
+		}
+		return Double.parseDouble(text);
 	}
 
 	/**
@@ -1161,8 +1256,8 @@ public final class GoldenDumper {
 	 * Writes manifest.json. {@code resaves} holds what the re-saves of the legacy files and of the
 	 * saver-coverage documents and the re-saves with simulation data add (README.md, "resaves"),
 	 * {@code rocksim} the imports of the RockSim design files (README.md, "RockSim imports"), a list of its
-	 * own that no reader of "inputs" or "resaves" meets, and {@code presets} the entry of the preset golden
-	 * (PresetDumper.writeTo()), the last one.
+	 * own that no reader of "inputs" or "resaves" meets, with the fixes made in them, and {@code presets} the
+	 * entry of the preset golden (PresetDumper.writeTo()), the last one.
 	 */
 	private static void writeManifest(Arguments a, Map<String, Object> databases, List<Map<String, Object>> inputs,
 			Map<String, Object> resaves, Map<String, Object> rocksim, Map<String, Object> presets) throws IOException {

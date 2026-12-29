@@ -25,15 +25,15 @@ class RocketComponent;
 /// closeElement() reads, after RecoveryDeviceHandler's elements (<Thickness>, <CalcMass>;
 /// PositionDependentHandler's <Xb>, <LocationMode>), in RockSim's units
 /// (ParachuteHandler.java:66-116):
-/// - <Dia>, millimetres: the diameter. RockSim has no packed radius, so the parachute's packed
-///   radius and length are approximated: 0.9 times the outer radius of a body tube parent, 0.9
-///   times the inner radius of an inner tube parent, and a fortieth of the diameter otherwise
-///   (also when the parachute is in no tree);
+/// - <Dia>, millimetres: the diameter, no less than 0. RockSim has no packed radius, so the
+///   parachute's packed radius and length are approximated: 0.9 times the outer radius of a body
+///   tube parent, 0.9 times the inner radius of an inner tube parent, and a fortieth of the
+///   diameter otherwise (also when the parachute is in no tree);
 /// - <ShroudLineCount>: the number of shroud lines, no less than 0;
 /// - <ShroudLineLen>, millimetres: the length of the shroud lines, no less than 0;
 /// - <SpillHoleDia>, millimetres: not supported; one above 0 gives "Parachute spill holes are not
 ///   supported. Ignoring.";
-/// - <ShroudLineMassPerMM>: the density of the shroud lines' material, which
+/// - <ShroudLineMassPerMM>: the density of the shroud lines' material, no less than 0, which
 ///   <ShroudLineMaterial>, the name of that material, must come after: it sets the line material
 ///   of that name and density (BaseHandler::createCustomMaterial(), a line material);
 /// - <DragCoefficient>: the drag coefficient;
@@ -42,6 +42,11 @@ class RocketComponent;
 /// plain text (a parachute has no parts). endHandler() is RecoveryDeviceHandler's.
 ///
 /// Deviations from OpenRocket:
+/// - OpenRocket bug 207 (fixed): Import: a negative parachute diameter or shroud line mass is kept.
+///   Java reads <Dia> and <ShroudLineMassPerMM> as they are (ParachuteHandler.java:71 and
+///   101-102), most other dimensions of the import no less than 0 (a fin set's are read as they
+///   are): the parachute has a negative diameter, or shroud lines of a negative mass. Here both are
+///   read as 0, and the packed size of a parachute in no tube follows from that diameter.
 /// - A <ShroudLineCount> above the .ork loader's bound DocumentConfig::kMaxCount is refused with
 ///   LoaderWarnings::countAboveBound() (the bound of the .ork loader's Parachute:linecount), and
 ///   the parachute keeps the count it had. OpenRocket has no bound.

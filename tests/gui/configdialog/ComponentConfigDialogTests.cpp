@@ -1041,6 +1041,10 @@ public:
     {
         return m_delegate->askSvgExportOptions(parent, request);
     }
+    [[nodiscard]] RockSimExportAnswer askRockSimExport(QWidget* parent) override
+    {
+        return m_delegate->askRockSimExport(parent);
+    }
     void showMessage(QWidget* parent, const Message& message) override
     {
         m_delegate->showMessage(parent, message);

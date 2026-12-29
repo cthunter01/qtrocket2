@@ -1057,6 +1057,25 @@ TEST_F(ScriptedUserPromptsTest, AnSvgExportOfAComponentTheRequestDoesNotOfferFai
     EXPECT_FALSE(choice.has_value());
 }
 
+TEST_F(ScriptedUserPromptsTest, AnswersTheRockSimExportsWarningAndCancelsWithoutAScript)
+{
+    ScriptedUserPrompts prompts;
+    prompts.answerRockSimExport(true);
+    prompts.answerRockSimExport(false, true);
+    EXPECT_EQ(prompts.askRockSimExport(nullptr),
+              (UserPrompts::RockSimExportAnswer{.exportDesign = true, .doNotAskAgain = false}));
+    EXPECT_EQ(prompts.askRockSimExport(nullptr),
+              (UserPrompts::RockSimExportAnswer{.exportDesign = false, .doNotAskAgain = true}));
+    UserPrompts::RockSimExportAnswer unscripted{.exportDesign = true, .doNotAskAgain = true};
+    EXPECT_NONFATAL_FAILURE(unscripted = prompts.askRockSimExport(nullptr),
+                            "unexpected ROCKSIM_EXPORT question: the script has no answer left");
+    EXPECT_EQ(unscripted, UserPrompts::RockSimExportAnswer{});
+    // The warning's texts belong to the dialog: the record holds none.
+    ASSERT_EQ(prompts.prompts().size(), 3U);
+    EXPECT_EQ(prompts.prompts().front().kind, ScriptedUserPrompts::Kind::ROCKSIM_EXPORT);
+    EXPECT_TRUE(prompts.prompts().front().texts.isEmpty());
+}
+
 TEST_F(ScriptedUserPromptsTest, AnUnscriptedQuestionFailsTheTestAndCancels)
 {
     ScriptedUserPrompts            prompts;

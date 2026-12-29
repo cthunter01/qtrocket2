@@ -414,6 +414,24 @@ TEST(FinSetHandler, ANumberThatCannotBeReadGivesTheWarningOfTheImport)
     EXPECT_EQ(run.finSet->getFinCount(), 3);
 }
 
+// The dimensions of a fin set are read as they are, unlike most of the other parts
+// (FinSetHandler.java:222-249), and a fin set keeps a negative tab length or height as it is
+// (FinSet::setTabLength()), as in Java. One of the two alone makes no tab: it has no mass.
+TEST(FinSetHandler, ANegativeTabLengthIsKeptAsInJavaAndMakesNoTab)
+{
+    HandlerFixture  fixture;
+    BodyTube        tube;
+    const FinSetRun run = runFinSet(fixture, tube,
+                                    trapezoidXml("<TabLength>-20</TabLength><TabDepth>5</TabDepth>"
+                                                 "<TabOffset>0</TabOffset>"));
+    ASSERT_NE(run.finSet, nullptr);
+    EXPECT_EQ(run.run.texts(), Texts{});
+    EXPECT_EQ(run.finSet->getTabLength(), -0.02);
+    EXPECT_EQ(run.finSet->getTabHeight(), 0.005);
+    EXPECT_FALSE(run.finSet->hasTab());
+    EXPECT_TRUE(run.finSet->isTabTrivial());
+}
+
 // Not OpenRocket's: a fin set is attached within the .ork loader's bounds, its fins counted among
 // the instances of the rocket (BaseHandler::fitsLoaderBounds()).
 TEST(FinSetHandler, AFinSetBeyondTheBoundOnInstancesIsNotAttached)

@@ -103,10 +103,11 @@ import info.openrocket.swing.gui.figure3d.scene.properties.GraphicsQualitySettin
  * tests/gui/exit/design_view_3d_exit_tests.cpp, AnalysisToolsInteropSave of
  * tests/gui/exit/analysis_tools_exit_tests.cpp, FlightDataInteropSave of
  * tests/gui/exit/flight_data_interop_tests.cpp, View3DSettingsInteropSave of
- * tests/gui/exit/view3d_settings_interop_tests.cpp and the writers of Milestone 7's analysis tools of
- * tests/gui/exit/analysis_interop_tests.cpp, named {@code <input>.<form>.ork}, the form being
- * {@code zip-data}, {@code zip-nodata}, {@code plain-data} or {@code plain-nodata}) and gets from each the
- * design it gets from its own save of the same input.
+ * tests/gui/exit/view3d_settings_interop_tests.cpp, the writers of Milestone 7's analysis tools of
+ * tests/gui/exit/analysis_interop_tests.cpp and Milestone 8's RockSimImportInteropSave and
+ * RockSimExportInteropSave of tests/gui/exit/rocksim_interop_tests.cpp, named {@code <input>.<form>.ork}, the form
+ * being {@code zip-data}, {@code zip-nodata}, {@code plain-data} or {@code plain-nodata}, and the RockSim export
+ * {@code <input>.rkt}) and gets from each the design it gets from its own save of the same input.
  * <p>
  * The inputs are those of the goldens' manifest: the sixteen examples (an archive saved with the
  * document's default storage options, and plain XML without simulation data), the thirteen test
@@ -135,16 +136,22 @@ import info.openrocket.swing.gui.figure3d.scene.properties.GraphicsQualitySettin
  * its dialogs (a simulation's extensions, the custom expressions with a run of a simulation, Apply optimization, a
  * simulation's Monte Carlo settings), saved with Save as; the input
  * is the example, loaded as for its own saves and changed by OpenRocket's own API as QtRocket's GUI changed it,
- * {@link GuiEdit}). Each input is loaded in the environment of its goldens: the harness's (the examples, the flights
- * QtRocket ran, the design with the 3D preferences, the examples QtRocket's GUI changed and the coverage documents),
- * the legacy
+ * {@link GuiEdit}); and Milestone 8's two of the RockSim format: the design QtRocket's GUI imported
+ * ({@value #GUI_IMPORT_INPUT}: {@value #GUI_IMPORT_FILE} of tests/data/rkt through File &gt; Import &gt; RockSim, saved
+ * with Save as; the input is the .rkt, which OpenRocket's own loader imports) and the RockSim file QtRocket's GUI
+ * exported ({@value #GUI_EXPORT_INPUT}: the example {@value #GUI_EXPORT_EXAMPLE} through File &gt; Export as &gt;
+ * RockSim; the input is OpenRocket's own export of that example in the goldens; its check is one of its own,
+ * {@link #checkRockSimExport}). Each input is loaded in the environment of its goldens: the harness's (the examples,
+ * the flights QtRocket ran, the design with the 3D preferences, the examples QtRocket's GUI changed, the RockSim file
+ * it exported and the coverage documents), the legacy
  * files' ({@link GoldenDumper#legacyInjector}), the seven motors of TestRockets with no component preset
  * (the test rockets, whose motors are synthetic) or that of OpenRocket's GUI after its start-up, in which
  * tools/openrocket-gui-reference loads the saved design: without a motor and a preset for the from-scratch
  * design (the reference's version 1 bypasses both, {@link #guiInjector}), with the bundled ones for the
- * tabs' scenarios (the start-up of versions 2 to 6, {@link #guiTabInjector}).
+ * tabs' scenarios and for the RockSim design QtRocket's GUI imported (the start-up of versions 2 to 6,
+ * {@link #guiTabInjector}).
  * <p>
- * Per file, with Q OpenRocket's load of QtRocket's save, O its load of the input (for an example QtRocket's GUI
+ * Per .ork file, with Q OpenRocket's load of QtRocket's save, O its load of the input (for an example QtRocket's GUI
  * changed, {@link #GUI_EDITS}, with the same changes made by OpenRocket's own API: the reference, {@link GuiEdit})
  * and OO its load of its own save of O in the same form (the first save of a fresh load, as QtRocket's is):
  * <ul>
@@ -158,7 +165,8 @@ import info.openrocket.swing.gui.figure3d.scene.properties.GraphicsQualitySettin
  * for byte, but for the lines of {@link #ALLOWED_RESAVE_CHANGES} (decided deviations, and the statuses of
  * the simulations whose extensions QtRocket's GUI changed: OpenRocket bug 136), the ids that the
  * input does not name numbered on both sides (every id for the GUI's from-scratch design, whose
- * component ids QtRocket's GUI drew; for a scenario of the tab, the ids that the design file it opens
+ * component ids QtRocket's GUI drew, and for the design it imported, as a RockSim file names none; for a scenario
+ * of the tab, the ids that the design file it opens
  * does not name: the configurations New and Duplicate made), and the {@code <pref>} lines of {@code <docprefs>}
  * in one order on both sides (OpenRocket writes them in the order of its HashMap, which for keys of one bucket is
  * the order of the file its load read: {@link #withSortedDocprefLines}). Not the committed re-save: OpenRocket's
@@ -171,9 +179,10 @@ import info.openrocket.swing.gui.figure3d.scene.properties.GraphicsQualitySettin
  * "resave/rocket.ork"), and for a coverage document or a legacy file whose components have the same
  * ids in Q and OO (a loader draws the component ids of the formats 1.0 to 1.8, which store none, and
  * OpenRocket's sums follow them in the last bit; the GUI's from-scratch design has other ids than
- * OpenRocket's save of the scenario too; the report lists a comparison it leaves out under "not
- * compared"), for a scenario of the tab, whose components keep the ids of the file it opens, and for an
- * example QtRocket's GUI changed (whose rocket Apply optimization changes: OO is the reference);</li>
+ * OpenRocket's save of the scenario too, and the design it imported other ids than OpenRocket's import; the report
+ * lists a comparison it leaves out under "not compared"), for a scenario of the tab, whose components keep the ids of
+ * the file it opens, and for an example QtRocket's GUI changed (whose rocket Apply optimization changes: OO is the
+ * reference);</li>
  * <li>the options of every simulation of Q are those of O (or of OO, where OpenRocket's own save
  * changes them); for an example or a test rocket also, made reproducible as the harness makes them,
  * the options and extensions of the golden simulation documents (and the harness's record of what it
@@ -229,12 +238,17 @@ import info.openrocket.swing.gui.figure3d.scene.properties.GraphicsQualitySettin
  * ImageIO reads it as a PNG image {@value #PREVIEW_WIDTH} wide and {@value #PREVIEW_MIN_HEIGHT} to
  * {@value #PREVIEW_MAX_HEIGHT} high; its pixels are never compared (they hold text).</li>
  * </ul>
+ * For the RockSim file QtRocket's GUI exported, with Q OpenRocket's import of it and O its import of its own export:
+ * Q loads without a warning, its components are those the goldens record of OpenRocket's import of its own export, and
+ * the re-save of Q is that of O, the ids numbered and the numbers within {@value #ROCKSIM_NUMBER_TOLERANCE}
+ * ({@link #checkRockSimExport}).
+ * <p>
  * Prints a report on standard output, every file with what was checked, allowed, not compared and found, and
  * exits with 0 when every file passes and every allowance was used as often as {@link #EXPECTED_ALLOWANCES}
  * says, 1 otherwise and 2 on a usage error.
  * <p>
  * Usage: {@code InteropCheck --openrocket <checkout> --goldens <tests/data/goldens> --examples <data/examples>
- * --legacy <tests/data/ork> --saves <directory> --work <directory>}
+ * --legacy <tests/data/ork> --rocksim <tests/data/rkt> --saves <directory> --work <directory>}
  */
 public final class InteropCheck {
 
@@ -246,10 +260,11 @@ public final class InteropCheck {
 	 * design of a scenario of a tab (the Motors &amp; Configuration tab's, the Flight simulations tab's, the Design
 	 * tab's, the Design tab's design view's in 3D, the analysis tools'), GUI_RUN an example with a flight QtRocket's
 	 * GUI ran, GUI_DOCPREFS the example with the 3D document preferences QtRocket's GUI set, GUI_EDIT an example
-	 * QtRocket's GUI changed with the tools of Milestone 7 ({@link GuiEdit}).
+	 * QtRocket's GUI changed with the tools of Milestone 7 ({@link GuiEdit}), GUI_IMPORT the RockSim design QtRocket's
+	 * GUI imported and saved, GUI_EXPORT the RockSim file it exported.
 	 */
 	private enum Kind {
-		EXAMPLE, TEST_ROCKET, LEGACY, COVERAGE, GUI, GUI_TAB, GUI_RUN, GUI_DOCPREFS, GUI_EDIT
+		EXAMPLE, TEST_ROCKET, LEGACY, COVERAGE, GUI, GUI_TAB, GUI_RUN, GUI_DOCPREFS, GUI_EDIT, GUI_IMPORT, GUI_EXPORT
 	}
 
 	/**
@@ -697,15 +712,63 @@ public final class InteropCheck {
 	}
 
 	/**
+	 * The RockSim design QtRocket's GUI imported (Milestone 8): {@value #GUI_IMPORT_FILE} opened with File &gt; Import
+	 * &gt; RockSim and saved with Save as, an archive without simulation data (RockSimImportInteropSave of
+	 * tests/gui/exit/rocksim_interop_tests.cpp, whose constants are kGuiRockSimImportInput and kGuiRockSimImportFile of
+	 * tests/core/goldens/GuiInteropInputs.h). OpenRocket's own import of the file is the input. A RockSim file names no
+	 * id, so both loaders draw every one.
+	 */
+	private static final String GUI_IMPORT_INPUT = "gui-rocksim-import";
+
+	/**
+	 * The RockSim file of {@link #GUI_IMPORT_INPUT} in tests/data/rkt, a source of the manifest's {@code rocksim}
+	 * entries: 30 components, two launch lugs among them, imported without a warning, and with nothing that QtRocket's
+	 * fixes of OpenRocket's import (bugs 206, 207, 221, 261 and 262) would change: both programs import one design.
+	 */
+	private static final String GUI_IMPORT_FILE = "apocdecals.rkt";
+
+	/**
+	 * The RockSim file QtRocket's GUI exported (Milestone 8): the example {@value #GUI_EXPORT_EXAMPLE} opened with
+	 * File &gt; Open and exported with File &gt; Export as &gt; RockSim, {@code gui-rocksim-export.rkt}, the one file of
+	 * the check that is no .ork (RockSimExportInteropSave of tests/gui/exit/rocksim_interop_tests.cpp, whose constants
+	 * are kGuiRockSimExportInput and kGuiRockSimExportExample of tests/core/goldens/GuiInteropInputs.h).
+	 */
+	private static final String GUI_EXPORT_INPUT = "gui-rocksim-export";
+
+	/**
+	 * The example of {@link #GUI_EXPORT_INPUT}, an input of the manifest and of the rocksim-export goldens
+	 * (tools/openrocket-interchange): three stages and two launch lugs, exported without a warning, and OpenRocket
+	 * imports its export without one.
+	 */
+	private static final String GUI_EXPORT_EXAMPLE = "example-three-stage-low-power-rocket";
+
+	/** The directory of the RockSim export goldens in the goldens, one directory per design. */
+	private static final String ROCKSIM_EXPORT_GOLDENS = "interchange/rocksim-export";
+
+	/** The name of the RockSim export of a design in its directory of {@link #ROCKSIM_EXPORT_GOLDENS}. */
+	private static final String ROCKSIM_EXPORT_FILE = "export.rkt";
+
+	/** What ends the name of a RockSim file among the saves. */
+	private static final String ROCKSIM_SUFFIX = ".rkt";
+
+	/**
+	 * How far, relative to the larger or absolute, a number of the re-save of QtRocket's RockSim export may be from
+	 * that of OpenRocket's: Java's mathematical functions and those of the C++ library differ in the last bits (the
+	 * C++ golden tests compare the texts of the exports within the same relative tolerance).
+	 */
+	private static final double ROCKSIM_NUMBER_TOLERANCE = 1e-9;
+
+	/**
 	 * An input of the manifest, or a design of the GUI: what OpenRocket loads as the input ({@code source}),
 	 * the golden simulation documents of an example or a test rocket ({@code simulations}, relative to the
 	 * goldens; an example's for a flight QtRocket ran), the failure of OpenRocket's archive of a legacy file
 	 * ({@code archiveError}, or null), for a scenario of a tab the design file it opens ({@code opened}, whose
 	 * ids the saves keep; null otherwise), the example whose goldens describe the design ({@code example}: an
-	 * example's own name, the example of a flight QtRocket ran or of an example QtRocket's GUI changed; null
-	 * otherwise), the simulations QtRocket ran ({@code ran}: those of a flight QtRocket ran or of an example QtRocket's
-	 * GUI changed, empty otherwise) and, for an example QtRocket's GUI changed, what OpenRocket's API makes of the
-	 * input's load to give the reference ({@code edit}, {@link GuiEdit}; null otherwise).
+	 * example's own name, the example of a flight QtRocket ran, of an example QtRocket's GUI changed or of the one it
+	 * exported as RockSim; null otherwise), the simulations QtRocket ran ({@code ran}: those of a flight QtRocket ran
+	 * or of an example QtRocket's GUI changed, empty otherwise) and, for an example QtRocket's GUI changed, what
+	 * OpenRocket's API makes of the input's load to give the reference ({@code edit}, {@link GuiEdit}; null
+	 * otherwise).
 	 */
 	private record Input(String name, Kind kind, Path source, List<String> simulations, String archiveError,
 			Path opened, String example, Set<Integer> ran, ReferenceEdit edit) {
@@ -814,7 +877,7 @@ public final class InteropCheck {
 	 * that differs fails the check, so that an allowance cannot hide a new case of its kind.
 	 */
 	private static final Map<String, Integer> EXPECTED_ALLOWANCES = Map.of("U8", 13, "D1 and E4", 2,
-			"D11 and L10", 1, SYNTHETIC_DIGESTS, 26, ROCKSIM_WRITER, 1, PREVIEW_IMAGE, 14, BUG_136, 3);
+			"D11 and L10", 1, SYNTHETIC_DIGESTS, 26, ROCKSIM_WRITER, 1, PREVIEW_IMAGE, 15, BUG_136, 3);
 
 	/** A synthetic digest of TestRockets, as the name of an entry gives it: "digest A8 test". */
 	private static final Pattern SYNTHETIC_DIGEST = Pattern.compile("digest [A-Z][0-9]+ test");
@@ -835,6 +898,7 @@ public final class InteropCheck {
 		Path goldens;
 		Path examples;
 		Path legacy;
+		Path rocksim;
 		Path saves;
 		Path work;
 	}
@@ -859,11 +923,15 @@ public final class InteropCheck {
 			Injector guiTab) {
 		Injector of(Kind kind) {
 			return switch (kind) {
-				case EXAMPLE, COVERAGE, GUI_RUN, GUI_DOCPREFS, GUI_EDIT -> harness;
+				case EXAMPLE, COVERAGE, GUI_RUN, GUI_DOCPREFS, GUI_EDIT, GUI_EXPORT -> harness;
 				case LEGACY -> legacy;
 				case TEST_ROCKET -> testRockets;
 				case GUI -> gui;
-				case GUI_TAB -> guiTab;
+				// An imported fin set keeps the default material of a new one for its fillets, which no RockSim
+				// file names and every save writes (<filletmaterial>): in a program that started as its users
+				// start it, as QtRocket's GUI did, the Balsa its start-up stores for fin sets, in the harness's
+				// environment the Cardboard of OpenRocket's test preferences.
+				case GUI_TAB, GUI_IMPORT -> guiTab;
 			};
 		}
 	}
@@ -910,7 +978,9 @@ public final class InteropCheck {
 		for (Input input : inputs) {
 			for (String file : expectedFiles(input, saves, reports)) {
 				expected.add(file);
-				reports.add(check(a, injectors, input, saves.get(file), processDirectory));
+				reports.add(input.kind() == Kind.GUI_EXPORT
+						? checkRockSimExport(injectors, input, saves.get(file))
+						: check(a, injectors, input, saves.get(file), processDirectory));
 			}
 		}
 		for (String file : saves.keySet()) {
@@ -918,9 +988,10 @@ public final class InteropCheck {
 				Report report = new Report(file);
 				report.failures.add("not checked: the file name (<input>.<form>.ork) names no input of the manifest "
 						+ "(or " + GUI_INPUT + ", gui-<scenario> of " + GUI_TAB_SCENARIOS + ", a flight of "
-						+ GUI_RUNS.stream().map(GuiRun::input).toList() + ", " + GUI_DOCPREFS_INPUT + " or one of "
-						+ GUI_EDITS.stream().map(GuiEdit::input).toList() + ") with that form, or a second save of one "
-						+ "kind");
+						+ GUI_RUNS.stream().map(GuiRun::input).toList() + ", " + GUI_DOCPREFS_INPUT + ", one of "
+						+ GUI_EDITS.stream().map(GuiEdit::input).toList() + " or " + GUI_IMPORT_INPUT
+						+ ") with that form, or a second save of one kind; the only RockSim file is " + GUI_EXPORT_INPUT
+						+ ROCKSIM_SUFFIX);
 				reports.add(report);
 			}
 		}
@@ -940,15 +1011,16 @@ public final class InteropCheck {
 				case "--goldens" -> a.goldens = value;
 				case "--examples" -> a.examples = value;
 				case "--legacy" -> a.legacy = value;
+				case "--rocksim" -> a.rocksim = value;
 				case "--saves" -> a.saves = value;
 				case "--work" -> a.work = value;
 				default -> throw new IllegalArgumentException("Unknown option " + option);
 			}
 		}
-		if (a.openrocket == null || a.goldens == null || a.examples == null || a.legacy == null || a.saves == null
-				|| a.work == null) {
+		if (a.openrocket == null || a.goldens == null || a.examples == null || a.legacy == null || a.rocksim == null
+				|| a.saves == null || a.work == null) {
 			throw new IllegalArgumentException("Usage: InteropCheck --openrocket <checkout> --goldens <dir> "
-					+ "--examples <dir> --legacy <dir> --saves <dir> --work <dir>");
+					+ "--examples <dir> --legacy <dir> --rocksim <dir> --saves <dir> --work <dir>");
 		}
 		return a;
 	}
@@ -1014,7 +1086,9 @@ public final class InteropCheck {
 	 * scenario (GuiReferenceEnvironment(Databases::BUNDLED) of tests/core/goldens/GuiReferenceEnvironment.h):
 	 * the bundled motors and component presets (the harness's databases: initial_motors.db, 1458 motor sets of
 	 * 1588 motors, and the 5228 presets of the .orc files, as the start-up's state.json records them) and the
-	 * default component materials of {@link #guiInjector}, the test preferences otherwise.
+	 * default component materials of {@link #guiInjector}, the test preferences otherwise. The RockSim design
+	 * QtRocket's GUI imported is loaded in it too, for those default materials: its fin sets' fillets get them
+	 * (Injectors.of()).
 	 */
 	private static Injector guiTabInjector(GoldenDumper.Environment environment) {
 		GuiStartupPreferences preferences = new GuiStartupPreferences();
@@ -1080,12 +1154,15 @@ public final class InteropCheck {
 
 	/**
 	 * The inputs of the manifest: "inputs" (examples and test rockets), then "resaves.inputs" (its "rocksim", the
-	 * RockSim imports, is no input of the check: their saves are held to OpenRocket's re-saves by the C++ golden
-	 * test RockSimImportGolden, and no saver of QtRocket's writes a RockSim file); and last the
+	 * RockSim imports, are no inputs of the check: the core's saves of the imports are held to OpenRocket's re-saves by
+	 * the C++ golden test RockSimImportGolden, and those of its GUI by RockSimImportExitGolden); and last the
 	 * GUI's from-scratch design, the designs of the tabs' scenarios, the flights QtRocket's GUI ran, the design
-	 * with the 3D document preferences its GUI set and the examples its GUI changed ({@link #GUI_EDITS}), which the
+	 * with the 3D document preferences its GUI set, the examples its GUI changed ({@link #GUI_EDITS}), the RockSim
+	 * design it imported and saved ({@link #GUI_IMPORT_INPUT}: one import of the manifest's "rocksim", read by
+	 * OpenRocket from QtRocket's file) and the RockSim file it exported ({@link #GUI_EXPORT_INPUT}), which the
 	 * manifest does not list. Throws IllegalStateException when the design file a scenario opens is not the one of
-	 * its reference, the example of a flight, of the 3D preferences or of a change is no input of the manifest,
+	 * its reference, the RockSim file of the import not the one of the manifest, the example of a flight, of the 3D
+	 * preferences, of a change or of the RockSim export is no input of the manifest,
 	 * {@link #GUI_DOCPREFS} is no table of the 3D preferences, or
 	 * {@link #BUG_126_DROPPED_DOCPREFS} names another input than those it may ({@link #checkBug126Table}).
 	 */
@@ -1153,6 +1230,15 @@ public final class InteropCheck {
 			inputs.add(new Input(edit.input(), Kind.GUI_EDIT, example.source(), example.simulations(), null, null,
 					example.name(), edit.ran(), edit.edit()));
 		}
+		inputs.add(new Input(GUI_IMPORT_INPUT, Kind.GUI_IMPORT, importedFile(a, manifest), List.of(), null, null, null,
+				Set.of(), null));
+		if (!examples.containsKey(GUI_EXPORT_EXAMPLE)) {
+			throw new IllegalStateException("the example " + GUI_EXPORT_EXAMPLE + " of " + GUI_EXPORT_INPUT
+					+ " is no input of the manifest");
+		}
+		inputs.add(new Input(GUI_EXPORT_INPUT, Kind.GUI_EXPORT,
+				a.goldens.resolve(ROCKSIM_EXPORT_GOLDENS).resolve(GUI_EXPORT_EXAMPLE).resolve(ROCKSIM_EXPORT_FILE),
+				List.of(), null, null, GUI_EXPORT_EXAMPLE, Set.of(), null));
 		checkBug126Table(inputs);
 		return inputs;
 	}
@@ -1292,18 +1378,40 @@ public final class InteropCheck {
 		return file;
 	}
 
+	/**
+	 * The RockSim file {@link #GUI_IMPORT_FILE} of tests/data/rkt, whose SHA-256 has to be the one of the manifest's
+	 * "rocksim" entry of that source.
+	 */
+	private static Path importedFile(Arguments a, JsonObject manifest) throws IOException {
+		Path file = a.rocksim.resolve(GUI_IMPORT_FILE);
+		for (JsonElement element : manifest.getAsJsonObject("rocksim").getAsJsonArray("inputs")) {
+			JsonObject o = element.getAsJsonObject();
+			if (!fileName(o.get("source").getAsString()).equals(GUI_IMPORT_FILE)) {
+				continue;
+			}
+			String sha256 = HexFormat.of().formatHex(sha256().digest(Files.readAllBytes(file)));
+			if (!sha256.equals(o.get("sourceSha256").getAsString())) {
+				throw new IllegalStateException(file + " has the SHA-256 " + sha256 + ", the manifest's "
+						+ o.get("name").getAsString() + " was made from " + o.get("sourceSha256").getAsString());
+			}
+			return file;
+		}
+		throw new IllegalStateException("the RockSim file " + GUI_IMPORT_FILE + " of " + GUI_IMPORT_INPUT
+				+ " is no source of the manifest's rocksim entries");
+	}
+
 	/** The last part of a path of the manifest ("data/examples/A simple model rocket.ork"). */
 	private static String fileName(String path) {
 		return path.substring(path.lastIndexOf('/') + 1);
 	}
 
-	/** The files of {@code directory} named *.ork, by name. */
+	/** The files of {@code directory} named *.ork or *.rkt, by name. */
 	private static Map<String, Path> savedFiles(Path directory) throws IOException {
 		Map<String, Path> files = new TreeMap<>();
 		try (Stream<Path> list = Files.list(directory)) {
 			for (Path file : list.filter(Files::isRegularFile).toList()) {
 				String name = file.getFileName().toString();
-				if (name.endsWith(".ork")) {
+				if (name.endsWith(".ork") || name.endsWith(ROCKSIM_SUFFIX)) {
 					files.put(name, file);
 				}
 			}
@@ -1314,10 +1422,20 @@ public final class InteropCheck {
 	/**
 	 * The saved files of {@code input}: its archive (with or without data, as the document's default storage
 	 * options save it; a legacy file's and one with a flight QtRocket ran with data) and, for an example, its plain XML
-	 * without data; for a legacy file whose archive OpenRocket cannot save, its plain XML with data instead. A
-	 * file that is missing is a failed report of its own.
+	 * without data; for a legacy file whose archive OpenRocket cannot save, its plain XML with data instead; for the
+	 * RockSim export the one file {@code <input>.rkt}. A file that is missing is a failed report of its own.
 	 */
 	private static List<String> expectedFiles(Input input, Map<String, Path> saves, List<Report> reports) {
+		if (input.kind() == Kind.GUI_EXPORT) {
+			String file = input.name() + ROCKSIM_SUFFIX;
+			if (saves.containsKey(file)) {
+				return List.of(file);
+			}
+			Report report = new Report(file);
+			report.failures.add("QtRocket's export is missing");
+			reports.add(report);
+			return List.of();
+		}
 		List<List<String>> choices = new ArrayList<>();
 		if (input.kind() == Kind.LEGACY) {
 			choices.add(List.of(input.archiveError() == null ? "zip-data" : "plain-data"));
@@ -1432,10 +1550,11 @@ public final class InteropCheck {
 				checkArchive(input, saved, own, report);
 			}
 			// The ids of the input that a save keeps; none for the GUI's from-scratch design, whose ids QtRocket's
-			// GUI drew where the reference's DeterministicUuids drew those of OpenRocket's save; for a scenario of
-			// the tab those of the design file it opens (the configurations its steps made have ids drawn so).
+			// GUI drew where the reference's DeterministicUuids drew those of OpenRocket's save, nor for the RockSim
+			// design it imported, whose file names none; for a scenario of the tab those of the design file it opens
+			// (the configurations its steps made have ids drawn so).
 			Set<String> inputIds = switch (input.kind()) {
-				case GUI -> Set.of();
+				case GUI, GUI_IMPORT -> Set.of();
 				case GUI_TAB -> idsOf(documentText(input.opened()));
 				default -> idsOf(documentText(originalFile));
 			};
@@ -3120,9 +3239,12 @@ public final class InteropCheck {
 			expected = dumps(input.name(), ownLoad.document(), new WarningSet());
 			reference = "those of OpenRocket's own save";
 		} else {
-			String drawn = input.kind() == Kind.GUI || input.kind() == Kind.GUI_TAB
-					? "drawn by QtRocket's GUI, and by DeterministicUuids for OpenRocket's save of the scenario"
-					: "drawn by the loaders";
+			String drawn = switch (input.kind()) {
+				case GUI, GUI_TAB -> "drawn by QtRocket's GUI, and by DeterministicUuids for OpenRocket's save of the "
+						+ "scenario";
+				case GUI_IMPORT -> "drawn by the two imports of the RockSim file, which names none";
+				default -> "drawn by the loaders";
+			};
 			report.notCompared.add("geometry.json, mass.json and aero.json: the components have other ids than in "
 					+ "OpenRocket's own save (" + drawn + "), and OpenRocket's sums follow the ids in the last bit");
 			return;
@@ -3152,6 +3274,141 @@ public final class InteropCheck {
 			report.checked.add("geometry.json, mass.json and aero.json after settling as " + reference
 					+ (numbered ? ", the ids of the configurations the scenario made numbered" : ""));
 		}
+	}
+
+	// ---------------------------------------------------------------------------------------------
+	// The RockSim export
+
+	/** A number of a re-save, as Double.toString() and the saver's fixed decimals write it. */
+	private static final Pattern NUMBER_PATTERN = Pattern.compile("[-+]?[0-9]+(?:\\.[0-9]*)?(?:[eE][-+]?[0-9]+)?");
+
+	/**
+	 * The RockSim file {@code saved} QtRocket's GUI exported ({@link #GUI_EXPORT_INPUT}) against OpenRocket's own export
+	 * of the example, the goldens' {@code export.rkt} ({@code input.source()}), as OpenRocket imports both: QtRocket's
+	 * loads without a warning; the depth, class and name of each of its components are those export.json beside it
+	 * records of the import of OpenRocket's own ({@code reimportComponents}), in their order; and OpenRocketSaver's
+	 * re-save of it is that of the import of OpenRocket's own, line for line, the ids, which a RockSim file does not
+	 * name, numbered on both sides and each number within {@value #ROCKSIM_NUMBER_TOLERANCE}, relative to the larger or
+	 * absolute. The texts of the two exports are not compared here: the C++ golden tests RockSimExportGolden and
+	 * RockSimExportExitGolden compare them for every design of the goldens.
+	 */
+	private static Report checkRockSimExport(Injectors injectors, Input input, Path saved) {
+		Report report = new Report(saved.getFileName().toString());
+		System.err.println("[interop] " + report.file);
+		Injector previous = Application.getInjector();
+		Application.setInjector(injectors.of(input.kind()));
+		try {
+			DeterministicUuids.reseed(input.name() + "/original");
+			Loaded original = load(input.source());
+			DeterministicUuids.reseed(input.name() + "/qtrocket");
+			Loaded qtRocket = load(saved);
+			if (qtRocket.warningTexts().isEmpty()) {
+				report.checked.add("imported without a warning");
+			} else {
+				report.failures.add("OpenRocket's import warns: " + qtRocket.warningTexts());
+			}
+			checkReimportedComponents(input, qtRocket.document(), report);
+			checkRockSimResaves(qtRocket.document(), original.document(), report);
+		} catch (Exception e) {
+			report.failures.add("the check stopped: " + e);
+		} finally {
+			Application.setInjector(previous);
+		}
+		return report;
+	}
+
+	/**
+	 * The components of OpenRocket's import {@code document} of QtRocket's export, each as "depth class name" in the
+	 * tree's order, against {@code reimportComponents} of the export.json beside the golden export.
+	 */
+	private static void checkReimportedComponents(Input input, OpenRocketDocument document, Report report)
+			throws IOException {
+		Path file = input.source().resolveSibling("export.json");
+		JsonObject golden = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+		if (!golden.get("input").getAsString().equals(input.example())) {
+			report.failures.add(file + " is of " + golden.get("input") + ", not of " + input.example());
+			return;
+		}
+		List<String> expected = new ArrayList<>();
+		for (JsonElement element : golden.getAsJsonArray("reimportComponents")) {
+			JsonObject component = element.getAsJsonObject();
+			if (component.get("file").getAsString().equals(ROCKSIM_EXPORT_FILE)) {
+				expected.add(component.get("depth").getAsInt() + " " + component.get("class").getAsString() + " "
+						+ component.get("name").getAsString());
+			}
+		}
+		List<String> components = new ArrayList<>();
+		addComponentLines(document.getRocket(), 0, components);
+		if (components.equals(expected) && !expected.isEmpty()) {
+			report.checked.add(components.size() + " components (depth, class and name) as OpenRocket's import of its "
+					+ "own export");
+		} else {
+			report.failures.add("the components differ from OpenRocket's import of its own export: "
+					+ firstDifference(components, expected));
+		}
+	}
+
+	/** Adds the line "depth class name" of {@code component} and of every component below it to {@code lines}. */
+	private static void addComponentLines(RocketComponent component, int depth, List<String> lines) {
+		lines.add(depth + " " + component.getClass().getName() + " " + component.getName());
+		for (RocketComponent child : component.getChildren()) {
+			addComponentLines(child, depth + 1, lines);
+		}
+	}
+
+	/**
+	 * OpenRocket's re-save of its import {@code qtRocket} of QtRocket's export against that of its import {@code own} of
+	 * its own export: the same lines, every id numbered and the numbers within {@value #ROCKSIM_NUMBER_TOLERANCE}.
+	 */
+	private static void checkRockSimResaves(OpenRocketDocument qtRocket, OpenRocketDocument own, Report report)
+			throws IOException {
+		List<String> ours = lines(withDrawnIdsNumbered(text(GoldenDumper.saveXml(qtRocket, true)), Set.of()));
+		List<String> theirs = lines(withDrawnIdsNumbered(text(GoldenDumper.saveXml(own, true)), Set.of()));
+		if (ours.size() != theirs.size()) {
+			report.failures.add("OpenRocket's re-save of its import of QtRocket's export has " + ours.size()
+					+ " lines, that of its own export " + theirs.size() + ": " + firstDifference(ours, theirs));
+			return;
+		}
+		int near = 0;
+		int different = 0;
+		for (int i = 0; i < ours.size(); i++) {
+			if (ours.get(i).equals(theirs.get(i))) {
+				continue;
+			}
+			if (equalButForNearNumbers(ours.get(i), theirs.get(i))) {
+				near++;
+			} else if (different++ < MAX_SHOWN) {
+				report.failures.add("re-save line " + (i + 1) + ": \"" + ours.get(i).strip() + "\", OpenRocket's own \""
+						+ theirs.get(i).strip() + "\"");
+			}
+		}
+		if (different > MAX_SHOWN) {
+			report.failures.add((different - MAX_SHOWN) + " more differing lines of the re-saves");
+		}
+		if (different == 0) {
+			report.checked.add("OpenRocket's re-save (" + ours.size() + " lines) as of its import of its own export, "
+					+ (near == 0 ? "every line alike" : near + " lines with numbers within " + ROCKSIM_NUMBER_TOLERANCE));
+		}
+	}
+
+	/**
+	 * Whether the lines {@code first} and {@code second} are one text but for their numbers, each within
+	 * {@value #ROCKSIM_NUMBER_TOLERANCE} of the other's at its place, relative to the larger or absolute.
+	 */
+	private static boolean equalButForNearNumbers(String first, String second) {
+		if (!NUMBER_PATTERN.matcher(first).replaceAll("#").equals(NUMBER_PATTERN.matcher(second).replaceAll("#"))) {
+			return false;
+		}
+		Matcher ours = NUMBER_PATTERN.matcher(first);
+		Matcher theirs = NUMBER_PATTERN.matcher(second);
+		while (ours.find() && theirs.find()) {
+			double a = Double.parseDouble(ours.group());
+			double b = Double.parseDouble(theirs.group());
+			if (Math.abs(a - b) > ROCKSIM_NUMBER_TOLERANCE * Math.max(1, Math.max(Math.abs(a), Math.abs(b)))) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	// ---------------------------------------------------------------------------------------------

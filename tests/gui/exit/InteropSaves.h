@@ -12,7 +12,9 @@
 // document preferences View settings set) and ExtensionsInteropSave,
 // CustomExpressionsInteropSave, OptimizedInteropSave and LandingDispersionInteropSave
 // (analysis_interop_tests.cpp, Milestone 7: examples changed with the analysis tools, plan section
-// 14.6), which the filter '*InteropSave*' runs, after the core's
+// 14.6) and RockSimImportInteropSave and RockSimExportInteropSave (rocksim_interop_tests.cpp,
+// Milestone 8: a RockSim design imported and saved, and an example exported as RockSim, the one
+// file that is no .ork archive), which the filter '*InteropSave*' runs, after the core's
 // OrkInteropSaves (tests/core/goldens/ork_interop_saves_tests.cpp), which removes their saves of
 // an earlier run with its own (guiInteropInputs() of tests/core/goldens/GuiInteropInputs.h names
 // their inputs).
@@ -39,8 +41,9 @@ namespace QtRocket::Gui::Test
 [[nodiscard]] std::string interopArchiveName(std::string_view input, bool withSimulationData);
 
 /// Copies @p file into interopSavesDirectory(), which it makes when it is missing, as @p name
-/// ("<input>.<form>.ork", InteropCheck's name of the save), replacing the file of that name an
-/// earlier run wrote; no other file is touched. The file written, or what went wrong (an IO
+/// ("<input>.<form>.ork", InteropCheck's name of the save, or guiRockSimExportFile() of
+/// tests/core/goldens/GuiInteropInputs.h for the RockSim export), replacing the file of that name
+/// an earlier run wrote; no other file is touched. The file written, or what went wrong (an IO
 /// error).
 [[nodiscard]] Result<std::filesystem::path> writeInteropSave(const std::filesystem::path& file,
                                                              std::string_view             name);

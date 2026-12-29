@@ -232,6 +232,16 @@ GeneralPreferencesPanel::GeneralPreferencesPanel(Preferences& preferences, UserP
                 context()));
     layout->addWidget(m_openLast);
 
+    // Java's ActionListener too (GeneralPreferencesPanel.java:366-375).
+    //: pref.dlg.lbl.RockSimWarning
+    m_rockSimWarning = makeChild<QCheckBox>(this, tr("Show warning when saving in RockSim format"));
+    m_rockSimWarning->setObjectName(QtStrings::fromUtf8(PreferenceKeys::kShowRocksimFormatWarning));
+    m_rockSimWarning->setChecked(preferences.getShowRocksimFormatWarning());
+    connect(m_rockSimWarning, &QCheckBox::clicked, this,
+            guarded([this](bool checked) { m_preferences->setShowRocksimFormatWarning(checked); },
+                    context()));
+    layout->addWidget(m_rockSimWarning);
+
     // Java's ItemListener: every change of the state.
     //: pref.dlg.checkbox.ShowDiscardPreferencesConfirmation
     m_discard =

@@ -13,17 +13,17 @@ namespace
 
 using F = ChecklistField;
 
-// The rows' reasons name the plan's milestones still to come (Milestone 8: the RockSim export
-// and printing; 9: the releases and the bug report) and docs/gui-differences.md
+// The rows' reasons name the plan's milestones still to come (Milestone 8: printing; 9: the
+// releases and the bug report) and docs/gui-differences.md
 // ("Not in QtRocket yet" lists what is not planned: "out"). Milestone 6's rows are gone: QtRocket
 // has its 3D views, whose surfaces DesignTabChecklistGolden walks in a window switched to "3D
 // Figure" (design_tab_checklist_exit_tests.cpp, run 4's E3). So are Milestone 7's: QtRocket has
 // its analysis tools, and the Tools menu's Component analysis, Rocket optimization and Custom
 // expressions are served. Of Milestone 8 the File menu has every item (Import with its RockSim
-// item and Export as > SVG, which are served; Export as > RockSim and Print design info), so its
-// three absences are gone: the two items not yet served are shown disabled, each a row of
-// kChanged that the part which serves the item deletes (the request files' class comments say
-// so: main/RockSimExportRequests.h and PrintRequests.h). The components' popup and the
+// item, Export as > RockSim and Export as > SVG, which are served; Print design info), so its
+// three absences are gone: the one item not yet served, Print design info, is shown disabled, a
+// row of kChanged that the part which serves the item deletes (the request file's class comment
+// says so: main/PrintRequests.h). The components' popup and the
 // configuration dialog's menu have their Export as SVG with its separator (their four "M8" rows
 // are gone, and no row is labelled "M8" any more): only Export as OBJ stays out.
 
@@ -112,16 +112,10 @@ constexpr std::array kAbsent{
 
 // What QtRocket shows otherwise.
 constexpr std::array kChanged{
-    // The File menu's items of Milestone 8 that are not served yet: shown, disabled. Each row is
-    // deleted by the part that serves its item (it fails once the item is enabled). Export as >
-    // SVG is served (main/SvgExportRequests): its row is gone.
-    // Deleted by Milestone 8 run 3's part E1 (main/RockSimExportRequests serves the item).
-    ChecklistChange{.pattern = "*/menubar/menu:main.menu.file/menu:main.menu.file.exportAs/"
-                               "item:main.menu.file.exportAs.RockSim",
-                    .field   = F::ENABLED,
-                    .shown   = "false",
-                    .reason  = "the RockSim export comes with Milestone 8's run 3: its item is "
-                               "shown disabled until then (main/RockSimExportRequests.h)"},
+    // The File menu's item of Milestone 8 that is not served yet: shown, disabled. The row is
+    // deleted by the part that serves the item (it fails once the item is enabled). Export as >
+    // RockSim and SVG are served (main/RockSimExportRequests, SvgExportRequests): their rows are
+    // gone.
     // Deleted by Milestone 8 run 4 (main/PrintRequests serves the item).
     ChecklistChange{.pattern = "*/menubar/menu:main.menu.file/item:main.menu.file.print",
                     .field   = F::ENABLED,

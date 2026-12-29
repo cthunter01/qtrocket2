@@ -25,6 +25,10 @@
 // an export come from libm, whose last bits differ between Java, glibc, Apple's libm and the
 // UCRT) and every other line exactly. The text-rules exports hold no computed number: they are
 // compared byte for byte.
+//
+// The warnings of a design's export (expectedRockSimExportWarnings()): QtRocket's own, what the
+// format has no place for, from one table for the core's test (RockSimExportGolden, which also
+// checks each of its lines against the design) and the GUI's exit (RockSimExportExitGolden).
 
 #include <cstddef>
 #include <filesystem>
@@ -192,6 +196,50 @@ void PrintTo(const RockSimExportDesignCase& design, std::ostream* out);
 /// '_' for '-' ("example_a_simple_model_rocket", "synthetic_airframe").
 [[nodiscard]] std::string rockSimExportDesignCaseTestName(
     const ::testing::TestParamInfo<RockSimExportDesignCase>& parameter);
+
+/// A warning of a simulation's motor, as RockSimExpectedWarnings holds it: the simulation's name,
+/// the name of the motor's mount, the motor's code, and the element Java files the motor under
+/// though the file's stage of that element does not hold its mount; without an element, a motor
+/// that never ignites and is left out of the file.
+struct RockSimMotorLine
+{
+    std::string_view simulation;
+    std::string_view mount;
+    std::string_view code;
+    std::string_view misfiledUnder;
+};
+
+/// The warnings of a design's export: those of its parts and stages, then those of its
+/// simulations' motors, each in the export's order.
+struct RockSimExpectedWarnings
+{
+    std::vector<std::string>      ofTheDesign;
+    std::vector<RockSimMotorLine> ofTheMotors;
+
+    /// The texts, in the export's order.
+    [[nodiscard]] std::vector<std::string> texts() const;
+};
+
+/// The warnings the export of the design @p input gives, in their order; a design that is not
+/// named gives none (twelve of the examples and the pods and boosters, whose heavy pod's
+/// override covers no subcomponent).
+/// - Four examples hold rail buttons, which the format has no place for: Chute release, Dual
+///   parachute deployment and Parallel booster staging one, Two stage high power rocket two of
+///   one name, which are one warning (equal texts). Dual parachute deployment's override that
+///   covers subcomponents is its stage's, which the file's stage holds: no warning.
+/// - Parallel booster staging has one stage, whose body tube holds the boosters, a parallel
+///   stage: its stage number is 1, so Java files the boosters' motor under Stage2Engines, while
+///   the boosters are parts of the file's one stage, Stage3Parts (one warning for the two
+///   boosters: equal texts).
+/// - Of the airframe the rocket's own mass override, for which the format has no place, the
+///   overrides of the second and the third stage, which do not cover their parts and which the
+///   file holds as those of the whole stages, and the fourth stage, which it cannot hold.
+/// - Of the attachments, in the order of the design: the launch lug of two instances, the rail
+///   button, the three components inside the payload box, a mass component, and the body tube
+///   whose mass override covers its subcomponents.
+/// - Of the simulations those of their engines (simulationsMotorLines() of
+/// GoldenRockSimExport.cpp).
+[[nodiscard]] RockSimExpectedWarnings expectedRockSimExportWarnings(std::string_view input);
 
 /// The size and SHA-256 of @p text's bytes.
 [[nodiscard]] GoldenRockSimDigest rockSimDigestOf(std::string_view text);

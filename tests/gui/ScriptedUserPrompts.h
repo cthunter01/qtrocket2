@@ -83,7 +83,8 @@ namespace QtRocket::Gui::Test
 /// options the request's panel shows (SaveFileRequest::csvCommentOptions; the optimizer's Save
 /// path).
 ///
-/// The question of Milestone 8 too: the SVG export's options and components (a choice, or nullopt
+/// The questions of Milestone 8 too: the RockSim export's warning (whether to export, and its box)
+/// and the SVG export's options and components (a choice, or nullopt
 /// for Cancel). An answer the dialog could not give fails the test: one without a component (its
 /// OK refuses none) and one with a component the request does not offer. Its request is kept as
 /// values (the components by their ids).
@@ -127,6 +128,7 @@ public:
         CAPTURE_DESTINATION,
         OK_CANCEL,
         SVG_EXPORT_OPTIONS,
+        ROCKSIM_EXPORT,
     };
 
     /// One question or message, as the code under test asked it.
@@ -263,6 +265,8 @@ public:
     /// test, as the dialog's OK refuses none; and so does, when asked, a component the request
     /// does not offer); nullopt answers Cancel.
     void answerSvgExportOptions(std::optional<SvgExportChoice> answer);
+    /// OK (@p exportDesign) or Cancel, with "Do not show this dialog again" ticked or not.
+    void answerRockSimExport(bool exportDesign, bool doNotAskAgain = false);
 
     /// Every question and message so far, in order.
     [[nodiscard]] const std::vector<Prompt>& prompts() const noexcept { return m_prompts; }
@@ -437,7 +441,8 @@ public:
     /// texts; the cancelling answer is nullopt.
     [[nodiscard]] std::optional<SvgExportChoice> askSvgExportOptions(
         QWidget* parent, const SvgExportOptionsRequest& request) override;
-    void showMessage(QWidget* parent, const Message& message) override;
+    [[nodiscard]] RockSimExportAnswer askRockSimExport(QWidget* parent) override;
+    void                              showMessage(QWidget* parent, const Message& message) override;
     void showWarnings(QWidget* parent, const WarningsMessage& message) override;
     /// Recorded with the lines, then the errors, then the warnings as the texts.
     void showErrorsAndWarnings(QWidget* parent, const ErrorsAndWarningsMessage& message) override;
@@ -478,7 +483,7 @@ private:
         std::optional<QColor>, std::optional<ScaleChoice>, std::optional<CustomMaterialAnswer>,
         std::optional<EditDecalAnswer>, std::optional<TextureCreationSettings>,
         std::optional<QStringList>, OverwriteChoice, std::optional<CaptureDestination>,
-        std::optional<SvgExportChoice>>;
+        std::optional<SvgExportChoice>, RockSimExportAnswer>;
 
     struct Scripted
     {

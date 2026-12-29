@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <string_view>
 
 #include "QtRocket/file/rocksim/BaseHandler.h"
@@ -34,7 +35,8 @@ class RocketComponent;
 ///   than 0;
 /// - <WallThickness>, millimetres, no less than 0: kept for endHandler();
 /// - <FrontShoulderDia>, <RearShoulderDia>, <FrontShoulderLen> and <RearShoulderLen>,
-///   millimetres: the shoulders' radii and lengths, no less than 0;
+///   millimetres: the shoulders' radii and lengths, no less than 0; a shoulder wider than its end
+///   of the transition is clamped to that end, whichever of the two diameters comes first;
 /// - <ShapeParameter>: the shape parameter, only when the shape read before it takes one
 ///   (takesShapeParameter()); RockSim writes one for every shape, and it is not read for the
 ///   others, a number or not;
@@ -51,6 +53,15 @@ class RocketComponent;
 /// a hollow one's wall and shoulders take the wall thickness read.
 ///
 /// Deviations from OpenRocket:
+/// - OpenRocket bug 262 (fixed): Import: a transition's shoulder read before its end's diameter is
+///   clamped to the default radius. The transition clamps a shoulder's radius to the radius its end
+///   has at that moment (Transition.java:447 and 559). RockSim's own files hold <FrontDia> and
+///   <RearDia> before the shoulders' diameters; the export, OpenRocket's as QtRocket's, writes the
+///   shoulders first, and the ends still have their automatic radii then, 25 mm or a neighbour's:
+///   a wider shoulder stays that narrow in Java (TransitionHandler.java:74-93). Here the handler
+///   keeps the shoulders' radii and sets one again when its end's radius is read. Not one of 0,
+///   which no end clamps: a transition gives such a shoulder a radius of its own with its length
+///   (Transition::setForeShoulderLength()), and keeps it, as in Java.
 /// - Every number is read by BaseHandler::parseDouble(), which refuses a NaN and an infinity as a
 ///   text that is no number (decision L3 of the .ork loader). OpenRocket stores them.
 /// - The depth (BaseHandler::getDepth()) and the loader's bounds of BaseHandler; Java's
@@ -100,8 +111,19 @@ private:
     /// its number cannot be read (Java: the NumberFormatException).
     [[nodiscard]] bool closeTransitionElement(std::string_view element, std::string_view content);
 
+    /// Sets the fore radius @p radius, then the fore shoulder's again if it has been read (see the
+    /// class comment).
+    void setForeRadius(double radius);
+
+    /// setForeRadius() of the aft end and its shoulder.
+    void setAftRadius(double radius);
+
     /// The OpenRocket Transition (in the tree, or kept by the handler).
     Transition* m_transition{nullptr};
+    /// The radius of the <FrontShoulderDia> read, metres.
+    std::optional<double> m_foreShoulderRadius;
+    /// The radius of the <RearShoulderDia> read, metres.
+    std::optional<double> m_aftShoulderRadius;
     /// The wall thickness, metres. Used for hollow transitions.
     double m_thickness{0.0};
 };

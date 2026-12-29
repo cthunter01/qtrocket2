@@ -51,10 +51,10 @@ class RocketComponent;
 /// (PodSetDTO.java:132) writes a sum beyond half a turn, as of the default lug, at pi, on every pod
 /// with an angle above 0, as pi or -pi. The sum given to a launch lug is reduced here
 /// (MathUtil::reducePi()), but for one that is half a turn within rounding, which the lug's clamp
-/// makes exactly pi or -pi, of the sum's sign. The import (PodHandler, as OpenRocket's) subtracts
-/// the pod's angle again with the same clamping setter: a lug at half a turn comes back there, and
-/// one whose sum is half a turn at its own angle, but one at another angle whose sum was reduced
-/// comes back at half a turn, though its angle in the file is right.
+/// makes exactly pi or -pi, of the sum's sign. The import (PodHandler) subtracts the pod's angle
+/// again and reduces the difference by the same rule (OpenRocket bug 261, fixed there), so that a
+/// lug comes back at its own angle, one at half a turn at pi or -pi. OpenRocket's import clamps the
+/// difference: a lug whose sum was reduced here comes back there at half a turn.
 ///
 /// The children are taken in their order, each by the first of Java's instanceof tests it meets
 /// (:114-126): BodyTube, NoseCone (a flipped one as a TransitionDto), Transition. A pod set

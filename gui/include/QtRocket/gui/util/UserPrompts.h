@@ -231,7 +231,13 @@ class SimulationExecutor;
 ///   ExportDecalDialog.directory.required; a decal that could not be written (ERROR, an empty
 ///   title, ExportDecalDialog.exception "Unable to write decal to file '<file>'").
 ///
-/// The question of Milestone 8's SVG export is declared here too:
+/// The questions of Milestone 8's exports are declared here too:
+/// - askRockSimExport(): BasicFrame.saveAsRockSim()'s warning of File > Export as > RockSim (an
+///   untitled JOptionPane: OK and Cancel): the format does not support all features of QtRocket,
+///   with "Do not show this dialog again". Whether it is asked at all
+///   (Preferences::getShowRocksimFormatWarning()) and what its box stores
+///   (setShowRocksimFormatWarning()) are the caller's (main/RockSimExport), which stores the box
+///   with OK only (OpenRocket bug 223);
 /// - askSvgExportOptions(): SvgOptionsDialog ("SVG Export Options") of File > Export as > SVG and
 ///   of "Export as SVG (.svg)" in the tree's popup and the configuration dialog's menu
 ///   (BasicFrame.exportSvgProfilesAction()): the options of the sheet and the components to draw.
@@ -297,6 +303,20 @@ public:
         /// "Do not ask me again" was ticked. OpenRocket turns the confirmation off as soon as the
         /// box is ticked, whatever the answer.
         bool doNotAskAgain = false;
+    };
+
+    /// The answer to "Exporting to RockSim file format does not support all features of QtRocket."
+    /// (BasicFrame.saveAsRockSim(), SaveRktWarningDialog.*).
+    struct RockSimExportAnswer
+    {
+        /// OK: export the design all the same. Cancel, Escape and the close button: false (they
+        /// end the export: OpenRocket bug 222).
+        bool exportDesign{false};
+        /// "Do not show this dialog again" was ticked when the dialog closed, whatever closed it;
+        /// the caller stores it with exportDesign only (OpenRocket bug 223).
+        bool doNotAskAgain{false};
+
+        [[nodiscard]] bool operator==(const RockSimExportAnswer&) const = default;
     };
 
     /// The answer to "Design '<name>' has not been saved. Do you want to save it?"
@@ -1224,6 +1244,11 @@ public:
     /// selected; nullopt for Cancel, Escape and the close button.
     [[nodiscard]] virtual std::optional<SvgExportChoice> askSvgExportOptions(
         QWidget* parent, const SvgExportOptionsRequest& request) = 0;
+
+    /// Whether to export the design to RockSim's format, which does not support all features of
+    /// QtRocket (BasicFrame.saveAsRockSim(): a warning without a title, OK, the initial option,
+    /// and Cancel), with "Do not show this dialog again".
+    [[nodiscard]] virtual RockSimExportAnswer askRockSimExport(QWidget* parent) = 0;
 
     /// Whether to overwrite the existing file named @p fileName of a multi-decal export, or every
     /// later one too (OverwritePrompter.defaultPrompt(): "File exists", WARNING, Overwrite,

@@ -7,28 +7,36 @@
 # then the GUI's saves of its from-scratch design, of the two scenarios of the Motors & Configuration tab, of the
 # scenario of the Flight simulations tab, of the scenario of the Design tab, of the scenario of its design view in
 # 3D, of the scenario of the analysis tools of Milestone 7, of the flights QtRocket's GUI ran, of the design whose 3D
-# document preferences View settings set and of the examples its GUI changed with the analysis tools of Milestone 7,
+# document preferences View settings set, of the examples its GUI changed with the analysis tools of Milestone 7 and of
+# the RockSim design it imported, and the RockSim file it exported (Milestone 8),
 # tests/gui/exit/from_scratch_exit_tests.cpp, flight_configurations_exit_tests.cpp, simulations_exit_tests.cpp,
 # design_tab_exit_tests.cpp, design_view_3d_exit_tests.cpp, analysis_tools_exit_tests.cpp,
-# flight_data_interop_tests.cpp, view3d_settings_interop_tests.cpp and analysis_interop_tests.cpp):
+# flight_data_interop_tests.cpp, view3d_settings_interop_tests.cpp, analysis_interop_tests.cpp and
+# rocksim_interop_tests.cpp):
 #
 #   build/clang-debug/bin/QtRocket_core_tests --gtest_also_run_disabled_tests --gtest_filter='OrkInteropSaves.*'
 #   build/clang-debug/bin/QtRocket_gui_tests --gtest_also_run_disabled_tests --gtest_filter='*InteropSave*'
 #
 # which write them into build/clang-debug/interop-saves, the default directory of this script (another preset's
-# build/<preset>/interop-saves is named as the argument: the tsan preset's runs the flights on its threads).
+# build/<preset>/interop-saves is named as the argument: the tsan preset's runs the flights on its threads): .ork
+# files, <input>.<form>.ork, and the RockSim export, gui-rocksim-export.rkt.
 #
 # Environment:
 #   OPENROCKET_DIR   the OpenRocket checkout (default: "openrocket" next to the QtRocket repository)
 #   JAVA             the java executable (default: java on PATH); it must be Java 17
+#   OPENROCKET_CLASSPATH  the run-time class path of OpenRocket's swing module, built from the checkout's HEAD: the
+#                    harness is then compiled against it with javac, and Gradle is never started (no daemon is left).
+#                    When it is not set, OpenRocket's Gradle wrapper builds the harness and OpenRocket's core; set but
+#                    empty is an error (harness_classpath.sh)
+#   JAVAC            the javac executable for OPENROCKET_CLASSPATH (default: javac on PATH), of Java 17
 #   ALLOW_DIRTY=1    accept an OpenRocket checkout with modified, untracked or ignored source files, or a
 #                    preset submodule that is not at its recorded commit (the comparisons with the goldens
 #                    can then fail for that reason alone)
 #
 # The checkout is only read: OpenRocket's core (and the shape providers of the Swing module's 2D rocket
-# figure and the quality settings of its 3D view) is compiled into tools/openrocket-goldens/build, as
-# generate.sh does. The exit status is InteropCheck's: 0 when every file passes, 1 when one fails (the report on standard
-# output says why), 2 on a usage error.
+# figure and the quality settings of its 3D view) is compiled into tools/openrocket-goldens/build, or with
+# OPENROCKET_CLASSPATH taken from there, as generate.sh does. The exit status is InteropCheck's: 0 when
+# every file passes, 1 when one fails (the report on standard output says why), 2 on a usage error.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -105,7 +113,9 @@ if [[ "$recorded" != "$commit" ]]; then
 fi
 echo "OpenRocket: $openrocket @ $commit" >&2
 
-"$openrocket/gradlew" --quiet --console=plain -p "$here" -PopenrocketDir="$openrocket" goldensClasspath
+# Build the harness: with javac over OPENROCKET_CLASSPATH, or with Gradle when it is not set.
+source "$here/harness_classpath.sh"
+set_harness_classpath "$here" "$openrocket"
 
 work="$here/build/work"
 mkdir -p "$work"
@@ -114,7 +124,8 @@ mkdir -p "$work"
 status=0
 "$java" -Djava.awt.headless=true -Duser.language=en -Duser.country=US -Duser.timezone=UTC \
     -Dfile.encoding=UTF-8 \
-    -cp "$(cat "$here/build/goldens-classpath.txt")" info.qtrocket.goldens.InteropCheck \
+    -cp "$harness_classpath" info.qtrocket.goldens.InteropCheck \
     --openrocket "$openrocket" --goldens "$goldens" --examples "$repo/data/examples" \
-    --legacy "$repo/tests/data/ork" --saves "$saves" --work "$work" || status=$?
+    --legacy "$repo/tests/data/ork" --rocksim "$repo/tests/data/rkt" --saves "$saves" \
+    --work "$work" || status=$?
 exit "$status"

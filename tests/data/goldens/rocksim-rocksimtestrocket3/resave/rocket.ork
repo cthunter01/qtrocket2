@@ -228,9 +228,9 @@
                 <position type="top">0.0772</position>
                 <finish>polished</finish>
                 <material type="bulk" density="1121.29" shearModulus="0.0" group="Custom">Paper</material>
-                <radius>0.0046300000000000004</radius>
+                <radius>0.004165</radius>
                 <length>0.0762</length>
-                <thickness>0.001</thickness>
+                <thickness>5.350000000000003E-4</thickness>
               </launchlug>
 
               <parallelstage>
@@ -449,9 +449,9 @@
                 <position type="top">0.26580000000000004</position>
                 <finish>polished</finish>
                 <material type="bulk" density="1121.29" shearModulus="0.0" group="Custom">Paper</material>
-                <radius>0.0046300000000000004</radius>
+                <radius>0.004165</radius>
                 <length>0.0762</length>
-                <thickness>0.001</thickness>
+                <thickness>5.350000000000003E-4</thickness>
               </launchlug>
             </subcomponents>
           </bodytube>

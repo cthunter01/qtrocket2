@@ -57,6 +57,15 @@
 # File > Open and exported as it opens, against OpenRocket's own sheets and single exports (SvgExportExitGolden with
 # SvgExportExitGoldenSingles, SvgExportExitGoldenDialog and SvgExportExitGoldenInputs, svg_export_exit_tests.cpp, whose
 # windows' exports the application's SvgExportRequests answers).
+# Milestone 8: the RockSim export through File > Export as > RockSim over the 20 designs of the RockSim export goldens
+# (the 16 examples and four synthetic designs), each opened through File > Open and exported as it opens, against
+# OpenRocket's own export with QtRocket's fixes, and the warnings of what the format has no place for
+# (RockSimExportExitGolden with RockSimExportExitGoldenCancelled and RockSimExportExitGoldenDesigns,
+# rocksim_export_exit_tests.cpp, whose windows' exports the application's RockSimExportRequests answers).
+# Milestone 8: the DISABLED_ writers of the interop check's saves of a RockSim design imported and of an example
+# exported as RockSim (RockSimImportInteropSave and RockSimExportInteropSave, rocksim_interop_tests.cpp), each in an
+# application of its own (InteropApplication), and an enabled twin of each, which does the same into a temporary
+# directory.
 target_sources(QtRocket_gui_tests PRIVATE
     analysis_interop_tests.cpp
     analysis_tools_exit_tests.cpp
@@ -101,7 +110,9 @@ target_sources(QtRocket_gui_tests PRIVATE
     optimizer_exit_tests.cpp
     pasted_motor_mount_tests.cpp
     rocket_panel_3d_stress_tests.cpp
+    rocksim_export_exit_tests.cpp
     rocksim_import_exit_tests.cpp
+    rocksim_interop_tests.cpp
     ScenarioInput.cpp
     simulation_extensions_exit_tests.cpp
     SimulationExtensionsDialogPinChecks.cpp

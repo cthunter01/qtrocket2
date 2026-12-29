@@ -1166,6 +1166,83 @@ TEST_F(WidgetUserPromptsTest, TheSvgExportIsNothingWhenTheParentGoes)
     EXPECT_EQ(parent, nullptr);
 }
 
+/// The answer of a RockSim export's warning: whether to export, and its box.
+using RockSimExportAnswer = UserPrompts::RockSimExportAnswer;
+
+/// The warning of the RockSim export's format, answered by @p respond.
+template <class Respond>
+[[nodiscard]] RockSimExportAnswer askToExport(const Respond& respond)
+{
+    WidgetUserPrompts                prompts;
+    const Gui::Test::NextModalDialog answer(respond);
+    return prompts.askRockSimExport(nullptr);
+}
+
+/// Ticks the check box of the OptionDialog question when @p tick, and closes the dialog as its
+/// title bar's button does.
+struct CloseQuestion
+{
+    bool tick = false;
+
+    void operator()(QWidget& widget) const
+    {
+        if (tick)
+        {
+            auto* const box = widget.findChild<QCheckBox*>();
+            ASSERT_NE(box, nullptr);
+            box->click();
+        }
+        EXPECT_TRUE(widget.close());
+    }
+};
+
+TEST_F(WidgetUserPromptsTest, WarnsOfTheRockSimExportsFormat)
+{
+    // BasicFrame.saveAsRockSim() (BasicFrame.java:1902-1928): JOptionPane.showOptionDialog(
+    // OK_CANCEL_OPTION, WARNING_MESSAGE) of SaveRktWarningDialog.txt1 and its check box, OK
+    // initial.
+    OptionQuestion seen;
+    EXPECT_EQ(
+        askToExport(AnswerOption{
+            .standard = QDialogButtonBox::Ok, .text = QString(), .tick = false, .seen = &seen}),
+        (RockSimExportAnswer{.exportDesign = true, .doNotAskAgain = false}));
+    EXPECT_EQ(seen.objectName, QStringLiteral("rockSimExportQuestion"));
+    EXPECT_EQ(seen.lines,
+              QStringList{QStringLiteral("Exporting to RockSim file format does not support all "
+                                         "features of QtRocket.")});
+    EXPECT_EQ(seen.options, optionTexts(QDialogButtonBox::Ok, QDialogButtonBox::Cancel));
+    EXPECT_EQ(seen.initial, optionText(QDialogButtonBox::Ok));
+    EXPECT_TRUE(seen.icon);
+    EXPECT_EQ(seen.check, QStringLiteral("Do not show this dialog again"));
+    EXPECT_EQ(seen.note, QString());
+}
+
+TEST_F(WidgetUserPromptsTest, TheRockSimExportsWarningAnswersItsBoxWhateverClosedIt)
+{
+    // OK with the box ticked; Cancel, Escape and the close button export nothing (OpenRocket bug
+    // 222), and tell the box as it is, which the caller stores with OK only (bug 223).
+    EXPECT_EQ(
+        askToExport(AnswerOption{
+            .standard = QDialogButtonBox::Ok, .text = QString(), .tick = true, .seen = nullptr}),
+        (RockSimExportAnswer{.exportDesign = true, .doNotAskAgain = true}));
+    for (const bool tick : {false, true})
+    {
+        SCOPED_TRACE(tick ? "ticked" : "not ticked");
+        const RockSimExportAnswer nothing{.exportDesign = false, .doNotAskAgain = tick};
+        EXPECT_EQ(askToExport(AnswerOption{.standard = QDialogButtonBox::Cancel,
+                                           .text     = QString(),
+                                           .tick     = tick,
+                                           .seen     = nullptr}),
+                  nothing);
+        EXPECT_EQ(askToExport(AnswerOption{.standard = QDialogButtonBox::NoButton,
+                                           .text     = QString(),
+                                           .tick     = tick,
+                                           .seen     = nullptr}),
+                  nothing);
+        EXPECT_EQ(askToExport(CloseQuestion{.tick = tick}), nothing);
+    }
+}
+
 /// Chooses "Only summary data" in the storage options and OK, or Cancel when @p
 /// cancel.
 struct ChooseStorage
@@ -1906,6 +1983,11 @@ TEST_F(WidgetUserPromptsTest, AQuestionWhoseParentIsDestroyedGivesItsCancellingA
             parent.get(), UserPrompts::DiscardQuestion::COMPONENT_CHANGES);
         EXPECT_FALSE(answer.discard);
         EXPECT_FALSE(answer.doNotAskAgain);
+    }
+    parent = std::make_unique<QWidget>();
+    {
+        const Gui::Test::NextModalDialog destroy(DestroyParent{.parent = &parent});
+        EXPECT_EQ(prompts.askRockSimExport(parent.get()), RockSimExportAnswer{});
     }
     parent = std::make_unique<QWidget>();
     {

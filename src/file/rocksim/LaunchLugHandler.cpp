@@ -59,12 +59,18 @@ bool LaunchLugHandler::closeLaunchLugElement(std::string_view element, std::stri
     if (element == Constants::kOd)
     {
         return readNonNegative(content, Constants::kRockSimToOpenRocketRadius,
-                               [&lug](double radius) { lug.setOuterRadius(radius); });
+                               [this](double radius) {
+                                   m_outerRadius = radius;
+                                   setRadii();
+                               });
     }
     if (element == Constants::kId)
     {
         return readNonNegative(content, Constants::kRockSimToOpenRocketRadius,
-                               [&lug](double radius) { lug.setInnerRadius(radius); });
+                               [this](double radius) {
+                                   m_innerRadius = radius;
+                                   setRadii();
+                               });
     }
     if (element == Constants::kLen)
     {
@@ -86,6 +92,27 @@ bool LaunchLugHandler::closeLaunchLugElement(std::string_view element, std::stri
         });
     }
     return true;
+}
+
+void LaunchLugHandler::setRadii()
+{
+    LaunchLug& lug = *m_lug;
+    if (!m_outerRadius)
+    {
+        if (m_innerRadius)
+        {
+            // As Java: the wall is kept, and the outside moves with the inside.
+            lug.setInnerRadius(*m_innerRadius);
+        }
+        return;
+    }
+    lug.setOuterRadius(*m_outerRadius);
+    if (m_innerRadius)
+    {
+        // Not OpenRocket's: the wall is what the two diameters leave (OpenRocket bug 221). The lug
+        // keeps it within 0 and its outer radius.
+        lug.setThickness(*m_outerRadius - *m_innerRadius);
+    }
 }
 
 LaunchLug& LaunchLugHandler::getComponent()
