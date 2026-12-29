@@ -4,8 +4,9 @@
 // UserPrompts::chooseMotor() asks it (MotorChooserDialog::choose(), the dialog answered from its
 // own event loop by NextModalDialog), its OK, Cancel, Escape and close button, the chooser a window
 // keeps between questions, and QtRocket's fixes (the close button after an earlier OK, bug 7; a
-// configured motor the mount's limits hide). The chooser of every motor mount of the examples is
-// pinned against OpenRocket in motor_chooser_mounts_golden_tests.cpp.
+// configured motor the mount's limits hide; a double click at the table's edge, bug 265). The
+// chooser of every motor mount of the examples is pinned against OpenRocket in
+// motor_chooser_mounts_golden_tests.cpp.
 
 #include "QtRocket/gui/dialogs/motor/MotorChooserDialog.h"
 
@@ -20,15 +21,23 @@
 #include <vector>
 
 #include <QAbstractItemView>
+#include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QCoreApplication>
+#include <QEvent>
 #include <QItemSelectionModel>
 #include <QLineEdit>
 #include <QList>
 #include <QModelIndex>
+#include <QMouseEvent>
 #include <QObject>
+#include <QPoint>
+#include <QPointF>
 #include <QPushButton>
 #include <QRect>
+#include <QScopeGuard>
+#include <QScrollBar>
 #include <QSize>
 #include <QString>
 #include <QStringList>
@@ -297,6 +306,61 @@ struct DoubleClickRow
             chooser.selectionPanel().tableModel().rowOf(*set), 0);
         table.scrollTo(index);
         Gui::Test::doubleClickAt(*table.viewport(), table.visualRect(index).center());
+    }
+};
+
+/// The mouse moved to @p to of @p viewport with the left button held.
+void moveHeldMouse(QWidget& viewport, QPoint to)
+{
+    QMouseEvent move(QEvent::MouseMove, QPointF(to), QPointF(viewport.mapToGlobal(to)),
+                     Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(&viewport, &move);
+}
+
+/// Double-clicks the fourth row of the table, made so low that it shows in part.
+struct DoubleClickCutOffRow
+{
+    const ThrustCurveMotorSet** set;
+    /// Whether the mouse moves by a pixel, into the next column, during both clicks.
+    bool unsteady{false};
+
+    void operator()(QWidget& dialog) const
+    {
+        constexpr int             kRow    = 3;
+        const MotorChooserDialog& chooser = chooserOf(dialog);
+        QTableView&               table   = tableOf(chooser);
+        const int                 row     = table.rowHeight(0);
+        const int                 frame   = table.height() - table.viewport()->height();
+        table.setFixedHeight(frame + (kRow * row) + (row * 3 / 4));
+        QCoreApplication::processEvents();
+        table.verticalScrollBar()->setValue(0);
+        *set              = &chooser.selectionPanel().tableModel().motorSet(kRow);
+        const QRect place = table.visualRect(chooser.selectionPanel().tableModel().index(kRow, 0));
+        EXPECT_FALSE(table.viewport()->rect().contains(place));
+        EXPECT_TRUE(table.viewport()->rect().contains(place.center()));
+        if (unsteady)
+        {
+            unsteadyDoubleClickAt(*table.viewport(), QPoint(place.right(), place.center().y()));
+        }
+        else
+        {
+            Gui::Test::doubleClickAt(*table.viewport(), place.center());
+        }
+        EXPECT_EQ(table.verticalScrollBar()->value(), 0);
+    }
+
+    static void unsteadyDoubleClickAt(QWidget& viewport, QPoint position)
+    {
+        const QPoint moved = position + QPoint(1, 0);
+        QTest::mousePress(&viewport, Qt::LeftButton, {}, position);
+        moveHeldMouse(viewport, moved);
+        // Longer than the 150 ms after which Qt's item views scroll for a drag at their edge.
+        QTest::qWait(200);
+        QTest::mouseRelease(&viewport, Qt::LeftButton, {}, moved);
+        QTest::mouseDClick(&viewport, Qt::LeftButton, {}, position);
+        moveHeldMouse(viewport, moved);
+        QTest::qWait(200);
+        QTest::mouseRelease(&viewport, Qt::LeftButton, {}, moved);
     }
 };
 
@@ -597,6 +661,43 @@ TEST_F(MotorChooserDialogTest, ADoubleClickOnTheTableIsOk)
         window.choose(mount.mount(), fcid, DoubleClickRow{.set = &e16w});
     const MotorChoice chosen = Gui::Test::chosenMotor(choice);
     EXPECT_EQ(chosen.motor, e16w.getMotors().front());
+}
+
+// OpenRocket bug 265 (fixed): OpenRocket's table scrolls at the first click on a row near its edge,
+// and the second one then chooses another motor.
+TEST_F(MotorChooserDialogTest, ADoubleClickOnARowCutOffAtTheBottomIsThatRowsMotor)
+{
+    ChooserWindow                    window;
+    BodyTubeMount                    mount;
+    const FlightConfigurationId      fcid = mount.addEmptyConfiguration();
+    const ThrustCurveMotorSet*       set  = nullptr;
+    const std::optional<MotorChoice> choice =
+        window.choose(mount.mount(), fcid, DoubleClickCutOffRow{.set = &set});
+    const MotorChoice chosen = Gui::Test::chosenMotor(choice);
+    ASSERT_NE(set, nullptr);
+    EXPECT_EQ(chosen.motor, set->getMotors().front()) << set->getDesignation();
+}
+
+// A hand moves the mouse a little while it clicks, which Qt's item views take for a drag: near the
+// table's edge they then scroll, and a move into another column does so at once.
+TEST_F(MotorChooserDialogTest, AnUnsteadyDoubleClickOnARowCutOffAtTheBottomIsThatRowsMotor)
+{
+    // Qt shows the pressed row in full once the time for a double click has passed: more of it than
+    // a loaded machine needs for the clicks.
+    const int  interval = QApplication::doubleClickInterval();
+    const auto restore =
+        qScopeGuard([interval] { QApplication::setDoubleClickInterval(interval); });
+    QApplication::setDoubleClickInterval(60000);
+
+    ChooserWindow                    window;
+    BodyTubeMount                    mount;
+    const FlightConfigurationId      fcid = mount.addEmptyConfiguration();
+    const ThrustCurveMotorSet*       set  = nullptr;
+    const std::optional<MotorChoice> choice =
+        window.choose(mount.mount(), fcid, DoubleClickCutOffRow{.set = &set, .unsteady = true});
+    const MotorChoice chosen = Gui::Test::chosenMotor(choice);
+    ASSERT_NE(set, nullptr);
+    EXPECT_EQ(chosen.motor, set->getMotors().front()) << set->getDesignation();
 }
 
 // ------------------------------------------------------------------------------ the window's

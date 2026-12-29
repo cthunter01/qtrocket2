@@ -95,8 +95,8 @@ Found while porting, and numbered later:
 
 ### Motors, flight configurations and component presets
 
-These have the numbers the source's comments give them ("bug 6"). Bugs 20 and 21, and the second halves of 3
-and 4, are the user's later decisions.
+These have the numbers the source's comments give them ("bug 6"). Bugs 20, 21 and 265, and the second
+halves of 3 and 4, are the user's later decisions.
 
 The "Motors & Configuration" tab:
 
@@ -151,7 +151,7 @@ The motor chooser and its plot:
     default units, such as lbf, but plots seconds and newtons. QtRocket plots in the units the axes name
     (`plot/ThrustCurvePlot.h`).
 
-Two more in the chooser, found later:
+Three more in the chooser, found later:
 
 20. **The chosen thrust curve.** With "Hide very similar thrust curves" on, OpenRocket's curve list can end on
     another curve when it fills again, for seven curves of six motors (the AeroTech E15W's among them): when the
@@ -162,6 +162,10 @@ Two more in the chooser, found later:
     mount diameter" hides the configured one, and OK then writes the other motor (in "Airstart timing", the
     K550W of its 54 mm mount becomes the I211W of its 38 mm mount). QtRocket starts from the configured motor
     (`dialogs/motor/ThrustCurveMotorSelectionPanel.h`).
+265. **A double click on a motor at the table's edge.** OpenRocket's table scrolls at the first click on a row near
+     its upper or lower edge, so that the second click meets another row, and the chooser closes with that row's
+     motor. QtRocket's table shows such a row in full only once the time for a double click has passed
+     (`dialogs/motor/ThrustCurveMotorSelectionPanel.h`).
 
 The parts library:
 

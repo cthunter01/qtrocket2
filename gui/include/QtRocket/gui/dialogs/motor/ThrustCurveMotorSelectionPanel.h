@@ -129,11 +129,15 @@ class UnitSpinBox;
 /// - The curve chosen stays selected when the curve list refills (bug 20, above).
 /// - The name column switch keeps the selected set (bug 10, above) and scrolls the table to it.
 /// - The table scrolls to the selection with Qt's EnsureVisible (OpenRocket scrolls a rectangle
-///   100 pixels above and below the row into view). A press of another button than the left one
-///   gives the table the focus (Qt gives it before the table sees the press; Swing's table takes
-///   none), though it selects nothing. When a filter hides the current row, Qt's current cell goes
-///   with it (a JTable keeps its column lead), so that the next Enter and the selection shown
-///   again start from the first column.
+///   100 pixels above and below the row into view), but not at a click on a row of the table
+///   (OpenRocket bug 265, fixed): OpenRocket's select() scrolls the table at the first press of a
+///   double click on a row near its edge, and the second one then chooses another motor, which the
+///   closing chooser answers. Here Qt scrolls a row that shows in part into view once the time for
+///   a double click has passed, and the keys scroll as they move. A press of another button than
+///   the left one gives the table the focus (Qt gives it before the table sees the press; Swing's
+///   table takes none), though it selects nothing. When a filter hides the current row, Qt's
+///   current cell goes with it (a JTable keeps its column lead), so that the next Enter and the
+///   selection shown again start from the first column.
 /// - The curve list's closed box shows the selected curve's name in its colour, also with the
 ///   focus (OpenRocket's renderer then paints the box in that colour, the text in the list's
 ///   background); the open list's items are drawn by an item delegate in the style's item look
@@ -241,7 +245,8 @@ private:
     /// select(motor) of the curve list (its item @p index chosen).
     void curveChosen(int index);
     /// What Java's select() does after a curve change, the set before it being @p previousSet: the
-    /// nozzle, updateData(), the delays when the set changed, scrollSelectionVisible().
+    /// nozzle, updateData(), the delays when the set changed. Its scrollSelectionVisible() is
+    /// curveChosen()'s here (see the class comment).
     void motorSelected(const ThrustCurveMotorSet* previousSet);
     /// updateData(): the curve list, the enabled states and the details of the selection.
     void updateData();

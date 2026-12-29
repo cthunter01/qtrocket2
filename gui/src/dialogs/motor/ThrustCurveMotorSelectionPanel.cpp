@@ -156,6 +156,10 @@ protected:
 ///   modifiers pass the key on;
 /// - a press, release or double click of any button but the left one selects nothing (Swing's
 ///   BasicTableUI ignores them);
+/// - a move of the mouse with the left button down counts only from a drag's distance on (not as in
+///   a JTable; a part of the fix of OpenRocket bug 265): Qt's item views take the least move for a
+///   drag, which scrolls the table near its edge, and the second click of a double click by an
+///   unsteady hand then met another row;
 /// - the focus makes no cell current (Qt's item views make the first one current).
 class MotorTableView final : public QTableView
 {
@@ -182,8 +186,24 @@ protected:
     {
         if (event->button() == Qt::LeftButton)
         {
+            m_pressedAt = event->position().toPoint();
             QTableView::mousePressEvent(event);
         }
+    }
+
+    void mouseMoveEvent(QMouseEvent* event) override
+    {
+        if (m_pressedAt.has_value() && event->buttons().testFlag(Qt::LeftButton))
+        {
+            const QPoint moved = event->position().toPoint() - *m_pressedAt;
+            if (moved.manhattanLength() < QApplication::startDragDistance())
+            {
+                return;
+            }
+            // A drag from here on, also back to where it began.
+            m_pressedAt.reset();
+        }
+        QTableView::mouseMoveEvent(event);
     }
 
     void mouseReleaseEvent(QMouseEvent* event) override
@@ -198,6 +218,7 @@ protected:
     {
         if (event->button() == Qt::LeftButton)
         {
+            m_pressedAt = event->position().toPoint();
             QTableView::mouseDoubleClickEvent(event);
         }
     }
@@ -244,6 +265,9 @@ private:
             next, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
         scrollTo(next, QAbstractItemView::EnsureVisible);
     }
+
+    /// Where the left button went down, in the viewport, until the mouse drags.
+    std::optional<QPoint> m_pressedAt;
 };
 
 }  // namespace
@@ -669,6 +693,7 @@ void ThrustCurveMotorSelectionPanel::curveChosen(int index)
     const ThrustCurveMotorSet* previousSet = m_selection->getSelectedMotorSet();
     m_selection->select(motor);
     motorSelected(previousSet);
+    scrollSelectionVisible();
 }
 
 void ThrustCurveMotorSelectionPanel::motorSelected(const ThrustCurveMotorSet* previousSet)
@@ -679,7 +704,6 @@ void ThrustCurveMotorSelectionPanel::motorSelected(const ThrustCurveMotorSet* pr
     {
         showDelays();
     }
-    scrollSelectionVisible();
 }
 
 void ThrustCurveMotorSelectionPanel::updateData()
