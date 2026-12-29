@@ -2,6 +2,8 @@
 # fonts it embeds first. The only area that writes PDFs (QPdfWriter: cmake/CheckLayers.cmake, rule 2).
 # Each source with its header (${gui_include_dir}/print/X.h): AUTOMOC reads only the headers listed here.
 target_sources(QtRocket_gui PRIVATE
+    NumberAxisTicks.cpp ${gui_include_dir}/print/NumberAxisTicks.h
+    PdfDocument.cpp ${gui_include_dir}/print/PdfDocument.h
     PdfFonts.cpp ${gui_include_dir}/print/PdfFonts.h
     PdfText.cpp ${gui_include_dir}/print/PdfText.h
     PrintItemPainter.cpp ${gui_include_dir}/print/PrintItemPainter.h
