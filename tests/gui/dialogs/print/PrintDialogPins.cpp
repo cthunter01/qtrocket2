@@ -477,4 +477,14 @@ std::vector<std::string> printSelectionLines(const PrintSelection& selection)
     return lines;
 }
 
+std::string printSettingsLine(const PrintSettings& settings)
+{
+    const Color& fill   = settings.getTemplateFillColor();
+    const Color& border = settings.getTemplateBorderColor();
+    return std::format("fill {},{},{},{} border {},{},{},{} {} {}", fill.red(), fill.green(),
+                       fill.blue(), fill.alpha(), border.red(), border.green(), border.blue(),
+                       border.alpha(), paperSizeName(settings.getPaperSize()),
+                       paperOrientationName(settings.getPaperOrientation()));
+}
+
 }  // namespace QtRocket::Gui::Test

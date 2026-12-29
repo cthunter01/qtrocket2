@@ -9,6 +9,8 @@
 
 #include "GuiTestSupport.h"
 #include "KeyTranslator.h"
+#include "QtRocket/print/PaperOrientation.h"
+#include "QtRocket/print/PaperSize.h"
 #include "QtRocket/print/PrintableKind.h"
 #include "QtRocket/rocket/ComponentKind.h"
 #include "QtRocket/rocket/MassComponent.h"
@@ -87,6 +89,38 @@ TEST_F(EnumTextTest, APrintableKindsTextIsItsDescriptionTranslatedWithItsKey)
             QStringLiteral("OpenRocketPrintable.Centeringringtemplates|Centering Ring templates"),
             QStringLiteral("OpenRocketPrintable.Fintemplates|Fin templates"),
             QStringLiteral("OpenRocketPrintable.Finmarkingguide|Fin marking guide")}));
+}
+
+/// paperSizeText() of every paper, then paperOrientationText() of both orientations, in
+/// declaration order.
+std::vector<QString> paperTexts()
+{
+    std::vector<QString> texts;
+    texts.reserve(kAllPaperSizes.size() + kAllPaperOrientations.size());
+    for (const PaperSize size : kAllPaperSizes)
+    {
+        texts.push_back(paperSizeText(size));
+    }
+    for (const PaperOrientation orientation : kAllPaperOrientations)
+    {
+        texts.push_back(paperOrientationText(orientation));
+    }
+    return texts;
+}
+
+TEST_F(EnumTextTest, APapersAndAnOrientationsTextsAreTranslatedWithoutAKey)
+{
+    // Java: PaperSize.toString() and PaperOrientation.toString(), English literals.
+    EXPECT_EQ(
+        paperTexts(),
+        (std::vector<QString>{QStringLiteral("A1"), QStringLiteral("A2"), QStringLiteral("A3"),
+                              QStringLiteral("A4"), QStringLiteral("A5"), QStringLiteral("ANSI D"),
+                              QStringLiteral("ANSI C"), QStringLiteral("Tabloid (ANSI B)"),
+                              QStringLiteral("Legal"), QStringLiteral("Letter (ANSI A)"),
+                              QStringLiteral("Portrait"), QStringLiteral("Landscape")}));
+    const InstalledTranslator translator;
+    EXPECT_EQ(paperSizeText(PaperSize::TABLOID), QStringLiteral("|Tabloid (ANSI B)"));
+    EXPECT_EQ(paperOrientationText(PaperOrientation::LANDSCAPE), QStringLiteral("|Landscape"));
 }
 
 TEST_F(EnumTextTest, ReadsTheTextsAsUtf8)

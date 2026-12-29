@@ -231,4 +231,9 @@ struct PrintDialogPins
 /// for equal selections: PrintSelection prints as bytes in a failure's message.
 [[nodiscard]] std::vector<std::string> printSelectionLines(const PrintSelection& selection);
 
+/// The print settings as a line of text ("fill 192,192,192,255 border 64,64,64,255 A4 PORTRAIT",
+/// the colours' red, green, blue and alpha), equal exactly for equal settings, for a failure's
+/// message.
+[[nodiscard]] std::string printSettingsLine(const PrintSettings& settings);
+
 }  // namespace QtRocket::Gui::Test

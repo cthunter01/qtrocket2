@@ -8,6 +8,8 @@
 
 #include "QtRocket/componentanalysis/CADataType.h"
 #include "QtRocket/gui/util/QtStrings.h"
+#include "QtRocket/print/PaperOrientation.h"
+#include "QtRocket/print/PaperSize.h"
 #include "QtRocket/print/PrintableKind.h"
 #include "QtRocket/simulation/FlightDataType.h"
 
@@ -43,6 +45,16 @@ QString caDataTypeText(const CADataType& type)
 QString printableKindText(PrintableKind kind)
 {
     return translatedEnumText(descriptionKey(kind), englishDescription(kind));
+}
+
+QString paperSizeText(PaperSize size)
+{
+    return translatedEnumText({}, displayName(size));
+}
+
+QString paperOrientationText(PaperOrientation orientation)
+{
+    return translatedEnumText({}, displayName(orientation));
 }
 
 }  // namespace QtRocket::Gui
