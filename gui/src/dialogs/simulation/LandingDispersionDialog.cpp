@@ -1,18 +1,13 @@
 #include "QtRocket/gui/dialogs/simulation/LandingDispersionDialog.h"
 
 #include <algorithm>
-#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <exception>
 #include <limits>
-#include <map>
 #include <memory>
 #include <optional>
 #include <random>
-#include <stop_token>
-#include <string>
 #include <utility>
 
 #include <QAbstractItemDelegate>
@@ -50,6 +45,7 @@
 
 #include "QtRocket/gui/dialogs/simulation/LandingDispersionParameterModel.h"
 #include "QtRocket/gui/dialogs/simulation/LandingDispersionResultsDialog.h"
+#include "QtRocket/gui/dialogs/simulation/MonteCarloAnalysisDriver.h"
 #include "QtRocket/gui/dialogs/simulation/MonteCarloDistributionDelegate.h"
 #include "QtRocket/gui/dialogs/simulation/MonteCarloTableView.h"
 #include "QtRocket/gui/dialogs/simulation/RandomSeedControls.h"
@@ -63,8 +59,6 @@
 #include "QtRocket/gui/widgets/DoubleCellDelegate.h"
 #include "QtRocket/gui/widgets/HeaderToolTipTable.h"
 #include "QtRocket/simulation/Simulation.h"
-#include "QtRocket/simulation/SimulationRun.h"
-#include "QtRocket/simulation/montecarlo/MonteCarloAnalysis.h"
 #include "QtRocket/simulation/montecarlo/MonteCarloDistribution.h"
 #include "QtRocket/simulation/montecarlo/MonteCarloResult.h"
 #include "QtRocket/simulation/montecarlo/MonteCarloSettings.h"
@@ -72,7 +66,6 @@
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/MathUtil.h"
-#include "QtRocket/util/Strings.h"
 
 namespace QtRocket::Gui
 {
@@ -183,22 +176,6 @@ void openResults(const GuiServices& services, QWidget& window, const QString& na
 
 }  // namespace
 
-/// One run of the analysis (Java's AnalysisWorker): the analysis, the jobs it has out by
-/// trajectory index, and when it began.
-struct LandingDispersionDialog::Session
-{
-    Session(MonteCarloAnalysis made, std::chrono::steady_clock::time_point begun)
-      : analysis(std::move(made)), start(begun)
-    {
-    }
-
-    MonteCarloAnalysis                       analysis;
-    std::chrono::steady_clock::time_point    start;
-    std::map<int, SimulationExecutor::JobId> jobs;
-    /// The user's Cancel: the dialog closes once every job has come back.
-    bool cancelling{false};
-};
-
 LandingDispersionDialog::LandingDispersionDialog(const GuiServices&              services,
                                                  std::shared_ptr<Simulation>     simulation,
                                                  LandingDispersionAnalysisCache& cache,
@@ -275,15 +252,10 @@ LandingDispersionDialog::LandingDispersionDialog(const GuiServices&             
     }
 }
 
-LandingDispersionDialog::~LandingDispersionDialog()
-{
-    // The jobs' callbacks capture this dialog: none may come after it (the window has abandoned
-    // them already when the dialog goes with it). The cache is not touched here.
-    if (m_session != nullptr)
-    {
-        abandonJobs(*m_session);
-    }
-}
+// The driver's callbacks capture this dialog: none comes after it, as the driver goes with it and
+// abandons the jobs it still has out (the window has abandoned them already when the dialog goes
+// with it). The cache is not touched here.
+LandingDispersionDialog::~LandingDispersionDialog() = default;
 
 LandingDispersionDialog& LandingDispersionDialog::showDialog(
     const GuiServices& services, std::shared_ptr<Simulation> simulation,
@@ -350,7 +322,7 @@ QString LandingDispersionDialog::distributionExplanation(MonteCarloDistribution 
 
 std::size_t LandingDispersionDialog::jobsInFlight() const noexcept
 {
-    return m_session != nullptr ? m_session->analysis.jobsInFlight() : 0;
+    return m_driver != nullptr ? m_driver->jobsInFlight() : 0;
 }
 
 void LandingDispersionDialog::reject()
@@ -792,7 +764,7 @@ void LandingDispersionDialog::saveSettings(const MonteCarloSettings& settings)
 
 void LandingDispersionDialog::startAnalysis()
 {
-    if (m_session != nullptr)
+    if (m_driver != nullptr)
     {
         return;
     }
@@ -815,25 +787,25 @@ void LandingDispersionDialog::startAnalysis()
     }
     saveSettings(*settings);
 
-    const SimulationExecutor* const executor = m_services->simulationExecutor();
+    SimulationExecutor* const executor = m_services->simulationExecutor();
     if (executor == nullptr)
     {
         bug("LandingDispersionDialog: the services have no simulation executor");
     }
-    // Java's elapsed time runs from before its nominal run: here from before the template and the
-    // samples are made.
-    const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
-    Result<MonteCarloAnalysis> analysis = MonteCarloAnalysis::create(*m_simulation, *settings);
-    if (!analysis.has_value())
+    // The driver goes with this dialog, and its callbacks with it.
+    Result<std::unique_ptr<MonteCarloAnalysisDriver>> driver = MonteCarloAnalysisDriver::create(
+        *executor, m_window.data(), *m_simulation, *settings,
+        {.progressed = [this](int completed, int total) { updateProgress(completed, total); },
+         .ended      = [this](const MonteCarloAnalysisDriver::End& end) { analysisEnded(end); }});
+    if (!driver.has_value())
     {
         // validateExtensions()'s UnsafeSimulationExtensionException, which Java's done() shows.
-        showFailure(QtStrings::fromUtf8(analysis.error().message));
+        showFailure(QtStrings::fromUtf8(driver.error().message));
         return;
     }
-    const auto session = std::make_shared<Session>(std::move(*analysis), start);
 
     m_progressBar->setValue(0);
-    updateProgress(*session);
+    updateProgress((*driver)->completedTrajectories(), (*driver)->trajectoryCount());
     m_cards->setCurrentIndex(kProgressCard);
     m_buttonCards->setCurrentIndex(kProgressCard);
     m_runButton->setVisible(false);
@@ -844,8 +816,8 @@ void LandingDispersionDialog::startAnalysis()
     m_runButton->setDefault(false);
     m_cancelButton->setDefault(true);
 
-    m_session = session;
-    submitMore(session);
+    m_driver = std::move(*driver);
+    m_driver->start();
 }
 
 void LandingDispersionDialog::plotCachedAnalysis()
@@ -868,35 +840,21 @@ void LandingDispersionDialog::plotCachedAnalysis()
 
 void LandingDispersionDialog::cancelAnalysis()
 {
-    if (m_session == nullptr)
+    if (m_driver == nullptr)
     {
         return;
     }
     m_cancelButton->setEnabled(false);
     //: LandingDispersionDlg.lbl.cancelling
     m_progressLabel->setText(tr("Cancelling after the current simulation step\u2026"));
-    if (m_session->cancelling)
-    {
-        return;
-    }
-    m_session->cancelling = true;
-    m_session->analysis.cancel();
-    // Every job still out comes back through its finished() (cancelled), counted back.
-    SimulationExecutor&                            executor = *m_services->simulationExecutor();
-    const std::map<int, SimulationExecutor::JobId> jobs     = m_session->jobs;
-    for (const auto& [index, job] : jobs)
-    {
-        executor.cancel(job);
-    }
-    if (m_session->analysis.jobsInFlight() == 0)
-    {
-        cancellationDone();
-    }
+    // The end comes once every job has come back (analysisEnded()), here when none is out: nothing
+    // may follow.
+    m_driver->cancel();
 }
 
 void LandingDispersionDialog::closeDialog()
 {
-    if (m_session != nullptr)
+    if (m_driver != nullptr)
     {
         cancelAnalysis();
         return;
@@ -912,73 +870,8 @@ void LandingDispersionDialog::closeDialog()
 
 // ------------------------------------------------------------------------------ the analysis
 
-void LandingDispersionDialog::submitMore(const std::shared_ptr<Session>& session)
+void LandingDispersionDialog::updateProgress(int completed, int total)
 {
-    SimulationExecutor& executor = *m_services->simulationExecutor();
-    const std::size_t   cap      = MonteCarloAnalysis::maxJobsInFlight(executor.threadCount());
-    while (session->analysis.jobsInFlight() < cap)
-    {
-        std::optional<MonteCarloAnalysis::Job> job = session->analysis.nextJob();
-        if (!job.has_value())
-        {
-            break;
-        }
-        const int                            index = job->index;
-        const std::shared_ptr<SimulationRun> run   = job->run;
-        const SimulationExecutor::JobId      id    = executor.submit(
-            m_window.data(), run, nullptr, job->extraListeners(), std::stop_source(),
-            {.progressed = {},
-             .finished   = [this, session, index, run](const std::exception_ptr& exception) {
-                 trajectoryEnded(session, index, *run, exception);
-             }});
-        session->jobs.emplace(index, id);
-    }
-}
-
-void LandingDispersionDialog::trajectoryEnded(const std::shared_ptr<Session>& session, int index,
-                                              const SimulationRun&      run,
-                                              const std::exception_ptr& exception)
-{
-    // The header's submitMore() sketch: every job comes back here, also after the end.
-    QTROCKET_ASSERT(session == m_session);
-    session->jobs.erase(index);
-    const bool wasRunning = !session->analysis.isFinished();
-    session->analysis.complete(index, run, exception);
-    if (!session->analysis.isFinished())
-    {
-        updateProgress(*session);
-        submitMore(session);
-        return;
-    }
-    if (!wasRunning)
-    {
-        // A job after the end (the user's Cancel): counted back.
-        if (session->cancelling && session->analysis.jobsInFlight() == 0)
-        {
-            cancellationDone();
-        }
-        return;
-    }
-    // The end, once (Java's done()).
-    switch (session->analysis.getState())
-    {
-        case MonteCarloAnalysis::State::SUCCEEDED:
-            updateProgress(*session);
-            analysisSucceeded(*session);
-            return;
-        case MonteCarloAnalysis::State::CANCELLED:
-        case MonteCarloAnalysis::State::FAILED:
-            analysisFailed(*session);
-            return;
-        case MonteCarloAnalysis::State::RUNNING:
-            break;
-    }
-}
-
-void LandingDispersionDialog::updateProgress(const Session& session)
-{
-    const int completed = session.analysis.completedTrajectories();
-    const int total     = session.analysis.trajectoryCount();
     // setProgress((int) Math.round(100.0 * completed / total)).
     m_progressBar->setValue(
         static_cast<int>(MathUtil::javaRound(100.0 * completed / static_cast<double>(total))));
@@ -986,61 +879,34 @@ void LandingDispersionDialog::updateProgress(const Session& session)
     m_progressLabel->setText(tr("Completed trajectory %1 of %2").arg(completed).arg(total));
 }
 
-void LandingDispersionDialog::analysisSucceeded(Session& session)
+void LandingDispersionDialog::analysisEnded(const MonteCarloAnalysisDriver::End& end)
 {
-    const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
-        std::chrono::steady_clock::now() - session.start);
-    auto result =
-        std::make_shared<const MonteCarloResult>(session.analysis.takeResult(elapsed.count()));
-    m_session.reset();
-    m_cache->put(m_simulation, result);
-    showResultsLater(std::move(result));
-}
-
-void LandingDispersionDialog::analysisFailed(Session& session)
-{
-    abandonJobs(session);
-    const MonteCarloAnalysis::State state        = session.analysis.getState();
-    const std::optional<Error>      cancellation = session.analysis.getCancellation();
-    const std::exception_ptr        exception    = session.analysis.getException();
-    restoreSetupAfterFailure();
-    if (state == MonteCarloAnalysis::State::CANCELLED)
+    // Nothing runs any more from here on. The driver lives until this returns: it is calling.
+    const std::unique_ptr<MonteCarloAnalysisDriver> driver = std::move(m_driver);
+    switch (end.kind)
     {
-        // Java: the ExecutionException of a trajectory's CancellationException, whose message (or
-        // its class's simple name when the message is blank) it shows.
-        const std::string message =
-            cancellation.has_value() ? cancellation->message : std::string();
-        showFailure(Strings::javaIsBlank(message) ? QStringLiteral("CancellationException")
-                                                  : QtStrings::fromUtf8(message));
-        return;
+        case MonteCarloAnalysisDriver::End::Kind::SUCCEEDED:
+            m_cache->put(m_simulation, end.result);
+            showResultsLater(end.result);
+            return;
+        case MonteCarloAnalysisDriver::End::Kind::CANCELLED:
+            dispose(QDialog::Rejected);
+            return;
+        case MonteCarloAnalysisDriver::End::Kind::FAILED:
+            restoreSetupAfterFailure();
+            showFailure(QtStrings::fromUtf8(end.message));
+            return;
+        case MonteCarloAnalysisDriver::End::Kind::EXCEPTION:
+            // An exception that left a trajectory: a defect, reported as an internal error.
+            restoreSetupAfterFailure();
+            Guard::report(Guard::failureOf(end.exception, QStringLiteral("Monte Carlo analysis")));
+            return;
     }
-    // An exception that left a trajectory: a defect, reported as an internal error.
-    Guard::report(Guard::failureOf(exception, QStringLiteral("Monte Carlo analysis")));
-}
-
-void LandingDispersionDialog::cancellationDone()
-{
-    m_session.reset();
-    dispose(QDialog::Rejected);
-}
-
-void LandingDispersionDialog::abandonJobs(Session& session)
-{
-    SimulationExecutor* const                      executor = m_services->simulationExecutor();
-    const std::map<int, SimulationExecutor::JobId> jobs     = std::exchange(session.jobs, {});
-    if (executor == nullptr)
-    {
-        return;
-    }
-    for (const auto& [index, job] : jobs)
-    {
-        executor->abandon(job);
-    }
+    QTROCKET_UNREACHABLE();
 }
 
 void LandingDispersionDialog::restoreSetupAfterFailure()
 {
-    m_session.reset();
     m_cards->setCurrentIndex(kSetupCard);
     m_buttonCards->setCurrentIndex(kSetupCard);
     m_runButton->setVisible(true);

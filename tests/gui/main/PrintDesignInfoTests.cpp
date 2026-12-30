@@ -6,7 +6,9 @@
 // template and a report hold is the area print's (PrintTemplatesPagesGolden,
 // PrintReportPagesGolden) and the core's. Two OpenRocket bugs are fixed in the flow, 250 and 252,
 // each pinned here where a test names it. "Update simulation data" (DesignReport.java:626-696) runs
-// the outdated simulations of "A simple model rocket" #1 and of copies of it only.
+// the outdated simulations of "A simple model rocket" #1 and of copies of it only, and so do the
+// analyses of the Monte Carlo report (PrintDialog.java:332-380, bug 244), two or three runs each;
+// the analyses' own tests are MonteCarloReportRunDialogTests.
 
 #include "QtRocket/gui/main/PrintDesignInfo.h"
 
@@ -47,13 +49,18 @@
 #include <gtest/gtest.h>
 
 #include "ForwardingUserPrompts.h"
+#include "ManualSimulationExecutor.h"
 #include "NextModalDialog.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/figure/FigureView.h"
 #include "QtRocket/file/LoadedDocument.h"
 #include "QtRocket/gui/configdialog/ComponentConfigDialog.h"
+#include "QtRocket/gui/dialogs/print/MonteCarloReportOptionsDialog.h"
+#include "QtRocket/gui/dialogs/print/MonteCarloReportRunDialog.h"
+#include "QtRocket/gui/dialogs/print/MonteCarloReportTableModel.h"
 #include "QtRocket/gui/dialogs/print/PrintDialog.h"
 #include "QtRocket/gui/dialogs/print/PrintTreeModel.h"
+#include "QtRocket/gui/dialogs/simulation/MonteCarloTableView.h"
 #include "QtRocket/gui/dialogs/simulation/SimulationRunDialog.h"
 #include "QtRocket/gui/figure/RocketFigure.h"
 #include "QtRocket/gui/figure/RocketPanel.h"
@@ -66,12 +73,15 @@
 #include "QtRocket/gui/settings/PrintSettingsPreferences.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/GuiServices.h"
+#include "QtRocket/gui/util/LandingDispersionAnalysisCache.h"
 #include "QtRocket/gui/util/QtStrings.h"
+#include "QtRocket/gui/util/SimulationDialogs.h"
 #include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/gui/widgets/UnitSpinBox.h"
 #include "QtRocket/logging/SimulationAbort.h"
 #include "QtRocket/preferences/InMemoryPreferences.h"
 #include "QtRocket/print/DesignReportFigure.h"
+#include "QtRocket/print/MonteCarloReportData.h"
 #include "QtRocket/print/PageSize.h"
 #include "QtRocket/print/PaperOrientation.h"
 #include "QtRocket/print/PaperSize.h"
@@ -89,16 +99,21 @@
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/simulation/SimulationOptions.h"
 #include "QtRocket/simulation/extension/SimulationExtension.h"
+#include "QtRocket/simulation/extension/example/RollControl.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloSettings.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Color.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/FileIo.h"
 #include "RecordingGuardHook.h"
+#include "RecordingSimulationDialogs.h"
 #include "ScriptedUserPrompts.h"
 #include "SimulationRunTestSupport.h"
 #include "TestGuiServices.h"
 #include "TestTempDir.h"
 #include "configdialog/ConfigDialogTestSupport.h"
+#include "dialogs/print/MonteCarloReportOptionsPins.h"
+#include "dialogs/simulation/EndingExtension.h"
 #include "figure/RecordingPaintDevice.h"
 #include "file/DesignFileEnvironment.h"
 #include "goldens/GoldenExamples.h"
@@ -305,6 +320,13 @@ void tickOnly(const PrintDialog& dialog, std::initializer_list<PrintableKind> ki
     return std::ranges::find(texts, text) != texts.end();
 }
 
+/// Whether a text on a page of @p plan holds @p part.
+[[nodiscard]] bool showsTextWith(const TemplatePrintPlan& plan, std::string_view part)
+{
+    return std::ranges::any_of(textsOn(plan),
+                               [part](const std::string& text) { return text.contains(part); });
+}
+
 /// Whether a FILL of the colour @p color is drawn on a page of @p plan.
 [[nodiscard]] bool fillsWith(const TemplatePrintPlan& plan, const Color& color)
 {
@@ -333,6 +355,7 @@ public:
         OVERWRITE,
         RUN,
         MESSAGE,
+        MONTE_CARLO_RUNS,
     };
 
     explicit DialogPrompts(UserPrompts& delegate) : ForwardingUserPrompts(delegate) { }
@@ -375,6 +398,15 @@ public:
         return answer;
     }
 
+    [[nodiscard]] MonteCarloRunsChoice askMonteCarloRuns(
+        QWidget* parent, const MonteCarloRunsRequest& request) override
+    {
+        check(parent);
+        const MonteCarloRunsChoice choice = delegate().askMonteCarloRuns(parent, request);
+        act(During::MONTE_CARLO_RUNS);
+        return choice;
+    }
+
     /// MainWindow::backgroundRunPauses() of the window of every run so far, as the run began.
     [[nodiscard]] const std::vector<int>& pausesDuringRuns() const noexcept { return m_pauses; }
 
@@ -413,6 +445,38 @@ enum class DialogAfter
     CLOSED,  ///< it closed: the output was made
     GONE,    ///< it was destroyed, with its window
 };
+
+/// What a user does in the question which simulations the Monte Carlo report holds.
+using ReportChoice = std::function<void(MonteCarloReportOptionsDialog& options)>;
+
+/// OK with the simulations it ticks when it opens: every one that has settings.
+void takeThoseConfigured(const MonteCarloReportOptionsDialog& options)
+{
+    options.okButton().click();
+}
+
+/// OK without the simulation of the row @p row.
+[[nodiscard]] ReportChoice takeAllBut(int row)
+{
+    return [row](const MonteCarloReportOptionsDialog& options) {
+        MonteCarloReportTableModel& model = options.model();
+        EXPECT_TRUE(model.setData(model.index(row, MonteCarloReportTableModel::kIncludeColumn),
+                                  static_cast<int>(Qt::Unchecked), Qt::CheckStateRole));
+        options.okButton().click();
+    };
+}
+
+/// Clicks @p button, an output button of the print dialog with the Monte Carlo report ticked, and
+/// does @p choose in the question that comes at once.
+void clickAndChoose(QPushButton& button, const ReportChoice& choose)
+{
+    const NextModalDialog options([&choose](QWidget& widget) {
+        auto* const dialog = qobject_cast<MonteCarloReportOptionsDialog*>(&widget);
+        ASSERT_NE(dialog, nullptr) << widget.objectName().toStdString();
+        choose(*dialog);
+    });
+    button.click();
+}
 
 /// A window of a window manager on the probes' design with one stage (ProbeDesign: the stage
 /// "Sustainer" with NC, BT1 holding IT with EB, CR1 and Fins, and BT2 holding Chute; no
@@ -502,16 +566,7 @@ protected:
     /// (CLAUDE.md).
     [[nodiscard]] MainWindow& openExample(std::size_t simulations = 1)
     {
-        // An environment that outlives the window: a run reads the preferences the simulations
-        // were loaded with.
-        const QtRocket::Test::GoldenExample* const example =
-            QtRocket::Test::findGoldenExample("A simple model rocket.ork");
-        QTROCKET_ASSERT(example != nullptr);
-        Result<LoadedDocument> loaded = QtRocket::Test::loadSettledGoldenExample(
-            *example, QtRocket::Test::ExampleSource::ORIGINAL,
-            QtRocket::Test::DesignFileEnvironment::Presets::NONE);
-        QTROCKET_ASSERT(loaded.has_value());
-        std::unique_ptr<OpenRocketDocument> design = std::move(loaded->document);
+        std::unique_ptr<OpenRocketDocument> design = loadExample("A simple model rocket.ork");
         while (design->getSimulationCount() > simulations)
         {
             static_cast<void>(design->removeSimulation(design->getSimulationCount() - 1));
@@ -521,6 +576,114 @@ protected:
             EXPECT_TRUE(Simulation::isStatusUpToDate(simulation->getStatus()));
         }
         return open(std::move(design));
+    }
+
+    /// The design of the example @p name, loaded and settled.
+    [[nodiscard]] static std::unique_ptr<OpenRocketDocument> loadExample(std::string_view name)
+    {
+        // An environment that outlives the window: a run reads the preferences the simulations
+        // were loaded with.
+        const QtRocket::Test::GoldenExample* const example =
+            QtRocket::Test::findGoldenExample(name);
+        QTROCKET_ASSERT(example != nullptr);
+        Result<LoadedDocument> loaded = QtRocket::Test::loadSettledGoldenExample(
+            *example, QtRocket::Test::ExampleSource::ORIGINAL,
+            QtRocket::Test::DesignFileEnvironment::Presets::NONE);
+        QTROCKET_ASSERT(loaded.has_value());
+        return std::move(loaded->document);
+    }
+
+    /// openExample() with @p simulations simulations, each with landing-dispersion settings: of 2
+    /// runs the first, 3 the second, ...
+    [[nodiscard]] MainWindow& openConfiguredExample(std::size_t simulations)
+    {
+        MainWindow& window = openExample(simulations);
+        int         runs   = 2;
+        for (const std::shared_ptr<Simulation>& simulation : window.document().getSimulations())
+        {
+            simulation->setLandingDispersionSettings(Gui::Test::monteCarloReportSettings(runs));
+            ++runs;
+        }
+        return window;
+    }
+
+    /// Gives the simulation @p index of @p window's design, which openConfiguredExample() made, a
+    /// result for its settings that was not flown, in the window's cache.
+    static void giveAResult(MainWindow& window, std::size_t index)
+    {
+        window.landingDispersionCache().put(
+            window.document().getSimulation(index),
+            Gui::Test::monteCarloReportResult(static_cast<int>(index) + 2));
+    }
+
+    /// Whether the cache of @p window has a result of the simulation @p index for its settings.
+    [[nodiscard]] static bool hasAResult(MainWindow& window, std::size_t index)
+    {
+        const Simulation& simulation = *window.document().getSimulation(index);
+        return window.landingDispersionCache().get(
+                   simulation, simulation.getLandingDispersionSettings()) != nullptr;
+    }
+
+    /// show() for a user who ticks the Monte Carlo report alone, presses "Save as PDF" and does
+    /// @p choose in the question which simulations the report holds.
+    [[nodiscard]] DialogAfter saveTheMonteCarloReport(MainWindow&         window,
+                                                      const ReportChoice& choose)
+    {
+        return show(window, [&choose](PrintDialog& dialog) {
+            tickOnly(dialog, {PrintableKind::MONTE_CARLO_REPORT});
+            clickAndChoose(dialog.saveAsPdfButton(), choose);
+        });
+    }
+
+    /// Has the user run the missing analyses at the next question about them, and do @p act in
+    /// their run dialog; the trajectories fly when @p act says (flyTheAnalyses()).
+    void runTheAnalyses(std::function<void(MonteCarloReportRunDialog&)> act)
+    {
+        testServices().executor().setMode(Gui::Test::ManualSimulationExecutor::Mode::STEPPED);
+        prompts().answerMonteCarloRuns(UserPrompts::MonteCarloRunsChoice::RUN);
+        // The run dialog is the next one after the answer.
+        m_inTheRunDialog = std::move(act);
+        m_dialogPrompts.actDuring(DialogPrompts::During::MONTE_CARLO_RUNS, [this] {
+            m_duringTheAnalyses = std::make_unique<const NextModalDialog>(
+                [this](QWidget& widget) { useTheRunDialog(widget); });
+        });
+    }
+
+    /// Flies the trajectories of the run dialog's analyses, one analysis after another, until it
+    /// has none left or has closed.
+    void flyTheAnalyses()
+    {
+        // The next analysis starts in a turn of the event loop of its own.
+        QCoreApplication::processEvents();
+        while (testServices().executor().runAll() > 0)
+        {
+            QCoreApplication::processEvents();
+        }
+    }
+
+    /// runTheAnalyses() to their end.
+    void runTheAnalyses()
+    {
+        runTheAnalyses([this](const MonteCarloReportRunDialog& /*run*/) { flyTheAnalyses(); });
+    }
+
+    /// runTheAnalyses() for a user who cancels the second one.
+    void runTheAnalysesButCancelTheSecond()
+    {
+        runTheAnalyses([this](const MonteCarloReportRunDialog& run) {
+            QCoreApplication::processEvents();
+            EXPECT_GT(testServices().executor().runAll(), 0U);
+            QCoreApplication::processEvents();
+            run.cancelButton().click();
+            testServices().executor().runAll();
+        });
+    }
+
+    /// The pauses of the window's estimate of the flight in the run dialog of each analyses so
+    /// far, as it opened.
+    [[nodiscard]] const std::vector<int>& pausesDuringAnalyses() const noexcept
+    {
+        return m_analysesPauses;
     }
 
     /// show() for a user who ticks the design report alone and presses "Save as PDF".
@@ -685,12 +848,30 @@ protected:
     [[nodiscard]] const QtRocket::Test::TempDir& directory() const noexcept { return m_directory; }
 
 private:
+    /// Notes the pauses of the estimate of the window below the print dialog that @p widget, the
+    /// run dialog of the analyses, is over (pausesDuringAnalyses()), and does in it what
+    /// runTheAnalyses() was given.
+    void useTheRunDialog(QWidget& widget)
+    {
+        auto* const run = qobject_cast<MonteCarloReportRunDialog*>(&widget);
+        ASSERT_NE(run, nullptr) << widget.objectName().toStdString();
+        const auto* const dialog = qobject_cast<const PrintDialog*>(run->parentWidget());
+        ASSERT_NE(dialog, nullptr);
+        const auto* const window = qobject_cast<const MainWindow*>(dialog->parentWidget());
+        ASSERT_NE(window, nullptr);
+        m_analysesPauses.push_back(window->backgroundRunPauses());
+        m_inTheRunDialog(*run);
+    }
+
     Gui::Test::ConfigDialogServices                       m_services;
     GuiServices                                           m_usedServices{m_services.services()};
     DialogPrompts                                         m_dialogPrompts{m_services.prompts()};
     OpenRocketClipboard                                   m_clipboard;
     QtRocket::Test::TempDir                               m_directory;
     std::vector<std::shared_ptr<const TemplatePrintPlan>> m_plans;
+    std::unique_ptr<const NextModalDialog>                m_duringTheAnalyses;
+    std::function<void(MonteCarloReportRunDialog&)>       m_inTheRunDialog;
+    std::vector<int>                                      m_analysesPauses;
     std::unique_ptr<WindowManager>                        m_manager;
 };
 
@@ -804,14 +985,11 @@ TEST_F(PrintDesignInfoTest, TheStoredSettingsAreThePrints)
 
 TEST_F(PrintDesignInfoTest, AMonteCarloReportWithoutResultsSaysSo)
 {
-    MainWindow& window = open();
+    // The one simulation it was to hold has none, and its analysis is not run.
+    MainWindow& window = openConfiguredExample(1);
+    prompts().answerMonteCarloRuns(UserPrompts::MonteCarloRunsChoice::SKIP);
     chooseFile(directory().resolve("report.pdf"));
-    EXPECT_EQ(show(window,
-                   [](PrintDialog& dialog) {
-                       tickOnly(dialog, {PrintableKind::MONTE_CARLO_REPORT});
-                       dialog.saveAsPdfButton().click();
-                   }),
-              DialogAfter::CLOSED);
+    EXPECT_EQ(saveTheMonteCarloReport(window, takeThoseConfigured), DialogAfter::CLOSED);
     const TemplatePrintPlan* const plan = thePlan();
     ASSERT_NE(plan, nullptr);
     EXPECT_EQ(sectionsOf(*plan), std::vector{PrintableKind::MONTE_CARLO_REPORT});
@@ -1016,7 +1194,7 @@ TEST_F(PrintDesignInfoTest, NothingIsRunWithoutTheBoxTheDesignReportOrAnExecutor
 {
     // DesignReport.java:628-631; the parts detail and the templates run nothing in Java, which
     // looks at the simulations in the design report's making alone.
-    MainWindow& window = openExample(5);
+    MainWindow& window = openConfiguredExample(5);
     QtRocket::Test::editAPart(window.document());
     chooseFile(directory().resolve("unticked.pdf"));
     EXPECT_EQ(show(window,
@@ -1025,18 +1203,20 @@ TEST_F(PrintDesignInfoTest, NothingIsRunWithoutTheBoxTheDesignReportOrAnExecutor
                        dialog.saveAsPdfButton().click();
                    }),
               DialogAfter::CLOSED);
+    prompts().answerMonteCarloRuns(UserPrompts::MonteCarloRunsChoice::SKIP);
     chooseFile(directory().resolve("templates.pdf"));
     EXPECT_EQ(show(window,
                    [](PrintDialog& dialog) {
                        tickOnly(dialog, {PrintableKind::PARTS_DETAIL, PrintableKind::FIN_TEMPLATE,
                                          PrintableKind::MONTE_CARLO_REPORT});
-                       dialog.saveAsPdfButton().click();
+                       clickAndChoose(dialog.saveAsPdfButton(), takeThoseConfigured);
                    }),
               DialogAfter::CLOSED);
     usedServices().setSimulationExecutor(nullptr);
     chooseFile(directory().resolve("report.pdf"));
     EXPECT_EQ(saveTheReport(window), DialogAfter::CLOSED);
-    EXPECT_EQ(promptKinds(prompts()), (Kinds{"SAVE_FILE", "SAVE_FILE", "SAVE_FILE"}));
+    EXPECT_EQ(promptKinds(prompts()),
+              (Kinds{"SAVE_FILE", "MONTE_CARLO_RUNS", "SAVE_FILE", "SAVE_FILE"}));
     ASSERT_EQ(plans().size(), 3U);
     // The outdated data is printed as it is.
     EXPECT_TRUE(showsText(*plans().front(), "Flight Time"));
@@ -1287,6 +1467,401 @@ TEST_F(PrintDesignInfoTest, ASimulationThatWasNeverRunGetsItsFlightTable)
     ASSERT_EQ(plans().size(), 2U);
     EXPECT_FALSE(showsText(*plans().front(), "Flight Time"));
     EXPECT_TRUE(showsText(*plans().back(), "Flight Time"));
+}
+
+// -------------------------------------------------------------------- the Monte Carlo report
+
+/// "No simulations selected" (printdlg.monteCarlo.noneSelected).
+[[nodiscard]] QStringList noneSelected()
+{
+    return {
+        QStringLiteral("No simulations selected"), QStringLiteral("WARNING"),
+        QStringLiteral("Select at least one configured simulation for the Monte Carlo report.")};
+}
+
+/// The line of the message about simulations an analysis refuses for the one named @p name, whose
+/// extension is Roll Control.
+[[nodiscard]] QString refusalOf(const QString& name)
+{
+    return name + QStringLiteral(
+                      ": Landing-dispersion analysis cannot run extensions with possible external "
+                      "side effects: Roll Control. Disable them before starting the analysis.");
+}
+
+/// The question about the missing results of @p simulations, whose analyses have @p runs runs.
+[[nodiscard]] UserPrompts::MonteCarloRunsRequest missingResultsOf(QStringList simulations, int runs)
+{
+    return {.simulations = std::move(simulations), .dispersedRuns = runs};
+}
+
+/// The names of the entries of @p data.
+[[nodiscard]] std::vector<std::string> entryNames(const MonteCarloReportData& data)
+{
+    std::vector<std::string> names;
+    for (const MonteCarloReportData::Entry& entry : data.entries)
+    {
+        EXPECT_NE(entry.result, nullptr) << entry.simulationName;
+        names.push_back(entry.simulationName);
+    }
+    return names;
+}
+
+/// Adds to @p window's design a copy of its first simulation, named @p name, with settings and
+/// with Roll Control, whose extension an analysis refuses.
+void addOneWithRollControl(const MainWindow& window, std::string_view name)
+{
+    OpenRocketDocument&               document = window.document();
+    const std::shared_ptr<Simulation> copy = addACopyOf(document, *document.getSimulation(0), name);
+    copy->setLandingDispersionSettings(Gui::Test::monteCarloReportSettings(2));
+    copy->getSimulationExtensions().push_back(std::make_shared<RollControl>());
+    copy->notifyExtensionsChanged();
+}
+
+TEST_F(PrintDesignInfoTest, TheMonteCarloReportHoldsTheChosenSimulations)
+{
+    // With every result in the window's cache nothing is asked but the choice and the file.
+    MainWindow& window = openConfiguredExample(3);
+    giveAResult(window, 0);
+    giveAResult(window, 1);
+    giveAResult(window, 2);
+    chooseFile(directory().resolve("report.pdf"));
+    EXPECT_EQ(saveTheMonteCarloReport(window, takeAllBut(1)), DialogAfter::CLOSED);
+    EXPECT_EQ(promptKinds(prompts()), (Kinds{"SAVE_FILE"}));
+    const TemplatePrintPlan* const plan = thePlan();
+    ASSERT_NE(plan, nullptr);
+    EXPECT_TRUE(isTheReportOf(directory().resolve("report.pdf"), plan, window));
+    const QStringList names = simulationNames(window);
+    EXPECT_TRUE(showsText(*plan, QtStrings::toUtf8(names.at(0))));
+    EXPECT_FALSE(showsText(*plan, QtStrings::toUtf8(names.at(1))));
+    EXPECT_TRUE(showsText(*plan, QtStrings::toUtf8(names.at(2))));
+    EXPECT_FALSE(showsText(*plan, "Omitted simulations"));
+    EXPECT_TRUE(testServices().executor().submittedJobs().empty());
+}
+
+TEST_F(PrintDesignInfoTest, ACancelledChoiceEndsBeforeAnyOtherQuestion)
+{
+    MainWindow& window = openConfiguredExample(1);
+    EXPECT_EQ(saveTheMonteCarloReport(window,
+                                      [](const MonteCarloReportOptionsDialog& options) {
+                                          options.cancelButton().click();
+                                      }),
+              DialogAfter::OPEN);
+    EXPECT_TRUE(prompts().prompts().empty());
+    EXPECT_TRUE(plans().empty());
+}
+
+TEST_F(PrintDesignInfoTest, AMonteCarloReportOfNoSimulationIsRefused)
+{
+    // PrintDialog.java:338-345: every one unticked, none configured, none in the design.
+    MainWindow& unticked = openConfiguredExample(1);
+    EXPECT_EQ(saveTheMonteCarloReport(unticked, takeAllBut(0)), DialogAfter::OPEN);
+    MainWindow& notConfigured = openExample();
+    EXPECT_EQ(saveTheMonteCarloReport(notConfigured, takeThoseConfigured), DialogAfter::OPEN);
+    MainWindow& none = open();
+    EXPECT_EQ(saveTheMonteCarloReport(none, takeThoseConfigured), DialogAfter::OPEN);
+    ASSERT_EQ(promptKinds(prompts()), (Kinds{"MESSAGE", "MESSAGE", "MESSAGE"}));
+    EXPECT_EQ(messageOf(prompts().prompts().at(0)), noneSelected());
+    EXPECT_EQ(messageOf(prompts().prompts().at(1)), noneSelected());
+    EXPECT_EQ(messageOf(prompts().prompts().at(2)), noneSelected());
+    EXPECT_TRUE(plans().empty());
+}
+
+/// In place of the Monte Carlo setup dialog opened from the question which simulations the report
+/// holds: checks that it gets the design, the cache and the pause of @c window, and notes the
+/// pauses of its estimate while it pauses it.
+struct SetupDialogCheck
+{
+    void operator()(QWidget*                                           parent,
+                    const SimulationDialogs::LandingDispersionRequest& request) const
+    {
+        EXPECT_EQ(parent, window);
+        EXPECT_EQ(request.document, &window->document());
+        EXPECT_EQ(request.cache, &window->landingDispersionCache());
+        ASSERT_TRUE(request.pauseBackgroundRuns);
+        request.pauseBackgroundRuns(true);
+        *pauses = window->backgroundRunPauses();
+        request.pauseBackgroundRuns(false);
+    }
+
+    MainWindow* window;
+    int*        pauses;
+};
+
+/// Opens the setup dialog of the second simulation, then presses Cancel.
+void configureTheSecond(const MonteCarloReportOptionsDialog& options)
+{
+    options.table().selectRow(1);
+    options.configureButton().click();
+    QCoreApplication::processEvents();
+    options.cancelButton().click();
+}
+
+TEST_F(PrintDesignInfoTest, TheChoiceIsMadeOverTheWindowsResultsAndPausesItsEstimate)
+{
+    MainWindow& window = openConfiguredExample(2);
+    int         pauses = 0;
+    testServices().simulationDialogs().whileShowingLandingDispersion(
+        SetupDialogCheck{.window = &window, .pauses = &pauses});
+    EXPECT_EQ(saveTheMonteCarloReport(window, configureTheSecond), DialogAfter::OPEN);
+    ASSERT_EQ(testServices().simulationDialogs().requests().size(), 1U);
+    EXPECT_EQ(testServices().simulationDialogs().requests().front().simulationNames,
+              QStringList{simulationNames(window).at(1)});
+    EXPECT_EQ(pauses, 1);
+    EXPECT_EQ(window.backgroundRunPauses(), 0);
+}
+
+TEST_F(PrintDesignInfoTest, TheMissingResultsAreAskedForBeforeTheFile)
+{
+    // PrintDialog.java:347-357: the chosen ones without a valid result for their settings; the
+    // runs without the nominal ones.
+    MainWindow& window = openConfiguredExample(4);
+    giveAResult(window, 1);
+    prompts().answerMonteCarloRuns(UserPrompts::MonteCarloRunsChoice::CANCEL);
+    EXPECT_EQ(saveTheMonteCarloReport(window, takeAllBut(3)), DialogAfter::OPEN);
+    EXPECT_EQ(promptKinds(prompts()), (Kinds{"MONTE_CARLO_RUNS"}));
+    const QStringList names = simulationNames(window);
+    ASSERT_EQ(prompts().monteCarloRunsRequests().size(), 1U);
+    EXPECT_EQ(prompts().monteCarloRunsRequests().front(),
+              missingResultsOf({names.at(0), names.at(2)}, 2 + 4));
+    EXPECT_TRUE(plans().empty());
+    EXPECT_TRUE(testServices().executor().submittedJobs().empty());
+}
+
+TEST_F(PrintDesignInfoTest, AResultForOtherSettingsIsMissing)
+{
+    MainWindow& window = openConfiguredExample(1);
+    giveAResult(window, 0);
+    window.document().getSimulation(0)->setLandingDispersionSettings(
+        Gui::Test::monteCarloReportSettings(7));
+    prompts().answerMonteCarloRuns(UserPrompts::MonteCarloRunsChoice::CANCEL);
+    EXPECT_EQ(saveTheMonteCarloReport(window, takeThoseConfigured), DialogAfter::OPEN);
+    ASSERT_EQ(prompts().monteCarloRunsRequests().size(), 1U);
+    EXPECT_EQ(prompts().monteCarloRunsRequests().front(),
+              missingResultsOf(simulationNames(window), 7));
+}
+
+TEST_F(PrintDesignInfoTest, SkippedAnalysesAreListedAsOmitted)
+{
+    MainWindow& window = openConfiguredExample(3);
+    giveAResult(window, 1);
+    prompts().answerMonteCarloRuns(UserPrompts::MonteCarloRunsChoice::SKIP);
+    chooseFile(directory().resolve("report.pdf"));
+    EXPECT_EQ(saveTheMonteCarloReport(window, takeThoseConfigured), DialogAfter::CLOSED);
+    EXPECT_EQ(promptKinds(prompts()), (Kinds{"MONTE_CARLO_RUNS", "SAVE_FILE"}));
+    const TemplatePrintPlan* const plan = thePlan();
+    ASSERT_NE(plan, nullptr);
+    const QStringList names = simulationNames(window);
+    EXPECT_FALSE(showsText(*plan, QtStrings::toUtf8(names.at(0))));
+    EXPECT_TRUE(showsText(*plan, QtStrings::toUtf8(names.at(1))));
+    EXPECT_FALSE(showsText(*plan, QtStrings::toUtf8(names.at(2))));
+    EXPECT_TRUE(showsText(*plan, "Omitted simulations"));
+    EXPECT_TRUE(testServices().executor().submittedJobs().empty());
+}
+
+TEST_F(PrintDesignInfoTest, TheMissingAnalysesAreRunBeforeTheFileQuestion)
+{
+    MainWindow&       window = openConfiguredExample(1);
+    const QStringList names  = simulationNames(window);
+    runTheAnalyses();
+    chooseFile(directory().resolve("report.pdf"));
+    EXPECT_EQ(saveTheMonteCarloReport(window, takeThoseConfigured), DialogAfter::CLOSED);
+    EXPECT_EQ(promptKinds(prompts()), (Kinds{"MONTE_CARLO_RUNS", "SAVE_FILE"}));
+    EXPECT_EQ(pausesDuringAnalyses(), std::vector{1});
+    EXPECT_EQ(window.backgroundRunPauses(), 0);
+    // The nominal trajectory and two more, for the window; the design's own data stays.
+    ASSERT_EQ(testServices().executor().submittedJobs().size(), 3U);
+    EXPECT_EQ(testServices().executor().submittedJobs().front().window, &window);
+    EXPECT_TRUE(Simulation::isStatusUpToDate(window.document().getSimulation(0)->getStatus()));
+    EXPECT_TRUE(hasAResult(window, 0));
+    const TemplatePrintPlan* const plan = thePlan();
+    ASSERT_NE(plan, nullptr);
+    EXPECT_TRUE(showsText(*plan, QtStrings::toUtf8(names.front())));
+    EXPECT_FALSE(showsText(*plan, "Omitted simulations"));
+
+    // The next print has nothing to run.
+    chooseFile(directory().resolve("again.pdf"));
+    EXPECT_EQ(saveTheMonteCarloReport(window, takeThoseConfigured), DialogAfter::CLOSED);
+    EXPECT_EQ(testServices().executor().submittedJobs().size(), 3U);
+}
+
+TEST_F(PrintDesignInfoTest, ACancelledAnalysisEndsTheClickAndTheNextOneRunsTheRest)
+{
+    // PrintDialog.java:361-363; what had been analysed stays in the cache.
+    MainWindow& window = openConfiguredExample(1);
+    addACopyOf(window.document(), *window.document().getSimulation(0), "The copy")
+        ->setLandingDispersionSettings(Gui::Test::monteCarloReportSettings(2));
+    runTheAnalysesButCancelTheSecond();
+    EXPECT_EQ(saveTheMonteCarloReport(window, takeThoseConfigured), DialogAfter::OPEN);
+    EXPECT_EQ(promptKinds(prompts()), (Kinds{"MONTE_CARLO_RUNS"}));
+    EXPECT_EQ(window.backgroundRunPauses(), 0);
+    EXPECT_TRUE(hasAResult(window, 0));
+    EXPECT_FALSE(hasAResult(window, 1));
+    EXPECT_TRUE(plans().empty());
+
+    runTheAnalyses();
+    chooseFile(directory().resolve("report.pdf"));
+    EXPECT_EQ(saveTheMonteCarloReport(window, takeThoseConfigured), DialogAfter::CLOSED);
+    ASSERT_EQ(prompts().monteCarloRunsRequests().size(), 2U);
+    EXPECT_EQ(prompts().monteCarloRunsRequests().back(),
+              missingResultsOf({QStringLiteral("The copy")}, 2));
+    EXPECT_EQ(plans().size(), 1U);
+}
+
+TEST_F(PrintDesignInfoTest, AFailedAnalysisIsToldAndEndsTheClick)
+{
+    // As in OpenRocket: whoever wants the rest skips the missing ones.
+    MainWindow& window     = openConfiguredExample(1);
+    Simulation& simulation = *window.document().getSimulation(0);
+    simulation.getSimulationExtensions().push_back(std::make_shared<Gui::Test::EndingExtension>(
+        1, Gui::Test::Ending::CANCEL, "the extension stopped it"));
+    simulation.notifyExtensionsChanged();
+    runTheAnalyses();
+    EXPECT_EQ(saveTheMonteCarloReport(window, takeThoseConfigured), DialogAfter::OPEN);
+    ASSERT_EQ(promptKinds(prompts()), (Kinds{"MONTE_CARLO_RUNS", "MESSAGE"}));
+    EXPECT_EQ(messageOf(prompts().prompts().back()).first(),
+              QStringLiteral("Monte Carlo analysis failed"));
+    EXPECT_EQ(window.backgroundRunPauses(), 0);
+    EXPECT_TRUE(plans().empty());
+}
+
+TEST_F(PrintDesignInfoTest, AnErrorInTheAnalysesRunDialogEndsThePauseOfTheEstimate)
+{
+    // Services without an executor cannot run any (MonteCarloReportRunDialog::run()).
+    const Gui::Test::RecordingGuardHook hook;
+    MainWindow&                         window = openConfiguredExample(1);
+    usedServices().setSimulationExecutor(nullptr);
+    prompts().answerMonteCarloRuns(UserPrompts::MonteCarloRunsChoice::RUN);
+    EXPECT_EQ(saveTheMonteCarloReport(window, takeThoseConfigured), DialogAfter::OPEN);
+    ASSERT_EQ(hook.failures().size(), 1U);
+    EXPECT_EQ(hook.failures().front().kind, Guard::Failure::Kind::BUG);
+    EXPECT_EQ(window.backgroundRunPauses(), 0);
+    EXPECT_TRUE(plans().empty());
+}
+
+TEST_F(PrintDesignInfoTest, ASimulationThatCannotBeAnalysedIsToldAndLeftOut)
+{
+    // OpenRocket bug 244: One simulation that cannot be analysed aborts the whole print.
+    // "Simulation extensions" #2 flies with Roll Control; nothing of that design is flown.
+    MainWindow&                       window     = open(loadExample("Simulation extensions.ork"));
+    const std::shared_ptr<Simulation> simulation = window.document().getSimulation(1);
+    simulation->setLandingDispersionSettings(Gui::Test::monteCarloReportSettings(2));
+    chooseFile(directory().resolve("report.pdf"));
+    EXPECT_EQ(saveTheMonteCarloReport(window, takeThoseConfigured), DialogAfter::CLOSED);
+    ASSERT_EQ(promptKinds(prompts()), (Kinds{"MESSAGE", "SAVE_FILE"}));
+    EXPECT_EQ(messageOf(prompts().prompts().front()),
+              (QStringList{QStringLiteral("Monte Carlo analysis failed"), QStringLiteral("ERROR"),
+                           refusalOf(QtStrings::fromUtf8(simulation->getName()))}));
+    const TemplatePrintPlan* const plan = thePlan();
+    ASSERT_NE(plan, nullptr);
+    EXPECT_TRUE(showsText(*plan, "No Monte Carlo results were available for this report."));
+    EXPECT_TRUE(showsText(*plan, "Omitted simulations"));
+    EXPECT_TRUE(testServices().executor().submittedJobs().empty());
+}
+
+TEST_F(PrintDesignInfoTest, TheSimulationsThatCanBeAnalysedAreRunBesideThoseThatCannot)
+{
+    // OpenRocket bug 244 again: all of them told in one message, before the question, which counts
+    // only what is run.
+    MainWindow& window = openConfiguredExample(1);
+    addOneWithRollControl(window, "Rolling");
+    addOneWithRollControl(window, "Rolling again");
+    const QStringList names = simulationNames(window);
+    runTheAnalyses();
+    chooseFile(directory().resolve("report.pdf"));
+    EXPECT_EQ(saveTheMonteCarloReport(window, takeThoseConfigured), DialogAfter::CLOSED);
+    ASSERT_EQ(promptKinds(prompts()), (Kinds{"MESSAGE", "MONTE_CARLO_RUNS", "SAVE_FILE"}));
+    EXPECT_EQ(messageOf(prompts().prompts().front()),
+              (QStringList{QStringLiteral("Monte Carlo analysis failed"), QStringLiteral("ERROR"),
+                           refusalOf(QStringLiteral("Rolling")),
+                           refusalOf(QStringLiteral("Rolling again"))}));
+    EXPECT_EQ(prompts().monteCarloRunsRequests().front(), missingResultsOf({names.front()}, 2));
+    EXPECT_EQ(testServices().executor().submittedJobs().size(), 3U);
+    const TemplatePrintPlan* const plan = thePlan();
+    ASSERT_NE(plan, nullptr);
+    EXPECT_TRUE(showsText(*plan, QtStrings::toUtf8(names.front())));
+    EXPECT_TRUE(showsText(*plan, "Omitted simulations"));
+    EXPECT_TRUE(showsTextWith(*plan, "Rolling, Rolling again"));
+}
+
+TEST_F(PrintDesignInfoTest, TheMonteCarloReportComesBeforeTheUpdateOfTheDesignReport)
+{
+    // prepareReport() before the file question, the design report's runs in its making.
+    MainWindow& window = openConfiguredExample(1);
+    QtRocket::Test::editAPart(window.document());
+    prompts().answerMonteCarloRuns(UserPrompts::MonteCarloRunsChoice::SKIP);
+    chooseFile(directory().resolve("report.pdf"));
+    prompts().answerRunSimulations(kCancelled);
+    EXPECT_EQ(show(window,
+                   [](PrintDialog& dialog) {
+                       tickOnly(dialog,
+                                {PrintableKind::DESIGN_REPORT, PrintableKind::MONTE_CARLO_REPORT});
+                       clickAndChoose(dialog.saveAsPdfButton(), takeThoseConfigured);
+                   }),
+              DialogAfter::OPEN);
+    EXPECT_EQ(promptKinds(prompts()), (Kinds{"MONTE_CARLO_RUNS", "SAVE_FILE", "RUN_SIMULATIONS"}));
+    EXPECT_TRUE(plans().empty());
+}
+
+TEST_F(PrintDesignInfoTest, APreviewAsksTheSameOfTheMonteCarloReport)
+{
+    MainWindow& window = openConfiguredExample(1);
+    prompts().answerMonteCarloRuns(UserPrompts::MonteCarloRunsChoice::SKIP);
+    EXPECT_EQ(show(window,
+                   [](PrintDialog& dialog) {
+                       tickOnly(dialog, {PrintableKind::MONTE_CARLO_REPORT});
+                       clickAndChoose(dialog.previewButton(), takeThoseConfigured);
+                   }),
+              DialogAfter::CLOSED);
+    EXPECT_EQ(promptKinds(prompts()), (Kinds{"MONTE_CARLO_RUNS"}));
+    EXPECT_EQ(testServices().externalLauncher().openedUrls().size(), 1U);
+    // Without a program that shows it, nothing is asked at all (the options dialog would wait).
+    usedServices().setExternalLauncher(nullptr);
+    EXPECT_EQ(show(window,
+                   [](PrintDialog& dialog) {
+                       tickOnly(dialog, {PrintableKind::MONTE_CARLO_REPORT});
+                       dialog.previewButton().click();
+                   }),
+              DialogAfter::OPEN);
+    EXPECT_EQ(promptKinds(prompts()), (Kinds{"MONTE_CARLO_RUNS", "MESSAGE"}));
+}
+
+TEST_F(PrintDesignInfoTest, TheMonteCarloDataHasTheChosenSimulationsInTheirOrder)
+{
+    // PrintDialog.java:366-379. The configurations' names have their motors' designations: the
+    // test's store has no "motor name column" (Preferences::getMotorNameColumn()).
+    MainWindow& window = openConfiguredExample(4);
+    giveAResult(window, 0);
+    giveAResult(window, 1);
+    giveAResult(window, 3);
+    const OpenRocketDocument&                      document    = window.document();
+    const std::vector<std::shared_ptr<Simulation>> simulations = document.getSimulations();
+    const std::vector          chosen{simulations.at(3), simulations.at(2), simulations.at(0)};
+    const MonteCarloReportData data = PrintDesignInfo::monteCarloDataOf(
+        document, chosen, window.landingDispersionCache(), preferences());
+    EXPECT_EQ(entryNames(data),
+              (std::vector{simulations.at(3)->getName(), simulations.at(0)->getName()}));
+    EXPECT_EQ(data.omittedSimulations, std::vector{simulations.at(2)->getName()});
+    ASSERT_EQ(data.entries.size(), 2U);
+    EXPECT_EQ(data.entries.back().configurationName, "[A8-3]");
+    EXPECT_EQ(data.entries.back().result->getSettings().getRunCount(), 2);
+    EXPECT_EQ(data.entries.front().result->getSettings().getRunCount(), 5);
+}
+
+TEST_F(PrintDesignInfoTest, ASimulationThatLeftTheDesignHasNoMonteCarloResult)
+{
+    MainWindow& window = openConfiguredExample(3);
+    giveAResult(window, 0);
+    giveAResult(window, 1);
+    OpenRocketDocument&                            document    = window.document();
+    const std::vector<std::shared_ptr<Simulation>> simulations = document.getSimulations();
+    static_cast<void>(document.removeSimulation(0));
+    // One without settings has no result either.
+    simulations.at(2)->setLandingDispersionSettings(std::nullopt);
+    const MonteCarloReportData data = PrintDesignInfo::monteCarloDataOf(
+        document, simulations, window.landingDispersionCache(), preferences());
+    EXPECT_EQ(entryNames(data), std::vector{simulations.at(1)->getName()});
+    EXPECT_EQ(data.omittedSimulations,
+              (std::vector{simulations.at(0)->getName(), simulations.at(2)->getName()}));
 }
 
 // ------------------------------------------------------------------------------ Save as PDF
@@ -1650,6 +2225,81 @@ TEST_F(PrintDesignInfoTest, NothingIsWrittenForAWindowDestroyedDuringTheRun)
     EXPECT_EQ(promptKinds(prompts()), (Kinds{"SAVE_FILE", "RUN_SIMULATIONS"}));
     EXPECT_TRUE(plans().empty());
     EXPECT_TRUE(filesOf(directory().path()).empty());
+}
+
+TEST_F(PrintDesignInfoTest, NothingMoreIsAskedForAWindowThatWentDuringTheMonteCarloChoice)
+{
+    MainWindow& closed = openConfiguredExample(1);
+    EXPECT_NE(
+        saveTheMonteCarloReport(closed,
+                                [this, &closed](const MonteCarloReportOptionsDialog& options) {
+                                    close(closed);
+                                    options.okButton().click();
+                                }),
+        DialogAfter::CLOSED);
+    MainWindow& destroyed = openConfiguredExample(1);
+    EXPECT_EQ(saveTheMonteCarloReport(
+                  destroyed,
+                  [this, &destroyed](const MonteCarloReportOptionsDialog& /*options*/) {
+                      destroy(destroyed);
+                  }),
+              DialogAfter::GONE);
+    EXPECT_TRUE(prompts().prompts().empty());
+    EXPECT_TRUE(plans().empty());
+}
+
+TEST_F(PrintDesignInfoTest, NothingMoreIsAskedForAWindowThatWentDuringAMonteCarloMessage)
+{
+    // The refusal is followed by the question about the other simulation. The first of the two
+    // messages of a destroyed window is the test's last: it ends QtRocket's windows.
+    MainWindow& closed = openConfiguredExample(1);
+    addOneWithRollControl(closed, "Rolling");
+    closeDuring(DialogPrompts::During::MESSAGE, closed);
+    EXPECT_NE(saveTheMonteCarloReport(closed, takeThoseConfigured), DialogAfter::CLOSED);
+    MainWindow& unticked = openConfiguredExample(1);
+    closeDuring(DialogPrompts::During::MESSAGE, unticked);
+    EXPECT_NE(saveTheMonteCarloReport(unticked, takeAllBut(0)), DialogAfter::CLOSED);
+    MainWindow& destroyed = openConfiguredExample(1);
+    addOneWithRollControl(destroyed, "Rolling");
+    destroyDuring(DialogPrompts::During::MESSAGE, destroyed);
+    EXPECT_EQ(saveTheMonteCarloReport(destroyed, takeThoseConfigured), DialogAfter::GONE);
+    EXPECT_EQ(promptKinds(prompts()), (Kinds{"MESSAGE", "MESSAGE", "MESSAGE"}));
+    EXPECT_TRUE(plans().empty());
+}
+
+TEST_F(PrintDesignInfoTest, NothingIsRunForAWindowThatWentDuringTheMonteCarloQuestion)
+{
+    // Nor is the file asked for after "Skip missing".
+    MainWindow& closed = openConfiguredExample(1);
+    prompts().answerMonteCarloRuns(UserPrompts::MonteCarloRunsChoice::RUN);
+    closeDuring(DialogPrompts::During::MONTE_CARLO_RUNS, closed);
+    EXPECT_NE(saveTheMonteCarloReport(closed, takeThoseConfigured), DialogAfter::CLOSED);
+    MainWindow& destroyed = openConfiguredExample(1);
+    prompts().answerMonteCarloRuns(UserPrompts::MonteCarloRunsChoice::SKIP);
+    destroyDuring(DialogPrompts::During::MONTE_CARLO_RUNS, destroyed);
+    EXPECT_EQ(saveTheMonteCarloReport(destroyed, takeThoseConfigured), DialogAfter::GONE);
+    EXPECT_EQ(promptKinds(prompts()), (Kinds{"MONTE_CARLO_RUNS", "MONTE_CARLO_RUNS"}));
+    EXPECT_TRUE(testServices().executor().submittedJobs().empty());
+    EXPECT_TRUE(plans().empty());
+}
+
+TEST_F(PrintDesignInfoTest, NothingMoreIsAskedForAWindowThatWentDuringTheAnalyses)
+{
+    // One closed while its analyses run to their end, one destroyed at once.
+    MainWindow& closed = openConfiguredExample(1);
+    runTheAnalyses([this, &closed](const MonteCarloReportRunDialog& /*run*/) {
+        close(closed);
+        flyTheAnalyses();
+    });
+    EXPECT_NE(saveTheMonteCarloReport(closed, takeThoseConfigured), DialogAfter::CLOSED);
+    MainWindow& destroyed = openConfiguredExample(1);
+    runTheAnalyses([this, &destroyed](const MonteCarloReportRunDialog& /*run*/) {
+        QCoreApplication::processEvents();
+        destroy(destroyed);
+    });
+    EXPECT_EQ(saveTheMonteCarloReport(destroyed, takeThoseConfigured), DialogAfter::GONE);
+    EXPECT_EQ(promptKinds(prompts()), (Kinds{"MONTE_CARLO_RUNS", "MONTE_CARLO_RUNS"}));
+    EXPECT_TRUE(plans().empty());
 }
 
 TEST_F(PrintDesignInfoTest, AWindowMayGoDuringAMessage)

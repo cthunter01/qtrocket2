@@ -83,11 +83,12 @@ namespace QtRocket::Gui::Test
 /// options the request's panel shows (SaveFileRequest::csvCommentOptions; the optimizer's Save
 /// path).
 ///
-/// The questions of Milestone 8 too: the RockSim export's warning (whether to export, and its box)
-/// and the SVG export's options and components (a choice, or nullopt
-/// for Cancel). An answer the dialog could not give fails the test: one without a component (its
-/// OK refuses none) and one with a component the request does not offer. Its request is kept as
-/// values (the components by their ids).
+/// The questions of Milestone 8 too: the RockSim export's warning (whether to export, and its box),
+/// the Monte Carlo analyses a printed report lacks (a choice; its request is kept) and the SVG
+/// export's options and components (a choice, or nullopt
+/// for Cancel). An answer the SVG export's dialog could not give fails the test: one without a
+/// component (its OK refuses none) and one with a component the request does not offer. Its
+/// request is kept as values (the components by their ids).
 class ScriptedUserPrompts final : public UserPrompts
 {
 public:
@@ -129,6 +130,7 @@ public:
         OK_CANCEL,
         SVG_EXPORT_OPTIONS,
         ROCKSIM_EXPORT,
+        MONTE_CARLO_RUNS,
     };
 
     /// One question or message, as the code under test asked it.
@@ -267,6 +269,7 @@ public:
     void answerSvgExportOptions(std::optional<SvgExportChoice> answer);
     /// OK (@p exportDesign) or Cancel, with "Do not show this dialog again" ticked or not.
     void answerRockSimExport(bool exportDesign, bool doNotAskAgain = false);
+    void answerMonteCarloRuns(MonteCarloRunsChoice answer);
 
     /// Every question and message so far, in order.
     [[nodiscard]] const std::vector<Prompt>& prompts() const noexcept { return m_prompts; }
@@ -341,11 +344,15 @@ public:
     {
         return m_exportDecalsQuestions;
     }
-    /// The requests of the Milestone 8 question so far, in order.
+    /// The requests of the Milestone 8 questions so far, each kind in order.
     [[nodiscard]] const std::vector<SvgExportOptionsQuestion>& svgExportOptionsQuestions()
         const noexcept
     {
         return m_svgExportOptionsQuestions;
+    }
+    [[nodiscard]] const std::vector<MonteCarloRunsRequest>& monteCarloRunsRequests() const noexcept
+    {
+        return m_monteCarloRunsRequests;
     }
     /// The answers of the script not asked for yet.
     [[nodiscard]] std::size_t unusedAnswers() const noexcept { return m_script.size(); }
@@ -442,7 +449,11 @@ public:
     [[nodiscard]] std::optional<SvgExportChoice> askSvgExportOptions(
         QWidget* parent, const SvgExportOptionsRequest& request) override;
     [[nodiscard]] RockSimExportAnswer askRockSimExport(QWidget* parent) override;
-    void                              showMessage(QWidget* parent, const Message& message) override;
+    /// Recorded with the simulations' names and then the number of dispersed runs as the texts; the
+    /// cancelling answer is CANCEL.
+    [[nodiscard]] MonteCarloRunsChoice askMonteCarloRuns(
+        QWidget* parent, const MonteCarloRunsRequest& request) override;
+    void showMessage(QWidget* parent, const Message& message) override;
     void showWarnings(QWidget* parent, const WarningsMessage& message) override;
     /// Recorded with the lines, then the errors, then the warnings as the texts.
     void showErrorsAndWarnings(QWidget* parent, const ErrorsAndWarningsMessage& message) override;
@@ -483,7 +494,7 @@ private:
         std::optional<QColor>, std::optional<ScaleChoice>, std::optional<CustomMaterialAnswer>,
         std::optional<EditDecalAnswer>, std::optional<TextureCreationSettings>,
         std::optional<QStringList>, OverwriteChoice, std::optional<CaptureDestination>,
-        std::optional<SvgExportChoice>, RockSimExportAnswer>;
+        std::optional<SvgExportChoice>, RockSimExportAnswer, MonteCarloRunsChoice>;
 
     struct Scripted
     {
@@ -517,6 +528,7 @@ private:
     std::vector<TextureCreationRequest>   m_textureCreationRequests;
     std::vector<ExportDecalsQuestion>     m_exportDecalsQuestions;
     std::vector<SvgExportOptionsQuestion> m_svgExportOptionsQuestions;
+    std::vector<MonteCarloRunsRequest>    m_monteCarloRunsRequests;
 };
 
 }  // namespace QtRocket::Gui::Test

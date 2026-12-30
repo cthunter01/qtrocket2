@@ -200,6 +200,12 @@ UserPrompts::RockSimExportAnswer HookedUserPrompts::askRockSimExport(QWidget* pa
     return m_scripted.askRockSimExport(parent);
 }
 
+UserPrompts::MonteCarloRunsChoice HookedUserPrompts::askMonteCarloRuns(
+    QWidget* parent, const MonteCarloRunsRequest& request)
+{
+    return m_scripted.askMonteCarloRuns(parent, request);
+}
+
 void HookedUserPrompts::showMessage(QWidget* parent, const Message& message)
 {
     runHook();

@@ -1166,6 +1166,79 @@ TEST_F(WidgetUserPromptsTest, TheSvgExportIsNothingWhenTheParentGoes)
     EXPECT_EQ(parent, nullptr);
 }
 
+/// Asks for the Monte Carlo runs of @p request and answers with @p respond.
+template <class Respond>
+[[nodiscard]] UserPrompts::MonteCarloRunsChoice askForMonteCarloRuns(
+    const UserPrompts::MonteCarloRunsRequest& request, const Respond& respond)
+{
+    WidgetUserPrompts                prompts;
+    const Gui::Test::NextModalDialog answer(respond);
+    return prompts.askMonteCarloRuns(nullptr, request);
+}
+
+/// Clicks the option @p text of the question (Escape for none), which it records.
+[[nodiscard]] AnswerOption clickOption(const QString& text, OptionQuestion* seen = nullptr)
+{
+    return {.standard = QDialogButtonBox::NoButton, .text = text, .tick = false, .seen = seen};
+}
+
+TEST_F(WidgetUserPromptsTest, AsksWhetherToRunTheMissingMonteCarloAnalyses)
+{
+    // PrintDialog.showMissingResultsPrompt(): showOptionDialog(DEFAULT_OPTION, QUESTION_MESSAGE),
+    // "Run analyses" initial; %,d groups the digits.
+    const UserPrompts::MonteCarloRunsRequest request{
+        .simulations   = {QStringLiteral("Simulation 1"), QStringLiteral("Windy day")},
+        .dispersedRuns = 1234};
+    OptionQuestion seen;
+    EXPECT_EQ(askForMonteCarloRuns(request, clickOption(QStringLiteral("Run analyses"), &seen)),
+              UserPrompts::MonteCarloRunsChoice::RUN);
+    EXPECT_EQ(seen.objectName, QStringLiteral("monteCarloRunsQuestion"));
+    EXPECT_EQ(seen.title, QStringLiteral("Monte Carlo results required"));
+    EXPECT_EQ(seen.lines,
+              QStringList{QStringLiteral(
+                  "No valid cached Monte Carlo results were found for:\n\n\u2022 Simulation "
+                  "1\n\u2022 Windy day\n\nRunning these analyses requires 1,234 dispersed runs. "
+                  "Would you like to run them now?")});
+    EXPECT_EQ(seen.options, (QStringList{QStringLiteral("Cancel"), QStringLiteral("Run analyses"),
+                                         QStringLiteral("Skip missing")}));
+    EXPECT_EQ(seen.initial, QStringLiteral("Run analyses"));
+    EXPECT_TRUE(seen.icon);
+    EXPECT_EQ(askForMonteCarloRuns(request, clickOption(QStringLiteral("Skip missing"))),
+              UserPrompts::MonteCarloRunsChoice::SKIP);
+    EXPECT_EQ(askForMonteCarloRuns(request, clickOption(QStringLiteral("Cancel"))),
+              UserPrompts::MonteCarloRunsChoice::CANCEL);
+    // Escape and the close button.
+    EXPECT_EQ(askForMonteCarloRuns(request, clickOption(QString())),
+              UserPrompts::MonteCarloRunsChoice::CANCEL);
+    EXPECT_EQ(askForMonteCarloRuns(request, [](QWidget& widget) { EXPECT_TRUE(widget.close()); }),
+              UserPrompts::MonteCarloRunsChoice::CANCEL);
+}
+
+TEST_F(WidgetUserPromptsTest, TheMissingMonteCarloAnalysesNamesAreShownAsTyped)
+{
+    // A name that looks like a place of the text, and one that looks like markup.
+    QString        text;
+    Qt::TextFormat format = Qt::AutoText;
+    const auto     read   = [&text, &format](QWidget& widget) {
+        const auto* const dialog = qobject_cast<OptionDialog*>(&widget);
+        ASSERT_NE(dialog, nullptr);
+        ASSERT_EQ(dialog->messageLabels().size(), 1);
+        text   = dialog->messageLabels().front()->text();
+        format = dialog->messageLabels().front()->textFormat();
+        widget.close();
+    };
+    EXPECT_EQ(askForMonteCarloRuns(
+                  {.simulations   = {QStringLiteral("100%2 of %1"), QStringLiteral("<b>bold</b>")},
+                   .dispersedRuns = 999},
+                  read),
+              UserPrompts::MonteCarloRunsChoice::CANCEL);
+    EXPECT_EQ(text, QStringLiteral(
+                        "No valid cached Monte Carlo results were found for:\n\n\u2022 100%2 of "
+                        "%1\n\u2022 <b>bold</b>\n\nRunning these analyses requires 999 dispersed "
+                        "runs. Would you like to run them now?"));
+    EXPECT_EQ(format, Qt::PlainText);
+}
+
 /// The answer of a RockSim export's warning: whether to export, and its box.
 using RockSimExportAnswer = UserPrompts::RockSimExportAnswer;
 
@@ -1988,6 +2061,14 @@ TEST_F(WidgetUserPromptsTest, AQuestionWhoseParentIsDestroyedGivesItsCancellingA
     {
         const Gui::Test::NextModalDialog destroy(DestroyParent{.parent = &parent});
         EXPECT_EQ(prompts.askRockSimExport(parent.get()), RockSimExportAnswer{});
+    }
+    parent = std::make_unique<QWidget>();
+    {
+        const Gui::Test::NextModalDialog destroy(DestroyParent{.parent = &parent});
+        EXPECT_EQ(prompts.askMonteCarloRuns(
+                      parent.get(),
+                      {.simulations = {QStringLiteral("Simulation 1")}, .dispersedRuns = 500}),
+                  UserPrompts::MonteCarloRunsChoice::CANCEL);
     }
     parent = std::make_unique<QWidget>();
     {

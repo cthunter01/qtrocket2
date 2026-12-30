@@ -2,6 +2,7 @@
 
 #include <functional>
 #include <memory>
+#include <span>
 
 #include <QCoreApplication>
 
@@ -17,11 +18,13 @@ class OpenRocketDocument;
 class Preferences;
 class PrintSelection;
 class PrintSettings;
+class Simulation;
 }  // namespace QtRocket
 
 namespace QtRocket::Gui
 {
 
+class LandingDispersionAnalysisCache;
 class MainWindow;
 
 /// File > Print design info... of a design window (OpenRocket's BasicFrame.printAction(), swing
@@ -41,8 +44,10 @@ class MainWindow;
 /// a. "Preview & Print" without a program that opens files (no GuiServices::externalLauncher();
 ///    Java's desktop == null, PrintDialog.java:425-432): the message "Unable to open preview",
 ///    with the advice to use "Save as PDF", before any question.
-/// b. The Monte Carlo report is prepared (prepareReport(), :322-330). Nothing prepares it yet: a
-///    ticked Monte Carlo report prints its page that says that no results were available.
+/// b. The Monte Carlo report, when it is among what is printed, is prepared (prepareReport() and
+///    prepareMonteCarloReport(), :322-380): which simulations it holds and which of their analyses
+///    are run first. How is said below. The data it prints is what the window's cache holds then
+///    (monteCarloDataOf()).
 /// c. "Save as PDF" asks for the file (UserPrompts::askSaveFile(), :460-480): "PDF files (*.pdf)"
 ///    or all files, in the directory of the design's file, else in the preferences' default
 ///    directory. No name is proposed, as in Java; a name with an illegal character is refused
@@ -66,6 +71,22 @@ class MainWindow;
 /// which is always told, it stays open with its ticks. The questions and messages run the event
 /// loop, in which the dialog or the window may go or be closed: then nothing more is asked, shown
 /// or written.
+///
+/// The Monte Carlo report (step b):
+/// 1. Which simulations it holds is asked (dialogs/print/MonteCarloReportOptionsDialog, from which
+///    the setup dialog can be opened). OK with none of them ends the click with the message "No
+///    simulations selected".
+/// 2. Those without a result for their settings in the window's cache
+///    (MainWindow::landingDispersionCache()) are missing. A missing one whose extensions an
+///    analysis refuses (MonteCarloTrajectory::validateExtensions()) is told now, all of them in one
+///    message, "Monte Carlo analysis failed" with a line "<simulation>: <why>" for each; the report
+///    lists it among those without results.
+/// 3. For the other missing ones the user is asked (UserPrompts::askMonteCarloRuns(),
+///    showMissingResultsPrompt()) whether to run their analyses, to print without them (the report
+///    then lists them) or to cancel. The run dialog runs them (dialogs/print/
+///    MonteCarloReportRunDialog), and the window's estimate of the flight pauses meanwhile. A
+///    cancelled run and a failed one, which is told, end the click, as in Java; what had been
+///    analysed stays in the cache, and "Skip missing" prints without the rest.
 ///
 /// Update simulation data (step d). The simulations of the design, in its order, are asked for
 /// their status now (Simulation::getStatus(), as :639, not the status they have stored), and what
@@ -96,6 +117,18 @@ class MainWindow;
 ///   none).
 ///
 /// The OpenRocket bugs fixed here:
+/// OpenRocket bug 244: One simulation that cannot be analysed aborts the whole print.
+/// MonteCarloReportRunDialog.java:115-166 ends at the first simulation with an extension that an
+/// analysis refuses, and PrintDialog.java:361-363 then prints nothing; only "Skip missing" prints,
+/// without the analyses that could be run too. Here such a simulation is told and left out before
+/// the question, and the others are run and printed.
+/// OpenRocket bug 245: The report's analyses run on a worker thread against the live simulation;
+/// Cancel leaves one running.
+/// MonteCarloReportRunDialog.java:97-131 analyses the document's simulation on a thread of its own,
+/// which puts the results into the cache too, and done() closes the dialog at once after a Cancel,
+/// while the analysis runs on beside whatever the user does next. Here only duplicates fly, on the
+/// executor's threads, the cache is touched on the GUI thread alone, and the dialog closes once no
+/// trajectory is left running (dialogs/print/MonteCarloReportRunDialog).
 /// OpenRocket bug 250: A failed print is silent and leaves an empty or truncated file.
 /// PrintController.java:172-173 catches what goes wrong while the document is made and drops it,
 /// after PrintDialog.java:317 opened the file, and so emptied it: the dialog closes as if the PDF
@@ -110,6 +143,8 @@ class MainWindow;
 ///
 /// Deviations from OpenRocket:
 /// - The edits still being typed are committed first (above); OpenRocket prints without them.
+/// - A simulation whose extensions an analysis refuses is told before the question about the
+///   missing results, so that the question counts only what will be run (OpenRocket bug 244).
 /// - OpenRocket gives the advice to use "Save as PDF" for every IOException, one of the report's
 ///   making too (PrintDialog.java:416-424). Here it stands only where it helps: when the pages or
 ///   the PDF cannot be made, "Save as PDF" fails alike.
@@ -166,6 +201,15 @@ public:
                                                           const PrintSelection&     selection,
                                                           const PrintSettings&      settings,
                                                           MonteCarloReportData monteCarloData = {});
+
+    /// What the Monte Carlo report prints of @p simulations, the ones chosen for it, in their order
+    /// (PrintDialog.java:366-379): an entry (MonteCarloReportData::entryOf()) for each that has a
+    /// result for its settings in @p cache, the window's, and is still one of @p document's; the
+    /// name of every other one among the omitted.
+    [[nodiscard]] static MonteCarloReportData monteCarloDataOf(
+        const OpenRocketDocument&                    document,
+        std::span<const std::shared_ptr<Simulation>> simulations,
+        LandingDispersionAnalysisCache& cache, const Preferences& preferences);
 };
 
 }  // namespace QtRocket::Gui

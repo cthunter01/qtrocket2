@@ -5,6 +5,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     monte_carlo_report_options_golden_tests.cpp
     MonteCarloReportOptionsDialogTests.cpp
     MonteCarloReportOptionsPins.cpp
+    MonteCarloReportRunDialogTests.cpp
     MonteCarloReportTableModelTests.cpp
     print_dialog_golden_tests.cpp
     print_settings_dialog_golden_tests.cpp

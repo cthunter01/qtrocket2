@@ -11,6 +11,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     LandingDispersionPinChecks.cpp
     LandingDispersionResultsDialogTests.cpp
     LandingDispersionRunTableModelTests.cpp
+    MonteCarloAnalysisDriverTests.cpp
     MonteCarloDistributionComboBoxTests.cpp
     MonteCarloDistributionDelegateTests.cpp
     MonteCarloLabelsTests.cpp

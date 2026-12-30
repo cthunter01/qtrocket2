@@ -1045,6 +1045,11 @@ public:
     {
         return m_delegate->askRockSimExport(parent);
     }
+    [[nodiscard]] MonteCarloRunsChoice askMonteCarloRuns(
+        QWidget* parent, const MonteCarloRunsRequest& request) override
+    {
+        return m_delegate->askMonteCarloRuns(parent, request);
+    }
     void showMessage(QWidget* parent, const Message& message) override
     {
         m_delegate->showMessage(parent, message);

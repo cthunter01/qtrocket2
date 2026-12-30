@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <memory>
 #include <optional>
+#include <span>
 #include <system_error>
 #include <utility>
 #include <vector>
@@ -19,6 +20,8 @@
 
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/gui/configdialog/ComponentConfigDialog.h"
+#include "QtRocket/gui/dialogs/print/MonteCarloReportOptionsDialog.h"
+#include "QtRocket/gui/dialogs/print/MonteCarloReportRunDialog.h"
 #include "QtRocket/gui/dialogs/print/PrintDialog.h"
 #include "QtRocket/gui/dialogs/print/PrintedReportTexts.h"
 #include "QtRocket/gui/figure/RocketFigure.h"
@@ -33,6 +36,7 @@
 #include "QtRocket/gui/util/ExternalLauncher.h"
 #include "QtRocket/gui/util/FileNames.h"
 #include "QtRocket/gui/util/GuiServices.h"
+#include "QtRocket/gui/util/LandingDispersionAnalysisCache.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/TemporaryFiles.h"
 #include "QtRocket/gui/util/UserPrompts.h"
@@ -48,6 +52,9 @@
 #include "QtRocket/print/TemplatePrintPlan.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/simulation/Simulation.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloResult.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloSettings.h"
+#include "QtRocket/simulation/montecarlo/MonteCarloTrajectory.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/FileIo.h"
@@ -59,6 +66,7 @@ namespace
 {
 
 using Output       = PrintDialog::Output;
+using Simulations  = std::vector<std::shared_ptr<Simulation>>;
 using UpdateAction = DesignReportSimulations::UpdateAction;
 
 /// Whether @p window went, or was closed (MainWindow::isClosed(): hidden, to be deleted).
@@ -66,6 +74,14 @@ using UpdateAction = DesignReportSimulations::UpdateAction;
 {
     const MainWindow* const open = window.data();
     return open == nullptr || open->isClosed();
+}
+
+/// The result of @p simulation for its landing-dispersion settings in @p cache; null for none, and
+/// for a simulation without settings.
+[[nodiscard]] std::shared_ptr<const MonteCarloResult> resultOf(
+    const Simulation& simulation, LandingDispersionAnalysisCache& cache)
+{
+    return cache.get(simulation, simulation.getLandingDispersionSettings());
 }
 
 /// The extension of the PDF files.
@@ -181,10 +197,133 @@ private:
         }
     }
 
-    /// Step b: prepares the Monte Carlo report of the request into m_monteCarloData
-    /// (PrintDialog.java:332-380); whether to go on. Nothing to ask yet: the report prints its
-    /// page without results.
-    [[nodiscard]] bool prepareMonteCarloReport() const { return !gone(); }
+    /// What @p run, a run dialog over the print dialog, answers, with the window's estimate of the
+    /// flight paused meanwhile.
+    template <class Run>
+    [[nodiscard]] auto withTheEstimatePaused(const Run& run) const
+    {
+        const PauseTheEstimate pause{m_window};
+        pause(true);
+        // For an exception out of the run dialog alone (its destructor is noexcept): the normal
+        // end resumes below, where a BugError of the pause still reaches Guard.
+        auto       resumeOnUnwinding = qScopeGuard([&pause] { pause(false); });
+        const auto answer            = run();
+        resumeOnUnwinding.dismiss();
+        pause(false);
+        return answer;
+    }
+
+    /// Step b: prepares the Monte Carlo report of the request, if there is one, into
+    /// m_monteCarloData (prepareMonteCarloReport(), PrintDialog.java:332-380); whether to go on.
+    [[nodiscard]] bool prepareMonteCarloReport()
+    {
+        MainWindow* const window = m_window.data();
+        if (window == nullptr || gone())
+        {
+            return false;
+        }
+        if (!m_request.selection.contains(PrintableKind::MONTE_CARLO_REPORT))
+        {
+            return true;
+        }
+        // The window's, which outlives every use below: each question is followed by gone().
+        LandingDispersionAnalysisCache&  cache = window->landingDispersionCache();
+        const std::optional<Simulations> chosen =
+            MonteCarloReportOptionsDialog::ask(m_dialog.data(), m_services,
+                                               {.document            = &window->document(),
+                                                .window              = window,
+                                                .cache               = &cache,
+                                                .pauseBackgroundRuns = PauseTheEstimate{m_window}});
+        if (gone() || !chosen.has_value())
+        {
+            return false;
+        }
+        if (chosen->empty())
+        {
+            showMessage({.severity = UserPrompts::Severity::WARNING,
+                         //: printdlg.monteCarlo.noneSelected.title
+                         .title = PrintDesignInfo::tr("No simulations selected"),
+                         .lines = QStringList{
+                             //: printdlg.monteCarlo.noneSelected
+                             PrintDesignInfo::tr("Select at least one configured simulation for "
+                                                 "the Monte Carlo report.")}});
+            return false;
+        }
+        Simulations missing = analysesToRun(*chosen, cache);
+        if (gone() || (!missing.empty() && !runMissingAnalyses(std::move(missing), cache)))
+        {
+            return false;
+        }
+        m_monteCarloData =
+            PrintDesignInfo::monteCarloDataOf(document(), *chosen, cache, m_services.preferences());
+        return true;
+    }
+
+    /// The simulations of @p chosen without a result for their settings in @p cache, but for those
+    /// an analysis refuses, which are told (OpenRocket bug 244).
+    [[nodiscard]] Simulations analysesToRun(const Simulations&              chosen,
+                                            LandingDispersionAnalysisCache& cache) const
+    {
+        Simulations missing;
+        QStringList refusals;
+        for (const std::shared_ptr<Simulation>& simulation : chosen)
+        {
+            if (resultOf(*simulation, cache) != nullptr)
+            {
+                continue;
+            }
+            if (const Result<void> valid = MonteCarloTrajectory::validateExtensions(*simulation);
+                valid.has_value())
+            {
+                missing.push_back(simulation);
+            }
+            else
+            {
+                refusals.append(
+                    QStringLiteral("%1: %2").arg(QtStrings::fromUtf8(simulation->getName()),
+                                                 QtStrings::fromUtf8(valid.error().message)));
+            }
+        }
+        if (!refusals.isEmpty())
+        {
+            showMessage({.severity = UserPrompts::Severity::ERROR,
+                         //: printdlg.monteCarlo.running.failed.title
+                         .title = PrintDesignInfo::tr("Monte Carlo analysis failed"),
+                         .lines = std::move(refusals)});
+        }
+        return missing;
+    }
+
+    /// Asks whether to run the analyses of @p missing (not empty) and runs them into @p cache
+    /// (PrintDialog.java:352-364); whether to go on: they were run, or the user skips them.
+    [[nodiscard]] bool runMissingAnalyses(Simulations                     missing,
+                                          LandingDispersionAnalysisCache& cache) const
+    {
+        UserPrompts::MonteCarloRunsRequest request;
+        for (const std::shared_ptr<Simulation>& simulation : missing)
+        {
+            const std::optional<MonteCarloSettings>& settings =
+                simulation->getLandingDispersionSettings();
+            request.simulations.append(QtStrings::fromUtf8(simulation->getName()));
+            // Without the nominal runs, as in Java.
+            request.dispersedRuns += settings.has_value() ? settings->getRunCount() : 0;
+        }
+        const UserPrompts::MonteCarloRunsChoice choice =
+            m_services.prompts().askMonteCarloRuns(m_dialog.data(), request);
+        if (gone() || choice == UserPrompts::MonteCarloRunsChoice::CANCEL)
+        {
+            return false;
+        }
+        if (choice == UserPrompts::MonteCarloRunsChoice::SKIP)
+        {
+            return true;
+        }
+        const bool ran = withTheEstimatePaused([this, &missing, &cache] {
+            return MonteCarloReportRunDialog::run(m_dialog.data(), m_services, m_window.data(),
+                                                  cache, std::move(missing));
+        });
+        return ran && !gone();
+    }
 
     /// Step c: the file of "Save as PDF" (PrintDialog.java:460-480); nullopt when the user gave
     /// none or keeps the file that is there, and when the dialog or the window went.
@@ -240,8 +379,8 @@ private:
         {
             return true;
         }
-        OpenRocketDocument&                      design      = document();
-        std::vector<std::shared_ptr<Simulation>> simulations = simulationsToRun(design);
+        OpenRocketDocument& design      = document();
+        Simulations         simulations = simulationsToRun(design);
         if (simulations.empty())
         {
             return true;
@@ -255,10 +394,9 @@ private:
     /// The simulations of @p design to run before its report, in the document's order
     /// (DesignReport.java:635-672): those not simulated or outdated, and the aborted ones. Their
     /// statuses are those of now (getStatus()), as Java's, not the ones stored.
-    [[nodiscard]] static std::vector<std::shared_ptr<Simulation>> simulationsToRun(
-        const OpenRocketDocument& design)
+    [[nodiscard]] static Simulations simulationsToRun(const OpenRocketDocument& design)
     {
-        std::vector<std::shared_ptr<Simulation>> simulations;
+        Simulations simulations;
         for (const std::shared_ptr<Simulation>& simulation : design.getSimulations())
         {
             const UpdateAction action =
@@ -287,9 +425,9 @@ private:
     /// (DesignReport.runSimulations(), :692-696), as SimulationPanel::runSimulations() runs the
     /// Simulations tab's: the window's estimate of the flight pauses meanwhile, and the batch
     /// takes the simulations out of its hands.
-    [[nodiscard]] UserPrompts::RunSimulationsAnswer runSimulations(
-        SimulationExecutor& executor, OpenRocketDocument& design,
-        std::vector<std::shared_ptr<Simulation>> simulations) const
+    [[nodiscard]] UserPrompts::RunSimulationsAnswer runSimulations(SimulationExecutor& executor,
+                                                                   OpenRocketDocument& design,
+                                                                   Simulations simulations) const
     {
         const UserPrompts::RunSimulationsRequest request{
             .window               = m_window.data(),
@@ -297,16 +435,9 @@ private:
             .simulations          = std::move(simulations),
             .executor             = &executor,
             .cancelBackgroundRuns = CancelTheEstimate{m_window}};
-        const PauseTheEstimate pause{m_window};
-        pause(true);
-        // For an exception out of the run dialog alone (its destructor is noexcept): the normal
-        // end resumes below, where a BugError of the pause still reaches Guard.
-        auto resumeOnUnwinding = qScopeGuard([&pause] { pause(false); });
-        const UserPrompts::RunSimulationsAnswer answer =
-            m_services.prompts().runSimulations(m_dialog.data(), request);
-        resumeOnUnwinding.dismiss();
-        pause(false);
-        return answer;
+        return withTheEstimatePaused([this, &request] {
+            return m_services.prompts().runSimulations(m_dialog.data(), request);
+        });
     }
 
     /// Step e: the PDF of the request, whose plan the observer is given first.
@@ -482,6 +613,28 @@ Result<TemplatePrintPlan> PrintDesignInfo::planOf(const OpenRocketDocument& docu
                      .monteCarloReportTexts      = PrintedReportTexts::monteCarloReport(),
                      .monteCarloReportChartTexts = PrintedReportTexts::monteCarloReportCharts()},
         selection, settings);
+}
+
+MonteCarloReportData PrintDesignInfo::monteCarloDataOf(
+    const OpenRocketDocument& document, std::span<const std::shared_ptr<Simulation>> simulations,
+    LandingDispersionAnalysisCache& cache, const Preferences& preferences)
+{
+    MonteCarloReportData data;
+    const auto           ofTheDesign = document.getSimulations();
+    for (const std::shared_ptr<Simulation>& simulation : simulations)
+    {
+        std::shared_ptr<const MonteCarloResult> result = resultOf(*simulation, cache);
+        if (result != nullptr && std::ranges::find(ofTheDesign, simulation) != ofTheDesign.end())
+        {
+            data.entries.push_back(
+                MonteCarloReportData::entryOf(*simulation, preferences, std::move(result)));
+        }
+        else
+        {
+            data.omittedSimulations.push_back(simulation->getName());
+        }
+    }
+    return data;
 }
 
 }  // namespace QtRocket::Gui

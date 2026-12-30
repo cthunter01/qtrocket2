@@ -3,6 +3,7 @@
 # Each source with its header (${gui_include_dir}/dialogs/print/X.h): AUTOMOC reads only the headers listed here.
 target_sources(QtRocket_gui PRIVATE
     MonteCarloReportOptionsDialog.cpp ${gui_include_dir}/dialogs/print/MonteCarloReportOptionsDialog.h
+    MonteCarloReportRunDialog.cpp ${gui_include_dir}/dialogs/print/MonteCarloReportRunDialog.h
     MonteCarloReportTableModel.cpp ${gui_include_dir}/dialogs/print/MonteCarloReportTableModel.h
     PrintDialog.cpp ${gui_include_dir}/dialogs/print/PrintDialog.h
     PrintedReportTexts.cpp ${gui_include_dir}/dialogs/print/PrintedReportTexts.h
