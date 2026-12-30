@@ -1,0 +1,275 @@
+# Builds the packages, each with the Qt that ships in it, and proves that they start on machines that never had Qt. It
+# publishes nothing: the packages are artifacts of the run. Another workflow can call it, as Release is to do; it does not
+# yet.
+#
+# With all tests: every Sunday, by hand or called unless "programs" is chosen, and on every push to a branch packaging/...,
+# which is made to try the packaging. CI tests the same code, but only here do the tests run in the very build that ships.
+# Without them, the programs only: on pushes to main and pull requests that change what the packages are made of.
+# packaging/choose-tests.sh decides.
+#
+# The systems do not wait for each other and do not stop each other: each has a build job and, on other machines, prove
+# jobs of its own. Machines are named with their version: a new image is a change of ours, not a surprise.
+name: Package
+
+on:
+  push:
+    branches: [main, 'packaging/**']
+  pull_request:
+  schedule:
+    - cron: '20 3 * * 0'
+  workflow_dispatch:
+    inputs:
+      tests:
+        description: Which tests to run before the packages are made
+        type: choice
+        options: [all, programs]
+        default: all
+  workflow_call:
+    inputs:
+      tests:
+        description: 'all, or programs: the packages without the tests'
+        type: string
+        default: all
+
+permissions:
+  contents: read
+
+# A newer push to a trial branch ends the run before it. Every other run is alone in its group.
+concurrency:
+  group: package-${{ startsWith(github.ref, 'refs/heads/packaging/') && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  # The Qt that ships. cmake/Packaging.cmake stops when CMake finds another one.
+  QT_RELEASE_VERSION: '6.12.1'
+  # How Qt goes into the Windows package (packaging/windows/build-qt.ps1): shared, or static if that fails.
+  QT_WINDOWS_MODE: shared
+
+jobs:
+  plan:
+    name: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      tests: ${{ steps.choose.outputs.tests }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Choose the tests
+        id: choose
+        env:
+          EVENT: ${{ github.event_name }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          CHOSEN: ${{ inputs.tests }}
+        run: |
+          # The checkout holds one commit. A new branch has only zeros before it.
+          if [[ -n $BEFORE && ! $BEFORE =~ ^0+$ ]]; then git fetch --quiet --depth=1 origin "$BEFORE" || true; fi
+          tests=$(packaging/choose-tests.sh "$EVENT" "$BRANCH" "$BEFORE" "$CHOSEN")
+          echo "tests=$tests" | tee -a "$GITHUB_OUTPUT"
+
+  linux:
+    name: linux / build
+    needs: plan
+    if: needs.plan.outputs.tests != 'nothing'
+    runs-on: ubuntu-24.04
+    container: almalinux:9
+    timeout-minutes: 300
+    defaults:
+      run:
+        shell: bash   # sh in a container otherwise
+    # As in CI's Linux jobs: Qt warns of the locale "C", and the gl suites must run.
+    env:
+      LANG: C.UTF-8
+      QTROCKET_REQUIRE_OPENGL: '1'
+      ALL_TESTS: ${{ needs.plan.outputs.tests == 'all' }}
+    steps:
+      - name: Install git
+        run: dnf -y -q install git
+      - uses: actions/checkout@v7
+      - name: Install the compiler, the libraries and Qt
+        run: packaging/linux/setup.sh "$QT_RELEASE_VERSION"
+      - name: Configure
+        run: cmake --preset dist-linux -DQTROCKET_BUILD_TESTS="$ALL_TESTS"
+      - name: Build
+        run: cmake --build --preset ${{ env.ALL_TESTS == 'true' && 'dist-linux' || 'package-linux' }}
+      - name: Test
+        if: env.ALL_TESTS == 'true'
+        run: ctest --preset dist-linux
+      - name: Package
+        run: |
+          cpack --preset dist-linux
+          cpack --preset dist-linux-cli
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-linux
+          path: |
+            build/dist-linux/package/*.AppImage
+            build/dist-linux/package/*.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+
+  linux-prove:
+    name: linux / prove on ${{ matrix.system }}
+    needs: linux
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.system }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest system the AppImage is for, the newest Ubuntu and a current Fedora.
+        system: ['ubuntu:22.04', 'ubuntu:26.04', 'fedora:45']
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: package-linux
+          path: package
+      - name: Prove
+        run: packaging/linux/start-clean.sh "$PWD/package" "$RUNNER_TEMP/proof"
+
+  macos:
+    name: macos / build
+    needs: plan
+    if: needs.plan.outputs.tests != 'nothing'
+    runs-on: macos-26
+    timeout-minutes: 350
+    env:
+      ALL_TESTS: ${{ needs.plan.outputs.tests == 'all' }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Ninja
+        run: packaging/macos/setup.sh
+      # Qt's own binaries, for both processors.
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_RELEASE_VERSION }}
+          archives: 'qtbase qtsvg'
+          cache: true
+      - name: Configure
+        run: cmake --preset dist-macos -DQTROCKET_BUILD_TESTS="$ALL_TESTS"
+      - name: Build
+        run: cmake --build --preset ${{ env.ALL_TESTS == 'true' && 'dist-macos' || 'package-macos' }}
+      - name: Test
+        if: env.ALL_TESTS == 'true'
+        run: ctest --preset dist-macos
+      # hdiutil, which makes the disk image, sometimes finds its volume busy on GitHub's machines.
+      - name: Package
+        run: |
+          for try in 1 2 3; do
+            if cpack --preset dist-macos; then break; fi
+            if [ "$try" = 3 ]; then exit 1; fi
+            sleep 20
+          done
+          cpack --preset dist-macos-cli
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-macos
+          path: build/dist-macos/package/QtRocket-*
+          if-no-files-found: error
+          retention-days: 14
+
+  macos-prove:
+    name: macos / prove on ${{ matrix.system }}
+    needs: macos
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # Apple's processor and Intel's.
+        system: [macos-15, macos-15-intel]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: package-macos
+          path: package
+      - name: Prove
+        run: cmake -DPACKAGE_DIR=package -DWORK_DIR="$RUNNER_TEMP/proof" -P packaging/ProvePackage.cmake
+
+  windows:
+    name: windows / build
+    needs: plan
+    if: needs.plan.outputs.tests != 'nothing'
+    runs-on: windows-2025
+    timeout-minutes: 350
+    # As in CI's Windows job: the machine has no OpenGL for the gl suites.
+    env:
+      QTROCKET_OPENGL_TESTS: 'OFF'
+      ALL_TESTS: ${{ needs.plan.outputs.tests == 'all' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Find the compiler's version
+        id: setup
+        run: packaging/windows/setup.ps1 -QtVersion $env:QT_RELEASE_VERSION -QtMode $env:QT_WINDOWS_MODE
+      # Qt built by us needs no DLL of Microsoft's C++ runtime. It is kept as soon as it is built, so that a failure
+      # after it does not cost another build of Qt.
+      - name: Take Qt from the cache
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ steps.setup.outputs.qt }}
+          key: >-
+            qt-windows-${{ env.QT_RELEASE_VERSION }}-${{ env.QT_WINDOWS_MODE }}-${{ steps.setup.outputs.compiler }}-${{
+            hashFiles('packaging/windows/build-qt.ps1', 'packaging/windows/check-imports.ps1') }}
+      - name: Build Qt
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: >-
+          packaging/windows/build-qt.ps1 -Mode $env:QT_WINDOWS_MODE -Version $env:QT_RELEASE_VERSION
+          -Prefix '${{ steps.setup.outputs.qt }}' -WorkDirectory C:\qt-build
+      - name: Keep the logs of a failed build of Qt
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: qt-windows-logs
+          path: |
+            C:\qt-build\logs
+            C:\qt-build\build-*\config.summary
+            C:\qt-build\build-*\CMakeFiles\CMakeConfigureLog.yaml
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Keep Qt in the cache
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ steps.setup.outputs.qt }}
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+      - name: Configure
+        run: cmake --preset dist-windows "-DQTROCKET_BUILD_TESTS=$env:ALL_TESTS"
+      - name: Build
+        run: cmake --build --preset ${{ env.ALL_TESTS == 'true' && 'dist-windows' || 'package-windows' }}
+      - name: Test
+        if: env.ALL_TESTS == 'true'
+        run: ctest --preset dist-windows
+      - name: Package
+        run: cpack --preset dist-windows
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-windows
+          path: build/dist-windows/package/QtRocket-*
+          if-no-files-found: error
+          retention-days: 14
+
+  windows-prove:
+    name: windows / prove on ${{ matrix.system }}
+    needs: windows
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [windows-2022, windows-2025]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: package-windows
+          path: package
+      - name: Prove
+        run: cmake -DPACKAGE_DIR=package "-DWORK_DIR=$env:RUNNER_TEMP/proof" -P packaging/ProvePackage.cmake
