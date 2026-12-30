@@ -1,0 +1,81 @@
+# The proof of the Linux packages (included by packaging/ProvePackage.cmake): the AppImage and the command-line tool's
+# archive. start-clean.sh prepares a clean container for it.
+#
+#   -DDISPLAYS=<list>  where to start the program besides offscreen: xcb (the X server DISPLAY names) and wayland (the
+#                      compositor WAYLAND_DISPLAY names); by default those whose variable is set.
+
+# Every library that a file below the directory names is found, by the loader of this very system.
+function(prove_libraries what directory)
+    file(GLOB_RECURSE files LIST_DIRECTORIES false "${directory}/*.so" "${directory}/*.so.*" "${directory}/bin/*")
+    set(problems "")
+    foreach(file IN LISTS files)
+        execute_process(COMMAND ldd "${file}" OUTPUT_VARIABLE output ERROR_VARIABLE output)
+        string(REGEX MATCHALL "[^\n]*not found[^\n]*" lines "${output}")
+        foreach(line IN LISTS lines)
+            string(STRIP "${line}" line)
+            string(APPEND problems "\n          ${line} (${file})")
+        endforeach()
+    endforeach()
+    list(LENGTH files count)
+    if(count GREATER 0 AND problems STREQUAL "")
+        proof_passed("${what}: every library of ${count} files is found")
+    else()
+        proof_failed("${what}: ${count} files, and not found:${problems}")
+    endif()
+endfunction()
+
+find_package_file(appimage "QtRocket-[0-9]*.AppImage")
+find_package_file(tool_archive "QtRocket-cli-*.tar.gz")
+
+# A container has no FUSE to mount the AppImage with, so it is unpacked by its own start program.
+file(COPY "${appimage}" DESTINATION "${WORK_DIR}" FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE)
+get_filename_component(appimage_name "${appimage}" NAME)
+execute_process(COMMAND "${WORK_DIR}/${appimage_name}" --appimage-extract WORKING_DIRECTORY "${WORK_DIR}"
+    RESULT_VARIABLE result OUTPUT_QUIET ERROR_VARIABLE errors)
+set(root "${WORK_DIR}/squashfs-root")
+if(NOT result STREQUAL "0" OR NOT IS_DIRECTORY "${root}/usr")
+    message(FATAL_ERROR "${appimage_name} --appimage-extract: ${result}\n${errors}")
+endif()
+file(ARCHIVE_EXTRACT INPUT "${tool_archive}" DESTINATION "${WORK_DIR}")
+get_filename_component(tool_name "${tool_archive}" NAME)
+string(REGEX REPLACE "[.]tar[.]gz$" "" tool_name "${tool_name}")
+set(tool "${WORK_DIR}/${tool_name}")
+
+set(licences share/doc/QtRocket/LICENSE share/doc/QtRocket/NOTICE share/doc/QtRocket/README.md)
+prove_data("AppImage" "${root}/usr/share/QtRocket")
+prove_files("AppImage" "${root}/usr" ${licences} share/doc/rocketplot/LICENSE)
+prove_libraries("AppImage" "${root}/usr")
+prove_data("tool" "${tool}/share/QtRocket")
+prove_files("tool" "${tool}" ${licences})
+prove_libraries("tool" "${tool}")
+
+prove_tool("tool" "${tool}/bin/QtRocket_cli" "${tool}/share/QtRocket")
+
+# AppRun is a link to the program.
+prove_gui_version("AppImage" "${root}/AppRun")
+prove_gui_start("AppImage: start offscreen" "${root}/AppRun" QT_QPA_PLATFORM=offscreen)
+if(NOT DEFINED DISPLAYS)
+    set(DISPLAYS "")
+    if(NOT "$ENV{DISPLAY}" STREQUAL "")
+        list(APPEND DISPLAYS xcb)
+    endif()
+    if(NOT "$ENV{WAYLAND_DISPLAY}" STREQUAL "")
+        list(APPEND DISPLAYS wayland)
+    endif()
+endif()
+# Each platform by its name, and then unnamed, as a user starts the program: Qt picks the platform by the session.
+set(x11_display "$ENV{DISPLAY}")
+set(wayland_display "$ENV{WAYLAND_DISPLAY}")
+foreach(platform IN LISTS DISPLAYS)
+    unset(ENV{DISPLAY})
+    unset(ENV{WAYLAND_DISPLAY})
+    if(platform STREQUAL "xcb")
+        set(ENV{DISPLAY} "${x11_display}")
+        set(ENV{XDG_SESSION_TYPE} x11)
+    else()
+        set(ENV{WAYLAND_DISPLAY} "${wayland_display}")
+        set(ENV{XDG_SESSION_TYPE} wayland)
+    endif()
+    prove_gui_start("AppImage: start on ${platform}" "${root}/AppRun" QT_QPA_PLATFORM=${platform})
+    prove_gui_start("AppImage: start on the ${platform} session" "${root}/AppRun")
+endforeach()

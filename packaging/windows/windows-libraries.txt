@@ -1,0 +1,49 @@
+# DLLs that every Windows 10 (1809 or newer) and Windows 11 has, for check-imports.ps1: what QtRocket, its command-line tool
+# and Qt take from Windows. A DLL that is neither here nor in the package stops the proof: before a name is added, look up
+# in Microsoft's documentation that Windows itself brings the DLL. The API sets (api-ms-win-*, ext-ms-*) need no line, and
+# Microsoft's C++ runtime (msvcp140.dll, vcruntime140.dll, ...) can have none.
+advapi32.dll
+authz.dll
+bcrypt.dll
+cfgmgr32.dll
+comctl32.dll
+comdlg32.dll
+crypt32.dll
+d3d11.dll
+d3d12.dll
+d3d9.dll
+dnsapi.dll
+dwmapi.dll
+dwrite.dll
+dxgi.dll
+gdi32.dll
+icuuc.dll
+imm32.dll
+iphlpapi.dll
+kernel32.dll
+mpr.dll
+mscms.dll
+ncrypt.dll
+netapi32.dll
+ntdll.dll
+ole32.dll
+oleaut32.dll
+opengl32.dll
+psapi.dll
+rpcrt4.dll
+secur32.dll
+setupapi.dll
+shcore.dll
+shell32.dll
+shlwapi.dll
+ucrtbase.dll
+uiautomationcore.dll
+user32.dll
+userenv.dll
+uxtheme.dll
+version.dll
+winhttp.dll
+winmm.dll
+winspool.drv
+ws2_32.dll
+wtsapi32.dll
