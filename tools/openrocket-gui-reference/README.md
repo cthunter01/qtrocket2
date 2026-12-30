@@ -226,9 +226,11 @@ with Gradle, and runs the tool twice per scenario with a fixed locale, time zone
 fresh `java.util.prefs` store each time (OpenRocket's preferences at their defaults; see
 [Determinism](#determinism)): into the scenario's directory and into a temporary one. A scenario of
 version 1 runs headless, without a display; one of version 2 to 6 on a virtual display of its own
-(`xvfb-run -a`, a screen of 1280 x 1024 at 24 bits; the session's `DISPLAY` and `WAYLAND_DISPLAY` are unset, so
-nothing is shown on the desktop), with a fresh home and temporary directory (OpenRocket's motor library, thrust curve
-and preset directories are there, and in version 5 the LWJGL libraries LWJGL extracts). The script fails unless the
+(`xvfb-run -a`, a screen of 1280 x 1024 at 24 bits and 96 dpi, which the script asks for, as Xvfb's own default
+differs from one system to another; the session's `DISPLAY` and `WAYLAND_DISPLAY` are unset, so nothing is shown on the
+desktop), with a fresh home and temporary directory (OpenRocket's motor library, thrust curve and preset directories
+are there, and in version 5 the LWJGL libraries LWJGL extracts). FlatLaf sizes OpenRocket's UI font by the display's
+resolution; the scenarios' files are the same at 96 dpi and at the 100 of Fedora's Xvfb. The script fails unless the
 two runs wrote the same `rocket.ork` and `state.json`. A run of the from-scratch scenario takes about ten seconds once
 Gradle has compiled OpenRocket (the first build takes a minute or two), one of a scenario of version 2, 3 or 4 about
 ten to twenty (`generate.sh --check` of the five scenarios of versions 1 to 4: about a minute and a half), one of

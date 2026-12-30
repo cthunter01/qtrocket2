@@ -150,8 +150,9 @@ and `appearance-panel` also the six presets of the example designs (their bullet
   it shows with other items and another default: the theme combo, Auto (detect), the default, Light and Dark,
   U-M5-2, where OpenRocket selects Light, and since Milestone 6's run 3 the Graphics page's level of detail, whose
   walk line has the enum's names where the page shows its renderer's texts; `value` for one whose value depends on
-  the environment: the font size, the size of the UI font OpenRocket's theme sets, 12 for this headless probe, 13 or
-  14 with a display, as `design-tab` shows it; until Milestone 6's run 3, `M6` for the Graphics page's 3D group),
+  the environment: the font size, the size of the UI font OpenRocket's theme sets, 12 for this headless probe and, at
+  96 dpi, with a display outside KDE, as `design-tab` shows it, 14 in KDE; until Milestone 6's run 3, `M6` for the
+  Graphics page's 3D group),
   and their steps (`STEPS`: the UI page's font
   size and scale set with the restart notice and the stored `UIScaling`, `UIFontSize` and `UITheme`, and the
   themes but Auto (detect), whose `applyTheme()` asks the desktop for its theme, with a mark per step,
@@ -1835,7 +1836,8 @@ Requirements:
   and refuses classes of another commit (`ALLOW_OTHER_COMMIT=1` overrides).
 - `python3`, `clang-format` and, for `rocket-panel`, `thrust-curves`, `flight-config`, `preset-chooser`,
   `open-designs`, `simulation-table`, `simulation-dialog`, `plot-dialog`, `scale-dialog`, `design-tab`,
-  `appearance-panel`, `materials`, `svg-options-dialog`, `print-dialog` and `monte-carlo-report-options`, `xvfb-run`;
+  `appearance-panel`, `materials`, `optimizer`, `landing-dispersion`, `component-analysis`, `custom-expressions`,
+  `simulation-extensions`, `svg-options-dialog`, `print-dialog` and `monte-carlo-report-options`, `xvfb-run`;
   for `design-tab`, an Xvfb whose GLX gives OpenGL 3.3 (Mesa's llvmpipe does: OpenRocket's 3D view is made for its
   Milestone 6 surfaces; LWJGL's natives come from the jars of the class path).
 
@@ -1862,7 +1864,9 @@ For each family the script compiles the probe with OpenRocket's `ServicesForTest
 from their test sources) and `shared/`, against that class path, and runs it with a fixed locale, time zone
 and encoding, a fresh `java.util.prefs` store and home directory, the desktop session its tables were made in
 (`kde_families`; "Reproducibility"), OpenRocket's bundled motor database (`-Dprobe.motors`) and OpenRocket's log
-on standard error (`logback.xml`), the transcript on standard output.
+on standard error (`logback.xml`), the transcript on standard output. A probe that makes dialogs runs on a virtual
+display of its own, `xvfb-run -a -s "-screen 0 1280x1024x24 -dpi 96"`: 96 dpi on every machine, as Xvfb's own
+default differs ("Reproducibility").
 The generator writes the table into the work directory (a spliced test file into a copy of the committed
 one, which `clang-format` formats with the repository's `.clang-format`); a table equal to the committed one
 byte for byte (`cmp`) leaves it as it is, another one replaces it, and `--check` only reports (exit status 1
@@ -1972,7 +1976,8 @@ draws UUIDs; OpenRocket's collection order, which follows them, is sorted away);
 so did a run in a KDE session (it prints no size that depends on the fonts).
 `design-tab` and `appearance-panel` (Milestone 5) reseed from the design before each design (the new design, the
 decal example, each of the 66 designs); two runs gave the same tables. `design-tab` prints the UI page's font size,
-which follows the desktop session (13 outside KDE, 14 in it), so it runs outside any session as the others do: the
+which follows the display's resolution and the desktop session (at 96 dpi 12 outside KDE, 14 in it), so it runs
+outside any session, at 96 dpi, as the others do: the
 spinner shows `SwingPreferences.getDefaultFontSize()`, the size of `UIManager`'s `defaultFont`, which OpenRocket's
 theme sets from the session's UI font (`UITheme.setGlobalFont()`); `appearance-panel` gave the same table from a
 KDE session. Neither prints a size or a position. Two of `design-tab`'s entries depend on the platform's desktop
@@ -2024,8 +2029,8 @@ probe waits until the view is made and has run every task queued for its render 
 the keys the view's overlay asks for (whenever that thread posts a repaint) out of the surfaces' records (they print nothing that depends on
 when it ran); three runs gave the same table.
 `preferences`' pages of Milestone 5 gave the same tables in two runs and from a KDE session (the probe runs
-headless: the UI page's font size is 12 in either, where `design-tab`, under a display, shows 13 or 14: the
-table marks that line `value`).
+headless: the UI page's font size is 12 in either, where `design-tab`, under a display of 96 dpi, would show 14 in
+KDE: the table marks that line `value`).
 `rocket-info`'s `RocketInfoFlightProbe` runs four fresh flights (the estimate's runs of Milestone 4's run 3,
 part Y3). OpenRocket's flights at the default time step do not repeat from one set of component ids to another
 (`tools/openrocket-goldens/README.md`, "Reproducibility of the simulations"); seeded, they repeated (two runs
@@ -2037,7 +2042,12 @@ A few tables depend on OpenRocket's UI font, whose size FlatLaf takes from the d
 scale divides the size of the system font (13 for the probes, which see no desktop settings: their home
 directory is a fresh one) by 13 in a KDE session (`SystemInfo.isKDE`: `XDG_CURRENT_DESKTOP` holds "KDE", or
 `KDE_FULL_SESSION` is set) and by 15 in any other, and the UI font of OpenRocket's `themes/FlatLaf.properties`,
-14, is scaled by it: 14 in KDE, 12 elsewhere. `rocket-info`'s `RocketInfoPins.h` was made outside KDE
+14, is scaled by it: 14 in KDE, 12 elsewhere. On a display FlatLaf also takes the system font's size by the display's
+resolution, unless the session is KDE: OpenRocket's UI font is 9 at 72 and 75 dpi, 12 at 92 and 96, 13 at 98 and 100,
+and in KDE 14 at 96 as at 100. Xvfb's own default differs from one system to another (Fedora's has 100 dpi, others'
+96), so `generate.sh` gives every virtual display `-dpi 96` (2026-12-29). The font size of `design-tab`'s UI page was
+the only entry of the tables that changed with it; every other family that uses a display gave its table as it was.
+`rocket-info`'s `RocketInfoPins.h` was made outside KDE
 (Milestone 2): `RocketInfo`'s font is the UI font less 2 (at the default overlay font size), and its line
 height, by which the table's rows above the bottom one are counted, is 14.5 px with a font of 10 and 17.4 px with
 one of 12. `simulation-table`'s view widths (the Warnings column's 47) and `plot-dialog`'s hand pins were made in
@@ -2245,6 +2255,10 @@ the probe. Two runs of `--check` gave the same table.
 Milestone 8's run 3, part D4, added `monte-carlo-report-options` (OpenRocket's choice of the simulations of the Monte
 Carlo report over "A simple model rocket", as it opens and after nine steps), as OpenRocket has it: no fix is applied.
 Two runs of `--check` gave the same table.
+
+Milestone 8's run 4, part F2, gave the virtual displays 96 dpi on every machine (Fedora's Xvfb has 100 by default,
+which changed the tables) and wrote `design-tab` again: the UI page's font size, 12 at 96 dpi, had been 13. Every
+other family that uses a display gave the same table.
 
 The other generators of GUI-related tables: `tools/openrocket-panel-pins` (the configuration panels' pins),
 `tools/openrocket-goldens/figure-pins` (the core's figure shapes), `tools/openrocket-component-factory`,

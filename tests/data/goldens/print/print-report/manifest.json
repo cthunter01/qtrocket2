@@ -90,8 +90,8 @@
       "source": "PartsDetailVisitorStrategy.java:89 and :117-122 (the field stages, assigned and never read)",
       "java": "The stages ticked in the print dialog are kept in a field that nothing reads: the parts of every stage are printed whatever is ticked.",
       "qtrocket": "Only the ticked stages are printed.",
-      "rule": "A stage (an AxialStage, a ParallelStage among them) whose stage number is not in the set is skipped with everything below it: neither its line nor a part or assembly under it is printed, a ticked stage below it included.",
-      "cases": ["example-three-stage-low-power-rocket-stage-2"]
+      "rule": "Of a stage (an AxialStage, a ParallelStage among them) whose stage number is not in the set neither the line nor a part or a pod set of its own is printed; a stage below it, whatever carries it, goes by its own number: a ticked one prints its line and its parts in the tree's order, at the level, and so at the indent, it has when every stage is ticked.",
+      "cases": ["example-three-stage-low-power-rocket-stage-2","example-parallel-booster-staging-stage-2"]
     },
     {
       "switch": "design-report-heading-with-table",
@@ -874,6 +874,16 @@
       "orientation": "PORTRAIT",
       "stages": [1],
       "file": "parts-detail-example-three-stage-low-power-rocket-stage-2.json",
+      "pages": 1
+    },
+    {
+      "name": "example-parallel-booster-staging-stage-2",
+      "kind": "parts-detail",
+      "design": "data/examples/Parallel booster staging.ork",
+      "paper": "LETTER",
+      "orientation": "PORTRAIT",
+      "stages": [1],
+      "file": "parts-detail-example-parallel-booster-staging-stage-2.json",
       "pages": 1
     },
     {

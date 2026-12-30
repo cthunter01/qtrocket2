@@ -29,6 +29,7 @@
 #include "QtRocket/rocket/ComponentKind.h"
 #include "QtRocket/rocket/InnerTube.h"
 #include "QtRocket/rocket/MassComponent.h"
+#include "QtRocket/rocket/ParallelStage.h"
 #include "QtRocket/rocket/PodSet.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
@@ -69,6 +70,7 @@ using QtRocket::MassComponent;
 using QtRocket::OpenRocketDocument;
 using QtRocket::OpenRocketDocumentFactory;
 using QtRocket::PageSize;
+using QtRocket::ParallelStage;
 using QtRocket::PartsDetail;
 using QtRocket::PartsDetailIconSize;
 using QtRocket::partsDetailIconSize;
@@ -193,10 +195,37 @@ constexpr double kNear = 1e-3;
     return found;
 }
 
+/// The lines of the assemblies among @p texts: a stage's, a pod set's, a booster set's.
+[[nodiscard]] Texts assemblyLinesOf(const Texts& texts)
+{
+    Texts lines;
+    for (const std::string& text : texts)
+    {
+        if (text.starts_with("Stage: ") || text.starts_with("Pod Set: ") ||
+            text.starts_with("Booster Set: "))
+        {
+            lines.push_back(text);
+        }
+    }
+    return lines;
+}
+
 /// How many of @p texts are @p text.
 [[nodiscard]] std::size_t countOf(const Texts& texts, std::string_view text)
 {
     return static_cast<std::size_t>(std::ranges::count(texts, text));
+}
+
+/// The texts of @p texts and @p more together, sorted.
+[[nodiscard]] Texts sortedTogether(Texts texts, const Texts& more)
+{
+    texts.reserve(texts.size() + more.size());
+    for (const std::string& text : more)
+    {
+        texts.push_back(text);
+    }
+    std::ranges::sort(texts);
+    return texts;
 }
 
 /// The ICON items of @p items.
@@ -500,6 +529,64 @@ constexpr double kNear = 1e-3;
     return document;
 }
 
+/// Adds to @p tube a booster set @p name with a body tube called @p name and " tube", and returns
+/// that tube.
+BodyTube& addBoosterSetTo(BodyTube& tube, const std::string& name)
+{
+    ParallelStage& boosters = tube.addChild(std::make_unique<ParallelStage>());
+    boosters.setName(name);
+    BodyTube& boosterTube = boosters.addChild(std::make_unique<BodyTube>(0.1, 0.01));
+    boosterTube.setName(name + " tube");
+    return boosterTube;
+}
+
+/// A new design whose stage "Core" (0) has a body tube that carries a booster set "Outer" (1),
+/// whose own tube carries a booster set "Inner" (2), and a pod set "Pods", whose tube carries a
+/// booster set "On a pod" (3).
+[[nodiscard]] std::unique_ptr<OpenRocketDocument> designOfNestedBoosterSets()
+{
+    std::unique_ptr<OpenRocketDocument> document = OpenRocketDocumentFactory::createNewRocket();
+    AxialStage&                         core     = *document->getRocket().getStage(0);
+    core.setName("Core");
+    BodyTube& tube = core.addChild(std::make_unique<BodyTube>(0.3, 0.02));
+    tube.setName("Core tube");
+    addBoosterSetTo(addBoosterSetTo(tube, "Outer"), "Inner");
+    PodSet& pods = tube.addChild(std::make_unique<PodSet>());
+    pods.setName("Pods");
+    BodyTube& podTube = pods.addChild(std::make_unique<BodyTube>(0.1, 0.01));
+    podTube.setName("Pod tube");
+    addBoosterSetTo(podTube, "On a pod");
+    return document;
+}
+
+/// The names of the stages of @p rocket, in the order of their stage numbers.
+[[nodiscard]] Texts stageNamesOf(const Rocket& rocket)
+{
+    Texts names;
+    for (const AxialStage* stage : rocket.getStageList())
+    {
+        names.push_back(stage->getName());
+    }
+    return names;
+}
+
+/// The texts of @p report that begin at another x than the first text of the same words of
+/// @p full.
+[[nodiscard]] Texts textsAtAnotherIndent(const PartsDetail& report, const PartsDetail& full)
+{
+    const std::vector<PrintItem> all = itemsOf(full);
+    Texts                        moved;
+    for (const PrintItem& item : itemsOf(report))
+    {
+        if (item.kind() == PrintItem::Kind::TEXT &&
+            item.origin().x != designReportTextOrigin(all, item.textString()).x)
+        {
+            moved.emplace_back(item.textString());
+        }
+    }
+    return moved;
+}
+
 }  // namespace
 
 // The title, then each stage's line and the rows of its parts.
@@ -577,8 +664,8 @@ TEST(PartsDetail, AStageNumberWithoutAStagePrintsTheTitleAlone)
 }
 
 // A booster set is a stage of its own number, below a part of the stage it is strapped to: it
-// goes by its own tick, and with the stage above it.
-TEST(PartsDetail, ABoosterSetGoesByItsOwnStageNumberAndWithTheStageAboveIt)
+// goes by its own tick, whatever that of the stage above it.
+TEST(PartsDetail, ABoosterSetGoesByItsOwnStageNumber)
 {
     const Texts both = printedTextsOf(kParallelBooster, {0, 1});
     EXPECT_EQ(countOf(both, "Stage: Sustainer"), 1U);
@@ -592,8 +679,72 @@ TEST(PartsDetail, ABoosterSetGoesByItsOwnStageNumberAndWithTheStageAboveIt)
     EXPECT_EQ(countOf(sustainer, "Booster Body Tube"), 0U);
     EXPECT_EQ(countOf(sustainer, "Booster Motor Tube"), 0U);
 
-    // The booster set alone: the stage above it is skipped with everything below it.
-    EXPECT_EQ(printedTextsOf(kParallelBooster, {1}), Texts{"Parts Detail"});
+    // The booster set alone: its line and its parts, and nothing of the sustainer that carries it.
+    const Texts boosters = printedTextsOf(kParallelBooster, {1});
+    EXPECT_EQ(countOf(boosters, "Stage: Sustainer"), 0U);
+    EXPECT_EQ(countOf(boosters, "Booster Set: Booster Set"), 1U);
+    EXPECT_EQ(countOf(boosters, "Booster Body Tube"), 1U);
+    EXPECT_EQ(countOf(boosters, "Booster Motor Tube"), 1U);
+
+    // The two reports have between them what the report of both stages has, and the title once
+    // more. Sorted: the booster set stands among the parts of the sustainer's body tube, so the
+    // full report is not the one behind the other.
+    EXPECT_EQ(sortedTogether(boosters, sustainer), sortedTogether(both, {"Parts Detail"}));
+}
+
+// Of a stage that is not ticked nothing is printed but the ticked stages below it: no pod set of
+// its own either. The stages stand in the tree's order.
+TEST(PartsDetail, ABoosterSetOfAnUntickedStageIsPrintedWithoutTheStagesPodSet)
+{
+    // The stages: "Sustainer" (0) with the pod set "Pods" and the booster set "Boosters" (1), and
+    // "Lower stage" (2).
+    EXPECT_EQ(assemblyLinesOf(printedTextsOf(kEveryKind, {0, 1, 2})),
+              (Texts{"Stage: Sustainer", "Pod Set: Pods", "Booster Set: Boosters",
+                     "Stage: Lower stage"}));
+
+    const Texts boosters = printedTextsOf(kEveryKind, {1});
+    EXPECT_EQ(assemblyLinesOf(boosters), Texts{"Booster Set: Boosters"});
+    EXPECT_EQ(countOf(boosters, "Booster nose"), 1U);
+    EXPECT_EQ(countOf(boosters, "Booster tube"), 1U);
+    EXPECT_EQ(countOf(boosters, "Pod body"), 0U);
+    EXPECT_EQ(countOf(boosters, "Body tube"), 0U);
+    EXPECT_EQ(countOf(boosters, "Centering ring"), 0U);
+
+    EXPECT_EQ(assemblyLinesOf(printedTextsOf(kEveryKind, {1, 2})),
+              (Texts{"Booster Set: Boosters", "Stage: Lower stage"}));
+
+    // The upper stage alone has its pod set and not its booster set.
+    const Texts sustainer = printedTextsOf(kEveryKind, {0});
+    EXPECT_EQ(assemblyLinesOf(sustainer), (Texts{"Stage: Sustainer", "Pod Set: Pods"}));
+    EXPECT_EQ(countOf(sustainer, "Pod body"), 1U);
+    EXPECT_EQ(countOf(sustainer, "Booster nose"), 0U);
+    EXPECT_EQ(countOf(sustainer, "Booster tube"), 0U);
+}
+
+// ... however deep it is: under a booster set that is not ticked either, and on a pod's tube, each
+// at the indent it has in the report of every stage.
+TEST(PartsDetail, ATickedStageBelowUntickedOnesKeepsItsIndent)
+{
+    const std::unique_ptr<OpenRocketDocument> document = designOfNestedBoosterSets();
+    const Rocket&                             rocket   = document->getRocket();
+    ASSERT_EQ(stageNamesOf(rocket), (Texts{"Core", "Outer", "Inner", "On a pod"}));
+    const Result<PartsDetail> full   = letterPartsDetailOf(rocket, {0, 1, 2, 3});
+    const Result<PartsDetail> report = letterPartsDetailOf(rocket, {2, 3});
+    ASSERT_TRUE(full.has_value()) << full.error().toString();
+    ASSERT_TRUE(report.has_value()) << report.error().toString();
+    ASSERT_EQ(report->pages().size(), 1U);
+    const std::span<const PrintItem> page = report->pages().front();
+
+    EXPECT_EQ(assemblyLinesOf(designReportTextsOf(page)),
+              (Texts{"Booster Set: Inner", "Booster Set: On a pod"}));
+    EXPECT_EQ(iconsOf(page).size(), 2U);
+    EXPECT_EQ(textsAtAnotherIndent(*report, *full), Texts{});
+    // Both four levels below a stage, their tubes four below a stage's own parts.
+    EXPECT_EQ(designReportTextOrigin(page, "Booster Set: Inner").x, 76.0);
+    EXPECT_EQ(designReportTextOrigin(page, "Booster Set: On a pod").x, 76.0);
+    EXPECT_NEAR(designReportTextOrigin(page, "Inner tube").x, kNameColumn + kPadding + 40.0, kNear);
+    EXPECT_NEAR(designReportTextOrigin(page, "On a pod tube").x, kNameColumn + kPadding + 40.0,
+                kNear);
 }
 
 // A component made from a preset has the preset's manufacturer and part number below its name,

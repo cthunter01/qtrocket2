@@ -128,7 +128,7 @@ constexpr std::array<std::string_view, 10> kSyntheticReports{
 };
 
 /// The parts detail's cases beside the 16 examples.
-constexpr std::array<std::string_view, 8> kOtherPartsDetails{
+constexpr std::array<std::string_view, 9> kOtherPartsDetails{
     "parts-every-kind",
     "parts-every-kind-a4",
     "parts-every-kind-a5",
@@ -136,7 +136,15 @@ constexpr std::array<std::string_view, 8> kOtherPartsDetails{
     "parts-every-kind-a4-landscape",
     "parts-every-kind-a5-landscape",
     "example-three-stage-low-power-rocket-stage-2",
+    "example-parallel-booster-staging-stage-2",
     "parts-presets",
+};
+
+/// The two of them that print one stage of their design, its second: one after another stage, and
+/// one, a booster set, below the stage that carries it.
+constexpr std::array<std::string_view, 2> kSecondStageAlone{
+    "example-three-stage-low-power-rocket-stage-2",
+    "example-parallel-booster-staging-stage-2",
 };
 
 /// The manifest, or after a failure of the current test an empty one.
@@ -567,13 +575,14 @@ constexpr std::string_view kLandscape = "-landscape";
 }
 
 /// What is wrong with the stages the parts details print: every stage of the design, the numbers
-/// from 0 up, but for the one case that prints the second of three stages alone.
+/// from 0 up, but for the two cases that print the second stage alone (kSecondStageAlone).
 [[nodiscard]] Problems stageProblems(const std::vector<PrintReportCase>& partsDetails)
 {
     Problems problems;
     for (const PrintReportCase& reportCase : partsDetails)
     {
-        const bool one = reportCase.name == "example-three-stage-low-power-rocket-stage-2";
+        const bool one =
+            std::ranges::find(kSecondStageAlone, reportCase.name) != kSecondStageAlone.end();
         const bool right =
             one ? reportCase.stages == std::vector<int>{1} : isEveryStage(reportCase.stages);
         if (!right)
@@ -682,17 +691,17 @@ TEST(PrintReportGolden, TheCasesAreThePlans)
     const std::vector<std::string> reports = namesOf(printReportCases(kPrintReportDesignReport));
     EXPECT_EQ(reports.size(), 47U);
     EXPECT_EQ(reports, plannedDesignReports());
-    // 24 parts details: the 16 examples, every kind of part on six papers and orientations, one
-    // stage of three, and the presets.
+    // 25 parts details: the 16 examples, every kind of part on six papers and orientations, one
+    // stage of three, a booster set without the stage that carries it, and the presets.
     const std::vector<std::string> parts = namesOf(printReportCases(kPrintReportPartsDetail));
-    EXPECT_EQ(parts.size(), 24U);
+    EXPECT_EQ(parts.size(), 25U);
     EXPECT_EQ(parts, plannedPartsDetails());
     // No case of another kind.
     EXPECT_EQ(manifest.cases.size(), reports.size() + parts.size());
     EXPECT_EQ(caseSettingProblems(manifest), Problems{});
 }
 
-TEST(PrintReportGolden, ThePartsDetailsPrintEveryStageButOne)
+TEST(PrintReportGolden, EveryPartsDetailButTwoPrintsEveryStage)
 {
     const std::vector<PrintReportCase> partsDetails = printReportCases(kPrintReportPartsDetail);
     EXPECT_EQ(stageProblems(partsDetails), Problems{});
@@ -702,12 +711,17 @@ TEST(PrintReportGolden, ThePartsDetailsPrintEveryStageButOne)
         std::vector<int>{1});
     EXPECT_EQ(caseNamed(kPrintReportPartsDetail, "example-three-stage-low-power-rocket").stages,
               (std::vector<int>{0, 1, 2}));
+    // The booster set alone, and it and its sustainer.
+    EXPECT_EQ(caseNamed(kPrintReportPartsDetail, "example-parallel-booster-staging-stage-2").stages,
+              std::vector<int>{1});
+    EXPECT_EQ(caseNamed(kPrintReportPartsDetail, "example-parallel-booster-staging").stages,
+              (std::vector<int>{0, 1}));
 }
 
 TEST(PrintReportGolden, EveryFileOfTheFamilyIsACasesOrADesigns)
 {
     const PrintReportManifest& manifest = manifestOrFail();
-    // 71 case files, the manifest and the eleven synthetic designs, and nothing else.
+    // 72 case files, the manifest and the eleven synthetic designs, and nothing else.
     const std::set<std::string> promised = promisedFiles(manifest);
     EXPECT_EQ(promised.size(), 1U + manifest.cases.size() + manifest.designs.size());
     EXPECT_EQ(manifest.designs.size(), 11U);

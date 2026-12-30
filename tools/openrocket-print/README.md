@@ -15,7 +15,7 @@ OpenRocket's commit in a manifest of its own.
 |---|---|---|
 | `print-templates` | `tests/data/goldens/print/print-templates/`: `manifest.json`, one `<design>.json` per design (23 files), `rule.json` and `designs/` (the 7 synthetic designs as `.ork` files); about 1.7 MB | `tests/core/print/print_templates_golden_tests.cpp` (`PrintTemplatesGolden`, `PrintTemplatesGoldenLayouts`, `PrintTemplatesGoldenRule`, `PrintTemplatesGoldenTables`) through `tests/core/print/PrintTemplatesGoldens.h` and `PrintItemTranscript.h` (in `QtRocket_test_support`, so that the GUI's tests of the printed pages can compare with the same files) |
 
-| `print-report` | `tests/data/goldens/print/print-report/`: `manifest.json`, one `<kind>-<case>.json` per case (47 design reports, 24 parts details) and `designs/` (the 11 synthetic designs as `.ork` files); about 3.8 MB | `tests/core/print/print_report_golden_tests.cpp` (`PrintReportGolden`, `PrintReportGoldenCase`, `PrintReportGoldenDesignReport`, `PrintReportGoldenPartsDetail`: the family as it is committed) through `tests/core/print/PrintReportGoldens.h` (in `QtRocket_test_support`), whose `printReportPageDifferences()` the reports' models are compared with |
+| `print-report` | `tests/data/goldens/print/print-report/`: `manifest.json`, one `<kind>-<case>.json` per case (47 design reports, 25 parts details) and `designs/` (the 11 synthetic designs as `.ork` files); about 3.8 MB | `tests/core/print/print_report_golden_tests.cpp` (`PrintReportGolden`, `PrintReportGoldenCase`, `PrintReportGoldenDesignReport`, `PrintReportGoldenPartsDetail`: the family as it is committed) through `tests/core/print/PrintReportGoldens.h` (in `QtRocket_test_support`), whose `printReportPageDifferences()` the reports' models are compared with |
 
 | `monte-carlo-report` | `tests/data/goldens/print/monte-carlo-report/`: `manifest.json` and one `<case>.json` per case (19 files); about 1.4 MB | `tests/core/print/monte_carlo_report_golden_tests.cpp` (`MonteCarloReportGolden`: the family as it is committed; `MonteCarloReportGoldenPages`: `MonteCarloReportModel` against every case) and `monte_carlo_report_charts_golden_tests.cpp` (`MonteCarloReportChartsGolden`, `MonteCarloReportChartsGoldenCase`: `MonteCarloReportCharts` against every chart) through `tests/core/print/MonteCarloReportGoldens.h` (in `QtRocket_test_support`) and `PrintReportGoldens.h`' `printReportPageDifferences()` |
 
@@ -228,11 +228,14 @@ A case is a report of a design on a paper.
 A synthetic design's flight data is made by hand (nine rows of fixed values and the flight's events, saved with the
 simulation); nothing is ever flown.
 
-**The parts detail, 24 cases** (`parts-detail-<case>.json`): the 16 examples on Letter with every stage ticked;
+**The parts detail, 25 cases** (`parts-detail-<case>.json`): the 16 examples on Letter with every stage ticked;
 `parts-every-kind` (a synthetic design: every kind of component the parts detail has a row for, three levels deep, in
 a stage, a pod set and a booster, with names that wrap) on Letter and on A4, A5 and Letter, A4 and A5 landscape (the
 design report's name endings); `example-three-stage-low-power-rocket-stage-2` ('Three stage
-low power rocket' with only its second stage ticked, stage number 1); and `parts-presets` ('Pods--powered with
+low power rocket' with only its second stage ticked, stage number 1); `example-parallel-booster-staging-stage-2`
+('Parallel booster staging' with only its booster set ticked, stage number 1, and not the sustainer whose body tube
+carries it: the booster set's line and its parts at the indents they have in the full report, and nothing of the
+sustainer); and `parts-presets` ('Pods--powered with
 recovery deployment' loaded **with** the component presets its parts refer to, so that its rows have their
 'manufacturer, part number' line: the generator adds the presets of `data/components/database/estes_classic.orc` to
 the bootstrap's empty preset database for that load alone, and QtRocket's tests load the case with
@@ -373,8 +376,10 @@ copies; the manifest's `rule` states it exactly, and the edit is the rule.
   '[A8-3]' is printed as 'A8-3', and '[A8-3] [calm]' as it is.) It changes `report-brackets`.
 - `parts-detail-stage-selection` (`PartsDetailVisitorStrategy.java:89`, `:117-122`):
   OpenRocket bug 232: The parts detail ignores the stage selection.
-  (QtRocket skips a stage that is not ticked with everything below it.) It changes
-  `example-three-stage-low-power-rocket-stage-2`.
+  (QtRocket prints neither the line nor the parts and pod sets of a stage that is not ticked. A stage below it goes by
+  its own tick: a ticked booster set on a sustainer that is not is printed, where the tree has it and indented as in
+  the full report.) It changes `example-three-stage-low-power-rocket-stage-2` and
+  `example-parallel-booster-staging-stage-2`.
 - `design-report-heading-with-table` (`DesignReport.java:552`, `:313`):
   OpenRocket bug 254: A configuration's heading is left alone at a page's foot.
   (QtRocket starts a new page before a heading whose table does not fit below it on a page that is not empty, and

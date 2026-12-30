@@ -59,7 +59,8 @@ struct PrintReportCase
     /// Its name, unique among the cases of its kind: the design's for a design's first case
     /// ("example-a-simple-model-rocket", "report-no-data", "parts-every-kind"), with what differs
     /// for another ("example-a-simple-model-rocket-a4", "...-a3-landscape", "...-letter-rotated",
-    /// "example-three-stage-low-power-rocket-stage-2", "parts-presets").
+    /// "example-three-stage-low-power-rocket-stage-2", "example-parallel-booster-staging-stage-2",
+    /// "parts-presets").
     std::string name;
     /// kPrintReportDesignReport or kPrintReportPartsDetail.
     std::string kind;

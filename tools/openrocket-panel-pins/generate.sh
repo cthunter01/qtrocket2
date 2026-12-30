@@ -137,10 +137,12 @@ for entry in "${probes[@]}"; do
     IFS=: read -r probe generator header <<< "${entry}"
     echo "running ${probe}" >&2
     # A fresh java.util.prefs store for every probe (OpenRocket's preferences at their defaults); a fixed
-    # locale, time zone and encoding; a display of its own (xvfb-run -a), not the user's.
+    # locale, time zone and encoding; a display of its own (xvfb-run -a), not the user's, of 96 dpi on every
+    # machine: Xvfb's own default differs (Fedora's has 100), and FlatLaf sizes OpenRocket's UI font by it.
     rm -rf "${work}/prefs"
     mkdir -p "${work}/prefs"
-    env -u DISPLAY -u WAYLAND_DISPLAY xvfb-run -a "${java}" -Xmx2g -Djava.awt.headless=false \
+    env -u DISPLAY -u WAYLAND_DISPLAY xvfb-run -a -s "-screen 0 1280x1024x24 -dpi 96" \
+        "${java}" -Xmx2g -Djava.awt.headless=false \
         -Duser.language=en -Duser.country=US -Duser.timezone=UTC -Dfile.encoding=UTF-8 \
         -Djava.util.prefs.userRoot="${work}/prefs" -Djava.util.prefs.systemRoot="${work}/prefs" \
         -Djava.io.tmpdir="${work}" -Dorg.sqlite.tmpdir="${work}" \

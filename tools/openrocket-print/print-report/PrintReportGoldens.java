@@ -306,6 +306,11 @@ public final class PrintReportGoldens {
 				.findFirst().orElseThrow();
 		cases.add(new Case(threeStages.name() + "-stage-2", PARTS_DETAIL, threeStages, PaperSize.LETTER,
 				PaperOrientation.PORTRAIT, 0.0, new TreeSet<>(Set.of(1)), false));
+		// Only the booster set ticked, not the sustainer that carries it: a ticked stage below an unticked one.
+		Input boosters = examples.stream().filter(e -> e.name().equals("example-parallel-booster-staging"))
+				.findFirst().orElseThrow();
+		cases.add(new Case(boosters.name() + "-stage-2", PARTS_DETAIL, boosters, PaperSize.LETTER,
+				PaperOrientation.PORTRAIT, 0.0, new TreeSet<>(Set.of(1)), false));
 		Input withPresets = examples.stream().filter(e -> e.name().equals(PRESETS_EXAMPLE)).findFirst()
 				.orElseThrow();
 		cases.add(new Case("parts-presets", PARTS_DETAIL, withPresets, PaperSize.LETTER, PaperOrientation.PORTRAIT,

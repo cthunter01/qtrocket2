@@ -43,7 +43,7 @@ one of `tests/data/goldens/manifest.json`.
 Requirements: JDK 17 (the script refuses another version, because `Double.toString` changed in JDK 19), a
 checkout of OpenRocket at the commit of `tests/data/goldens/manifest.json` (5f164fd0e when the headers were
 written), `xvfb-run` (the panels live in a `JDialog`, which needs a display: the probes run with
-`-Djava.awt.headless=false` on a virtual one), `python3` and `clang-format`.
+`-Djava.awt.headless=false` on a virtual one of 96 dpi), `python3` and `clang-format`.
 
 ```sh
 OPENROCKET_DIR=/path/to/openrocket tools/openrocket-panel-pins/generate.sh          # writes the headers
@@ -51,7 +51,8 @@ OPENROCKET_DIR=/path/to/openrocket tools/openrocket-panel-pins/generate.sh --che
 ```
 
 The script compiles the four probes with OpenRocket's `core/src/test/.../ServicesForTesting.java` against
-the runtime class path of OpenRocket's swing module, runs each under `xvfb-run` with a fixed locale, time
+the runtime class path of OpenRocket's swing module, runs each under `xvfb-run` (its display at 96 dpi, which the
+script asks for: Xvfb's own default differs from one system to another, Fedora's has 100) with a fixed locale, time
 zone and encoding and a fresh `java.util.prefs` store (OpenRocket's preferences at their defaults), and runs
 the generators. `--check` writes the headers into a temporary directory and compares them byte for byte with
 the committed ones. The class path is `OPENROCKET_CLASSPATH` when set (the committed headers were written so:
@@ -62,8 +63,8 @@ module and prints it, as `tools/openrocket-fin-import/generate.sh` does. The hea
 other environment variables (`PINS_OUT`, `PANEL_PINS_WORK`, `ALLOW_DIRTY`). A run takes a few minutes.
 
 A regeneration writes the same bytes: the probes print no time or address, and the panels' fonts are those
-OpenRocket bundles (FlatLaf Light with Inter). Their size follows the desktop session (FlatLaf's UI scale:
-`tools/openrocket-gui-pins/README.md`, "Reproducibility"), so the freeform panel's transcript differs between
-a KDE session and another (its hint labels are 12 points beside a default label's 14 in KDE, 11 beside 13
-elsewhere), but its header takes a label's size relative to the default label's, and `--check` says "same" from
-either session (2026-11-26).
+OpenRocket bundles (FlatLaf Light with Inter). Their size follows the display's resolution (fixed, above) and the
+desktop session (FlatLaf's UI scale: `tools/openrocket-gui-pins/README.md`, "Reproducibility"), so the freeform
+panel's transcript differs between a KDE session and another (its hint labels are 12 points beside a default label's
+14 in KDE, 10 beside 12 elsewhere), but its header takes a label's size relative to the default label's, and `--check`
+says "same" from either session (2026-12-29).
