@@ -1499,6 +1499,36 @@ TEST_F(PrintDesignInfoTest, ASimulationThatWasNeverRunGetsItsFlightTable)
     EXPECT_TRUE(showsText(*plans().back(), "Flight Time"));
 }
 
+TEST_F(PrintDesignInfoTest, AnUpdatedReportLeavesOutTheOldDataOfASimulationWithoutMotors)
+{
+    // DesignReport.java:640-643: a simulation that cannot run is in no list of an updated report.
+    // Without the update, or without an executor to run it on, the data it still holds is printed.
+    MainWindow&         window   = openExample();
+    OpenRocketDocument& document = window.document();
+    const Simulation&   flown    = *document.getSimulation(0);
+    QtRocket::Test::removeMotorsOf(document.getRocket(), flown.getId());
+    chooseFile(directory().resolve("updated.pdf"));
+    EXPECT_EQ(saveTheReport(window), DialogAfter::CLOSED);
+    EXPECT_EQ(flown.getStoredStatus(), Simulation::Status::CANT_RUN);
+    EXPECT_NE(flown.getSimulatedData(), nullptr);
+    chooseFile(directory().resolve("unticked.pdf"));
+    EXPECT_EQ(show(window,
+                   [](PrintDialog& dialog) {
+                       tickOnly(dialog, {PrintableKind::DESIGN_REPORT});
+                       dialog.updateSimulationsCheckBox().setChecked(false);
+                       dialog.saveAsPdfButton().click();
+                   }),
+              DialogAfter::CLOSED);
+    usedServices().setSimulationExecutor(nullptr);
+    chooseFile(directory().resolve("without an executor.pdf"));
+    EXPECT_EQ(saveTheReport(window), DialogAfter::CLOSED);
+    EXPECT_EQ(promptKinds(prompts()), (Kinds{"SAVE_FILE", "SAVE_FILE", "SAVE_FILE"}));
+    ASSERT_EQ(plans().size(), 3U);
+    EXPECT_FALSE(showsText(*plans()[0], "Flight Time"));
+    EXPECT_TRUE(showsText(*plans()[1], "Flight Time"));
+    EXPECT_TRUE(showsText(*plans()[2], "Flight Time"));
+}
+
 // -------------------------------------------------------------------- the Monte Carlo report
 
 /// "No simulations selected" (printdlg.monteCarlo.noneSelected).

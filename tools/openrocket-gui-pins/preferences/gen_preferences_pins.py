@@ -221,7 +221,8 @@ def main():
                      'other items and another default (the theme combo: Auto (detect), the default, Light and '
                      'Dark, U-M5-2; OpenRocket selects Light), "value" shows it with a value of its own (the font '
                      'size: OpenRocket shows the size of its theme\'s UI font, which depends on the session, 12 '
-                     'for this headless probe, 13 or 14 with a display: the design-tab family).'))
+                     'for this headless probe; with a display of 96 dpi 12 outside KDE and 14 in it: the '
+                     'design-tab family).'))
     out.append(table('kUiPageSteps', stepLists['UI'],
                      'The UI page\'s font size and scale set (with the restart notice and the stored UIScaling, '
                      'UIFontSize and UITheme), then the themes but Auto (detect) chosen, Light last.'))

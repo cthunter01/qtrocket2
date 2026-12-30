@@ -92,12 +92,14 @@ class MainWindow;
 /// their status now (Simulation::getStatus(), as :639, not the status they have stored), and what
 /// DesignReportSimulations::updateActionOf() answers is done: those not simulated yet or outdated
 /// (:649-653) and the aborted ones (:658-662) are run; those up to date, loaded or external are
-/// printed as they are, and those without motors are left out (:640-643). With none to run, or
-/// without a GuiServices::simulationExecutor(), no dialog comes. They run in the run dialog over
-/// the print dialog (UserPrompts::runSimulations(), Java's SimulationRunDialog, :692-696), as from
-/// the Simulations tab: each flown simulation of the design has the new data and tells it, and the
-/// window's estimate of the flight pauses meanwhile (main/WindowEstimate.h). Java never looks at
-/// how the dialog ended (:677-680); here:
+/// printed as they are, and those without motors are left out (:640-643), of the report too: the
+/// data such a simulation still holds is printed only with the box unticked
+/// (ReportInputs::simulationsUpdated). With none to run no dialog comes; without a
+/// GuiServices::simulationExecutor() the step is left out, as with the box unticked. They run in
+/// the run dialog over the print dialog (UserPrompts::runSimulations(), Java's SimulationRunDialog,
+/// :692-696), as from the Simulations tab: each flown simulation of the design has the new data and
+/// tells it, and the window's estimate of the flight pauses meanwhile (main/WindowEstimate.h). Java
+/// never looks at how the dialog ended (:677-680); here:
 /// - cancelled: the click ends there, nothing is written and the print dialog stays open. The
 ///   simulations that had been flown keep their new data, and the next click runs the rest;
 /// - otherwise the report is printed with the data there is, as in Java, also after a flight that
@@ -192,15 +194,15 @@ public:
     /// reports measured in the font they are painted in, their labels in the GUI's language
     /// (PrintedReportTexts), and @p monteCarloData in the Monte Carlo report (without data it is
     /// the page that says that no results were available). Changes nothing of the design and runs
-    /// no simulation: the design report shows the data there is. An Error when it cannot be made: a
+    /// no simulation: the design report shows the data there is, but with @p simulationsUpdated,
+    /// for a caller that has asked every simulation for its status and run what was out of date,
+    /// not that of a simulation without motors. An Error when it cannot be made: a
     /// font of the pages is missing (PdfFonts::instance(): then nothing can be printed), or what
     /// TemplatePrintPlan::create() refuses.
-    [[nodiscard]] static Result<TemplatePrintPlan> planOf(const OpenRocketDocument& document,
-                                                          double                    figureRotation,
-                                                          const Preferences&        preferences,
-                                                          const PrintSelection&     selection,
-                                                          const PrintSettings&      settings,
-                                                          MonteCarloReportData monteCarloData = {});
+    [[nodiscard]] static Result<TemplatePrintPlan> planOf(
+        const OpenRocketDocument& document, double figureRotation, const Preferences& preferences,
+        const PrintSelection& selection, const PrintSettings& settings,
+        MonteCarloReportData monteCarloData = {}, bool simulationsUpdated = false);
 
     /// What the Monte Carlo report prints of @p simulations, the ones chosen for it, in their order
     /// (PrintDialog.java:366-379): an entry (MonteCarloReportData::entryOf()) for each that has a

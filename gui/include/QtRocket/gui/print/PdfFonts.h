@@ -18,11 +18,12 @@ namespace QtRocket::Gui
 /// bytes of data/fonts/dejavu/) and registered with Qt as application fonts: everything the area
 /// print draws, and measures, a text with. The reports' own texts are in DejaVu Serif, the font
 /// OpenRocket's reports have (ITextHelper.getBaseFont(), which embeds the same file); the
-/// templates' texts and the charts', which OpenRocket's PDF has in Helvetica (Java's default
-/// sans-serif font through iText's PdfGraphics2D), are in DejaVu Sans of the same release (the
-/// user's decision for Milestone 8: a font QtRocket ships, so that a page looks the same on every
-/// machine). A font of the same family that is installed on the machine is never drawn with: its
-/// glyphs and widths may be another version's.
+/// templates' texts, which OpenRocket's PDF has in Helvetica (Java's default sans-serif font
+/// through iText's PdfGraphics2D), and the charts', which are pictures there, drawn with the
+/// computer's sans-serif font (MonteCarloReportCharts.java:60-64), are in DejaVu Sans of the same
+/// release (the user's decision for Milestone 8: a font QtRocket ships, so that a page looks the
+/// same on every machine). A font of the same family that is installed on the machine is never
+/// drawn with: its glyphs and widths may be another version's.
 ///
 /// font() is the em font: kEmPixels pixels high, so that one of its units is a thousandth of the
 /// font size, the unit of ReportFontMetrics. Whoever draws a text of s points scales the

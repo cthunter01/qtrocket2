@@ -851,8 +851,8 @@ public class PreferencesProbe {
 				return "out";
 			}
 			// The font size shows SwingPreferences.getDefaultFontSize(), the size of UIManager's "defaultFont",
-			// which OpenRocket's theme sets from the session's UI font: 12 here (headless, in any session), 13
-			// or 14 under a display (design-tab's inventory: outside KDE, in KDE). QtRocket's is its own.
+			// which OpenRocket's theme sets from the session's UI font: 12 here (headless, in any session);
+			// under a display of 96 dpi 12 outside KDE (design-tab's inventory), 14 in it. QtRocket's is its own.
 			if (c == fontSize) {
 				return "value";
 			}

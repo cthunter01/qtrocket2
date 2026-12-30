@@ -55,9 +55,8 @@ class MonteCarloTableView;
 ///   setup dialog ends the pause of the window's flight estimate, which is when Java's call
 ///   returns: the setup dialog closed without results, or the results dialog it opened closed.
 ///   Until then another request is ignored.
-/// - After the table was refreshed the row stays selected and "Configure..." enabled (Java's
-///   fireTableDataChanged() clears the selection); a Ctrl+click in a selected row's Include cell
-///   leaves the row selected.
+/// - A Ctrl+click in a selected row's Include cell leaves the row selected and "Configure..."
+///   enabled (a JTable takes the row out of its selection).
 /// - A click in the Include cell of a row that shows in part does not scroll the row into view at
 ///   the press, as a JTable does: one on the box never does, and after one beside the box Qt's view
 ///   does so when the time for a double click is over.

@@ -209,8 +209,9 @@ public:
     /// The window's landing-dispersion (Monte Carlo) results (decision O-M7-7: one cache per
     /// window, where OpenRocket keeps one for the process): the Simulations tab hands it to the
     /// Monte Carlo setup dialog (dialogs/simulation/LandingDispersionDialog), which puts every
-    /// result it gets, and Milestone 8's report reads it. The window's dialogs are its children,
-    /// destroyed after its members: nothing touches the cache from a destructor.
+    /// result it gets, and Print design info (main/PrintDesignInfo) prints from it, whose run
+    /// dialog (dialogs/print/MonteCarloReportRunDialog) puts its results too. The window's dialogs
+    /// are its children, destroyed after its members: nothing touches the cache from a destructor.
     [[nodiscard]] LandingDispersionAnalysisCache& landingDispersionCache() noexcept
     {
         return m_landingDispersionCache;

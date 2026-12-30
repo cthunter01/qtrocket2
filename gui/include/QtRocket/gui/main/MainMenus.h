@@ -133,8 +133,8 @@ public:
     /// also enables it).
     [[nodiscard]] QAction* exportDecalAction() const noexcept { return m_exportDecal; }
     /// File > Print design info... ("printAction"; BasicFrame.java:639-650's
-    /// main.menu.file.print, mnemonic P, the platform's Print keys, icon FILE_PRINT): the print
-    /// dialog (main/PrintRequests, which enables it once it serves it).
+    /// main.menu.file.print, mnemonic P, the platform's Print keys, icon FILE_PRINT): the
+    /// Print design info dialog (main/PrintRequests, which serves it and enables it).
     [[nodiscard]] QAction* printAction() const noexcept { return m_print; }
     /// File > Export simulation table as CSV file ("exportSimulationTableAction"; no key, no
     /// status tip, as Java's action has none): the simulations tab's export of its table.

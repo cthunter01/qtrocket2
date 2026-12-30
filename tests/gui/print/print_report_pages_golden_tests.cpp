@@ -1,6 +1,6 @@
 // The design report and the parts detail of Print design info, painted (print/PrintPagePainter),
-// against OpenRocket's own pages: for each of the 71 cases of the golden family print-report (47
-// design reports, 24 parts details), the design's report is planned on the case's paper, every
+// against OpenRocket's own pages: for each of the 72 cases of the golden family print-report (47
+// design reports, 25 parts details), the design's report is planned on the case's paper, every
 // page painted on a recording device, and what is painted read back: the texts, the tables'
 // lines, the icons and the figure, the figure's drawing calls one by one for the 26 design
 // reports whose files hold them.

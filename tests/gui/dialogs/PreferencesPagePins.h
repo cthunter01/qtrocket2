@@ -708,8 +708,8 @@ inline constexpr std::array<std::string_view, 19> kUiPageWalk{
 /// it out (the font style and the character spacing, U-M5-4), "items" shows it with other items and
 /// another default (the theme combo: Auto (detect), the default, Light and Dark, U-M5-2; OpenRocket
 /// selects Light), "value" shows it with a value of its own (the font size: OpenRocket shows the
-/// size of its theme's UI font, which depends on the session, 12 for this headless probe, 13 or 14
-/// with a display: the design-tab family).
+/// size of its theme's UI font, which depends on the session, 12 for this headless probe; with a
+/// display of 96 dpi 12 outside KDE and 14 in it: the design-tab family).
 inline constexpr std::array<std::string_view, 19> kUiPageWalkMarks{
     "", "items", "", "", "", "value", "out", "out", "out", "out",
     "", "",      "", "", "", "",      "",    "",    ""};

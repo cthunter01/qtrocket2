@@ -366,8 +366,9 @@ private:
 
     /// Step d: brings the outdated simulations of the design report up to date when the user wants
     /// that (DesignReport.getSimulations(), DesignReport.java:626-683); whether to go on. The class
-    /// comment says what a cancelled and a failed run mean.
-    [[nodiscard]] bool updateSimulations() const
+    /// comment says what a cancelled and a failed run mean. Once every simulation was asked for its
+    /// status, the report is an updated one (m_simulationsUpdated).
+    [[nodiscard]] bool updateSimulations()
     {
         if (gone())
         {
@@ -381,6 +382,7 @@ private:
         }
         OpenRocketDocument& design      = document();
         Simulations         simulations = simulationsToRun(design);
+        m_simulationsUpdated            = true;
         if (simulations.empty())
         {
             return true;
@@ -448,7 +450,7 @@ private:
         const Preferences&        preferences = m_services.preferences();
         Result<TemplatePrintPlan> made =
             PrintDesignInfo::planOf(design, m_figureRotation, preferences, m_request.selection,
-                                    m_request.settings, m_monteCarloData);
+                                    m_request.settings, m_monteCarloData, m_simulationsUpdated);
         if (!made.has_value())
         {
             return std::unexpected(std::move(made.error()));
@@ -557,6 +559,9 @@ private:
     PrintDialog::Request          m_request;
     /// What the Monte Carlo report prints (step b).
     MonteCarloReportData m_monteCarloData;
+    /// Whether step d looked at the simulations: those without motors are then left out of the
+    /// design report, with the data they still hold.
+    bool m_simulationsUpdated{false};
 };
 
 }  // namespace
@@ -590,12 +595,10 @@ void PrintDesignInfo::show(MainWindow& window, const GuiServices& services,
         window);
 }
 
-Result<TemplatePrintPlan> PrintDesignInfo::planOf(const OpenRocketDocument& document,
-                                                  double                    figureRotation,
-                                                  const Preferences&        preferences,
-                                                  const PrintSelection&     selection,
-                                                  const PrintSettings&      settings,
-                                                  MonteCarloReportData      monteCarloData)
+Result<TemplatePrintPlan> PrintDesignInfo::planOf(
+    const OpenRocketDocument& document, double figureRotation, const Preferences& preferences,
+    const PrintSelection& selection, const PrintSettings& settings,
+    MonteCarloReportData monteCarloData, bool simulationsUpdated)
 {
     const Result<PdfFonts>& fonts = PdfFonts::instance();
     if (!fonts.has_value())
@@ -605,6 +608,7 @@ Result<TemplatePrintPlan> PrintDesignInfo::planOf(const OpenRocketDocument& docu
     return TemplatePrintPlan::create(
         ReportInputs{.document                   = document,
                      .figureRotation             = figureRotation,
+                     .simulationsUpdated         = simulationsUpdated,
                      .preferences                = preferences,
                      .measurer                   = fonts->measurer(PdfFonts::Face::SERIF),
                      .designReportTexts          = PrintedReportTexts::designReport(),
