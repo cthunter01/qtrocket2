@@ -3,7 +3,8 @@
 // What the exits and the interop writers of Milestone 7's analysis tools share
 // (tests/gui/exit/component_analysis_exit_tests.cpp, custom_expressions_exit_tests.cpp,
 // simulation_extensions_exit_tests.cpp and analysis_interop_tests.cpp; Milestone 7, run 4, group
-// T), so that each is written once:
+// T), and the Monte Carlo exit with the exit of Milestone 8's Print design info
+// (monte_carlo_exit_tests.cpp, print_exit_tests.cpp), so that each is written once:
 // - AnalysisExitServices: the services of an exit's windows (exit/OpenDesignWindows.h), those of
 //   OpenDesignsExitGolden (a DesignFileEnvironment with the six component presets of the example
 //   designs, OpenRocket's built-in materials, the scripted questions, the design view's estimate
@@ -13,6 +14,8 @@
 //   SettingsOnlySimulationDialogs;
 // - SettingsOnlySimulationDialogs: the Flight simulations tab's Edit opens the application's
 //   settings dialog; a plot or a Monte Carlo analysis fails the test;
+// - MonteCarloSimulationDialogs: the application's Monte Carlo setup dialog; an edit or a plot of a
+//   simulation fails the test;
 // - RunDialogWithSafetyNet: the application's run dialog, for
 //   ScriptedUserPrompts::answerRunSimulationsWith(), with a safety net only a defect reaches;
 // - closeWithClick() and clickForSimulation(): a modal dialog closed with a click on one of its
@@ -75,6 +78,30 @@ class SettingsOnlySimulationDialogs final : public SimulationDialogs
 public:
     /// The dialogs asking their questions through @p services, which outlive them.
     explicit SettingsOnlySimulationDialogs(const GuiServices& services) noexcept
+      : m_services(&services)
+    {
+    }
+
+    void editSimulations(QWidget* parent, OpenRocketDocument& document,
+                         const EditRequest& request) override;
+    void plotSimulation(QWidget* parent, std::shared_ptr<Simulation> simulation,
+                        const SimulationPlotConfiguration& configuration) override;
+    void showLandingDispersion(QWidget* parent, const LandingDispersionRequest& request) override;
+
+private:
+    const GuiServices* m_services;
+};
+
+/// The simulation dialogs of the windows of the Monte Carlo and print exits: the application's
+/// Monte Carlo setup dialog (LandingDispersionDialog::showDialog() over the windows' services: a
+/// child of the window, shown, the call returning at once, as app/ApplicationContext's
+/// ApplicationSimulationDialogs opens it); no test of the suites edits or plots a simulation (a
+/// test failure).
+class MonteCarloSimulationDialogs final : public SimulationDialogs
+{
+public:
+    /// The dialogs over @p services, which outlive them.
+    explicit MonteCarloSimulationDialogs(const GuiServices& services) noexcept
       : m_services(&services)
     {
     }

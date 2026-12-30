@@ -21,9 +21,11 @@ namespace QtRocket::Gui
 /// last completed analysis of each simulation, valid only while everything the simulation flies
 /// with is as it was when the analysis was put, and shown only for the settings it was run with.
 /// The setup dialog (dialogs/simulation/LandingDispersionDialog) puts every result it gets and
-/// offers "Plot cached analysis" while get() finds one for its settings; Milestone 8's report
-/// reads the results of the simulations' saved settings (get(simulation,
-/// simulation.getLandingDispersionSettings())) and puts those it runs.
+/// offers "Plot cached analysis" while get() finds one for its settings. The printed Monte Carlo
+/// report reads the results of the simulations' saved settings (get(simulation,
+/// simulation.getLandingDispersionSettings()): the "Result status" of its choice of simulations,
+/// dialogs/print/MonteCarloReportTableModel, and what is printed, main/PrintDesignInfo), and the
+/// dialog that runs the missing ones, dialogs/print/MonteCarloReportRunDialog, puts what it gets.
 ///
 /// A result belongs to a simulation by identity: the simulation object put (held weakly, so that
 /// the cache keeps no simulation alive; one that has gone takes its result with it, removed at
@@ -78,7 +80,8 @@ public:
                                                               const MonteCarloSettings& settings);
 
     /// get(@p simulation, *@p settings), or null for no settings (Java's get(simulation, null):
-    /// a simulation without landing-dispersion settings, for Milestone 8's report).
+    /// a simulation without landing-dispersion settings, as the choice of the printed Monte Carlo
+    /// report's simulations lists them too).
     [[nodiscard]] std::shared_ptr<const MonteCarloResult> get(
         const Simulation& simulation, const std::optional<MonteCarloSettings>& settings);
 
