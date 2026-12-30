@@ -114,8 +114,7 @@ if(QTROCKET_BUILD_TESTS)
 endif()
 
 # ---- GUI dependencies (QTROCKET_BUILD_GUI): Qt and rocketplot ----
-# Nothing of this section is found, fetched or installed without the GUI (-DQTROCKET_BUILD_GUI=OFF, the dist-*
-# presets until Milestone 9).
+# Nothing of this section is found, fetched or installed without the GUI (-DQTROCKET_BUILD_GUI=OFF).
 if(QTROCKET_BUILD_GUI)
     # Qt is required when the GUI is on, never just used when found, so that a build without Qt cannot silently lose
     # the GUI. The oldest Qt supported is 6.12.1, on every platform (the user's decision for Milestone 9): CI builds
