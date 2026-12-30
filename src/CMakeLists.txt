@@ -3,9 +3,10 @@
 add_library(QtRocket_core STATIC)
 add_library(QtRocket::core ALIAS QtRocket_core)
 target_include_directories(QtRocket_core PUBLIC ${PROJECT_SOURCE_DIR}/include)
-target_compile_definitions(QtRocket_core PRIVATE QTROCKET_VERSION="${PROJECT_VERSION}")
 target_link_libraries(QtRocket_core PRIVATE pugixml::pugixml MINIZIP::minizip-ng SQLite::SQLite3 FastFloat::fast_float)
 QtRocket_configure_target(QtRocket_core)
+# The version goes to the one file that reads it, so that a new version compiles that file alone.
+set_source_files_properties(util/Version.cpp PROPERTIES COMPILE_DEFINITIONS "QTROCKET_VERSION=\"${PROJECT_VERSION}\"")
 
 # Subsystems, in dependency order (each may include only the ones before it). unit/ comes before
 # logging/, a deviation from the plan's util -> logging -> unit order: OpenRocket's Warning formats

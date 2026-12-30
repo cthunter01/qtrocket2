@@ -1,0 +1,40 @@
+# Which components each package holds. cmake/Packaging.cmake fills this file in and cpack reads it
+# (CPACK_PROJECT_CONFIG_FILE), once for every package it makes.
+#
+# QTROCKET_PACKAGE names the package; the package presets set it, by hand: cpack -D QTROCKET_PACKAGE=cli.
+#   app  the program: QtRocket-<version>-<system>
+#   cli  the command-line tool with its data and documents: QtRocket-cli-<version>-<system>
+# Without it: app where the GUI is built, else cli.
+#
+# cpack installs the components in the order of the list. The component deploy brings Qt and, on macOS, signs the finished
+# bundle, so it is the last one in every list: a file that came after it would break the signature.
+if(NOT DEFINED QTROCKET_PACKAGE)
+    if("@QTROCKET_BUILD_GUI@")
+        set(QTROCKET_PACKAGE app)
+    else()
+        set(QTROCKET_PACKAGE cli)
+    endif()
+endif()
+
+if(QTROCKET_PACKAGE STREQUAL "app")
+    if(NOT "@QTROCKET_BUILD_GUI@")
+        message(FATAL_ERROR "The package 'app' needs the GUI (QTROCKET_BUILD_GUI)")
+    endif()
+    set(package_components "@QTROCKET_APP_COMPONENTS@")   # packaging/<system>/Package.cmake
+elseif(QTROCKET_PACKAGE STREQUAL "cli")
+    set(package_components cli data docs)
+    set(CPACK_PACKAGE_FILE_NAME "QtRocket-cli-${CPACK_PACKAGE_VERSION}-${CPACK_SYSTEM_NAME}")
+else()
+    message(FATAL_ERROR "QTROCKET_PACKAGE is '${QTROCKET_PACKAGE}': there are the packages app and cli")
+endif()
+
+# The parts of an AppImage lie below usr/ (packaging/linux/PackAppImage.cmake); an archive has no such folder.
+if(CPACK_GENERATOR STREQUAL "External")
+    set(CPACK_PACKAGING_INSTALL_PREFIX /usr)
+endif()
+
+# Four items per component: the build directory, the project, the component and where it goes.
+set(CPACK_INSTALL_CMAKE_PROJECTS "")
+foreach(component IN LISTS package_components)
+    list(APPEND CPACK_INSTALL_CMAKE_PROJECTS "@PROJECT_BINARY_DIR@" QtRocket ${component} /)
+endforeach()

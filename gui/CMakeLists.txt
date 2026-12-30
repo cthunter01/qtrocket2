@@ -37,9 +37,16 @@ add_subdirectory(resources)
 # The area lists above add the sources: AUTOMOC must notice when one of them changes.
 QtRocket_automoc_follows_sources(QtRocket_gui)
 
-# The application. WIN32_EXECUTABLE: no console window on Windows (Qt's entry point provides WinMain). The macOS
-# bundle and the install() rules come with the release archives of the GUI (Milestone 9).
+# The application. WIN32_EXECUTABLE: no console window on Windows (Qt's entry point provides WinMain).
 qt_add_executable(QtRocket WIN32 main.cpp)
 target_link_libraries(QtRocket PRIVATE QtRocket::gui)
 add_dependencies(QtRocket QtRocket_data)
 QtRocket_configure_qt_target(QtRocket)
+
+# What the system's package needs of the program (the bundle on macOS, ...): before install(), which looks at it.
+include(GNUInstallDirs)
+set(packaged_program QtRocket)
+include(${QTROCKET_PACKAGING_DIR}/Target.cmake)
+install(TARGETS QtRocket
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT gui
+        BUNDLE DESTINATION . COMPONENT gui)

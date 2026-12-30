@@ -27,5 +27,8 @@ QtRocket_configure_target(QtRocket_cli)
 # (DataDirectory), where QtRocket_data (the top-level CMakeLists.txt) copies data/ whenever the executable is built.
 add_dependencies(QtRocket_cli QtRocket_data)
 
+# What the system's package needs of the tool, then its own install rule.
 include(GNUInstallDirs)
-install(TARGETS QtRocket_cli RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+set(packaged_program QtRocket_cli)
+include(${QTROCKET_PACKAGING_DIR}/Target.cmake)
+install(TARGETS QtRocket_cli RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT cli)

@@ -134,36 +134,43 @@
     {
       "name": "dist",
       "hidden": true,
-      "description": "Release archives: dependencies are built from source and linked in, never taken from the build machine; no GUI until Milestone 9 bundles Qt",
-      "cacheVariables": { "FETCHCONTENT_TRY_FIND_PACKAGE_MODE": "NEVER", "QTROCKET_BUILD_GUI": "OFF" }
+      "description": "The packages: Qt goes in beside the program; the other dependencies are built from source and linked in, never taken from the build machine",
+      "cacheVariables": { "FETCHCONTENT_TRY_FIND_PACKAGE_MODE": "NEVER", "QTROCKET_DEPLOY_QT": "ON" }
     },
     {
       "name": "dist-linux",
-      "displayName": "Linux release archive: GCC Release, libstdc++ and libgcc linked statically",
+      "displayName": "Linux packages: GCC Release, an AppImage and the command-line tool's archive",
+      "description": "Built on AlmaLinux 9 (packaging/linux/setup.sh). OpenGL_GL_PREFERENCE: the programs need libGL.so.1, which every desktop has, not libOpenGL.so.0",
       "inherits": ["ci-gcc", "dist"],
       "cacheVariables": {
-        "CMAKE_EXE_LINKER_FLAGS": "-static-libstdc++ -static-libgcc",
+        "CMAKE_INSTALL_LIBDIR": "lib",
+        "OpenGL_GL_PREFERENCE": "LEGACY",
+        "QTROCKET_PACKAGED_AS": "AppImage",
         "CPACK_STRIP_FILES": "ON",
         "CPACK_SYSTEM_NAME": "linux-x86_64"
       }
     },
     {
       "name": "dist-macos",
-      "displayName": "macOS release archive: Apple Clang Release, universal binary for macOS 14+",
+      "displayName": "macOS packages: Apple Clang Release, universal binaries for macOS 14.4+",
+      "description": "Never CPACK_STRIP_FILES: strip breaks the signature which every program needs on Apple silicon",
       "inherits": ["ci-clang", "dist"],
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Darwin" },
       "cacheVariables": {
         "CMAKE_OSX_ARCHITECTURES": "arm64;x86_64",
-        "CMAKE_OSX_DEPLOYMENT_TARGET": "14.0",
+        "CMAKE_OSX_DEPLOYMENT_TARGET": "14.4",
+        "QTROCKET_PACKAGED_AS": "disk image",
         "CPACK_SYSTEM_NAME": "macos-universal"
       }
     },
     {
       "name": "dist-windows",
-      "displayName": "Windows release archive: MSVC Release, C/C++ runtime linked statically",
+      "displayName": "Windows package: MSVC Release, Microsoft's C++ runtime linked in",
+      "description": "Needs the Qt that packaging/windows/build-qt.ps1 builds; cmake/ProjectOptions.cmake adds the linker options that go with it",
       "inherits": ["ci-msvc", "dist"],
       "cacheVariables": {
         "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreaded",
+        "QTROCKET_PACKAGED_AS": "zip",
         "CPACK_SYSTEM_NAME": "windows-x86_64"
       }
     }
@@ -196,9 +203,27 @@
     { "name": "ci-gcc", "configurePreset": "ci-gcc", "nativeToolOptions": ["-k", "0"] },
     { "name": "ci-clang", "configurePreset": "ci-clang", "nativeToolOptions": ["-k", "0"] },
     { "name": "ci-msvc", "configurePreset": "ci-msvc", "nativeToolOptions": ["-k", "0"] },
-    { "name": "dist-linux", "configurePreset": "dist-linux" },
-    { "name": "dist-macos", "configurePreset": "dist-macos" },
-    { "name": "dist-windows", "configurePreset": "dist-windows" }
+    { "name": "dist-linux", "configurePreset": "dist-linux", "nativeToolOptions": ["-k", "0"] },
+    { "name": "dist-macos", "configurePreset": "dist-macos", "nativeToolOptions": ["-k", "0"] },
+    { "name": "dist-windows", "configurePreset": "dist-windows", "nativeToolOptions": ["-k", "0"] },
+    {
+      "name": "package-linux",
+      "configurePreset": "dist-linux",
+      "nativeToolOptions": ["-k", "0"],
+      "targets": ["QtRocket", "QtRocket_cli"]
+    },
+    {
+      "name": "package-macos",
+      "configurePreset": "dist-macos",
+      "nativeToolOptions": ["-k", "0"],
+      "targets": ["QtRocket", "QtRocket_cli"]
+    },
+    {
+      "name": "package-windows",
+      "configurePreset": "dist-windows",
+      "nativeToolOptions": ["-k", "0"],
+      "targets": ["QtRocket", "QtRocket_cli"]
+    }
   ],
   "testPresets": [
     {
@@ -252,26 +277,52 @@
   ],
   "packagePresets": [
     {
-      "name": "package-base",
+      "name": "package-app",
       "hidden": true,
-      "packageDirectory": "${sourceDir}/build/${presetName}/package"
+      "description": "The program; cmake/PackageContents.cmake.in lists what it holds",
+      "variables": { "QTROCKET_PACKAGE": "app" }
+    },
+    {
+      "name": "package-cli",
+      "hidden": true,
+      "description": "The command-line tool alone, with its data and documents (on Windows it is beside the program)",
+      "variables": { "QTROCKET_PACKAGE": "cli" },
+      "generators": ["TGZ"]
     },
     {
       "name": "dist-linux",
-      "inherits": "package-base",
+      "displayName": "The AppImage (made by packaging/linux/PackAppImage.cmake)",
+      "inherits": "package-app",
       "configurePreset": "dist-linux",
-      "generators": ["TGZ"]
+      "packageDirectory": "${sourceDir}/build/dist-linux/package",
+      "generators": ["External"]
+    },
+    {
+      "name": "dist-linux-cli",
+      "inherits": "package-cli",
+      "configurePreset": "dist-linux",
+      "packageDirectory": "${sourceDir}/build/dist-linux/package"
     },
     {
       "name": "dist-macos",
-      "inherits": "package-base",
+      "displayName": "The disk image",
+      "inherits": "package-app",
       "configurePreset": "dist-macos",
-      "generators": ["TGZ"]
+      "packageDirectory": "${sourceDir}/build/dist-macos/package",
+      "generators": ["DragNDrop"]
+    },
+    {
+      "name": "dist-macos-cli",
+      "inherits": "package-cli",
+      "configurePreset": "dist-macos",
+      "packageDirectory": "${sourceDir}/build/dist-macos/package"
     },
     {
       "name": "dist-windows",
-      "inherits": "package-base",
+      "displayName": "The zip with both programs",
+      "inherits": "package-app",
       "configurePreset": "dist-windows",
+      "packageDirectory": "${sourceDir}/build/dist-windows/package",
       "generators": ["ZIP"]
     }
   ],
@@ -388,31 +439,62 @@
     },
     {
       "name": "dist-linux",
-      "displayName": "Build, test and package the Linux release archive",
+      "displayName": "Build, test and package for Linux",
       "steps": [
         { "type": "configure", "name": "dist-linux" },
         { "type": "build", "name": "dist-linux" },
         { "type": "test", "name": "dist-linux" },
-        { "type": "package", "name": "dist-linux" }
+        { "type": "package", "name": "dist-linux" },
+        { "type": "package", "name": "dist-linux-cli" }
       ]
     },
     {
       "name": "dist-macos",
-      "displayName": "Build, test and package the macOS release archive",
+      "displayName": "Build, test and package for macOS",
       "steps": [
         { "type": "configure", "name": "dist-macos" },
         { "type": "build", "name": "dist-macos" },
         { "type": "test", "name": "dist-macos" },
-        { "type": "package", "name": "dist-macos" }
+        { "type": "package", "name": "dist-macos" },
+        { "type": "package", "name": "dist-macos-cli" }
       ]
     },
     {
       "name": "dist-windows",
-      "displayName": "Build, test and package the Windows release archive",
+      "displayName": "Build, test and package for Windows",
       "steps": [
         { "type": "configure", "name": "dist-windows" },
         { "type": "build", "name": "dist-windows" },
         { "type": "test", "name": "dist-windows" },
+        { "type": "package", "name": "dist-windows" }
+      ]
+    },
+    {
+      "name": "package-linux",
+      "displayName": "Package for Linux without the tests",
+      "steps": [
+        { "type": "configure", "name": "dist-linux" },
+        { "type": "build", "name": "package-linux" },
+        { "type": "package", "name": "dist-linux" },
+        { "type": "package", "name": "dist-linux-cli" }
+      ]
+    },
+    {
+      "name": "package-macos",
+      "displayName": "Package for macOS without the tests",
+      "steps": [
+        { "type": "configure", "name": "dist-macos" },
+        { "type": "build", "name": "package-macos" },
+        { "type": "package", "name": "dist-macos" },
+        { "type": "package", "name": "dist-macos-cli" }
+      ]
+    },
+    {
+      "name": "package-windows",
+      "displayName": "Package for Windows without the tests",
+      "steps": [
+        { "type": "configure", "name": "dist-windows" },
+        { "type": "build", "name": "package-windows" },
         { "type": "package", "name": "dist-windows" }
       ]
     }

@@ -20,8 +20,12 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/bin)
 
 option(QTROCKET_BUILD_TESTS "Build the unit tests" ${PROJECT_IS_TOP_LEVEL})
-# The GUI needs Qt 6.8 or newer; without Qt, configure with -DQTROCKET_BUILD_GUI=OFF for the core and the CLI alone.
+# The GUI needs Qt 6.12.1 or newer; without Qt, configure with -DQTROCKET_BUILD_GUI=OFF for the core and the CLI alone.
 option(QTROCKET_BUILD_GUI "Build the Qt 6 GUI: QtRocket_gui, the QtRocket application and its tests" ON)
+# The packages (cmake/Packaging.cmake; the dist-* presets set both): Qt's libraries and plugins go in beside the program,
+# and the program knows how it came to the user.
+option(QTROCKET_DEPLOY_QT "Install Qt's libraries and plugins with the GUI, for the packages" OFF)
+set(QTROCKET_PACKAGED_AS "" CACHE STRING "How the GUI is packaged, e.g. AppImage; empty: a build of one's own")
 option(QTROCKET_BUILD_DOCS "Add a 'docs' target when Doxygen is found" ${PROJECT_IS_TOP_LEVEL})
 option(QTROCKET_WARNINGS_AS_ERRORS "Treat compiler and clang-tidy warnings as errors" OFF)
 option(QTROCKET_ENABLE_COVERAGE "Clang source-based coverage and a 'coverage' target" OFF)
@@ -85,21 +89,33 @@ foreach(data_file IN LISTS qtrocket_data_files)
 endforeach()
 add_custom_target(QtRocket_data DEPENDS ${qtrocket_data_copies})
 
+# packaging/<system>/ holds what differs from system to system in the packages: Target.cmake, which gui/CMakeLists.txt and
+# src/cli/CMakeLists.txt include beside their program, and Package.cmake, which cmake/Packaging.cmake includes at the end.
+if(WIN32)
+    set(QTROCKET_PACKAGING_DIR ${PROJECT_SOURCE_DIR}/packaging/windows)
+elseif(APPLE)
+    set(QTROCKET_PACKAGING_DIR ${PROJECT_SOURCE_DIR}/packaging/macos)
+else()
+    set(QTROCKET_PACKAGING_DIR ${PROJECT_SOURCE_DIR}/packaging/linux)
+endif()
+
 add_subdirectory(src)
 
 # The GUI (gui/). Qt, which it requires when it is on, and rocketplot, its plots, are found or fetched in
-# cmake/Dependencies.cmake (its GUI section, with the macOS work-around for Qt 6.8.3).
+# cmake/Dependencies.cmake (its GUI section).
 if(QTROCKET_BUILD_GUI)
     add_subdirectory(gui)
 endif()
 
+# Every install() rule has a component: gui, cli, data, docs, rocketplot's rocketplot_licenses, and deploy (Qt, added by
+# cmake/Packaging.cmake). cmake/PackageContents.cmake.in lists which of them each package holds.
 # Shipped data files: the motor database, the component presets and the example designs (read at run time from
 # share/QtRocket).
 include(GNUInstallDirs)
-install(DIRECTORY ${PROJECT_SOURCE_DIR}/data/ DESTINATION ${CMAKE_INSTALL_DATADIR}/QtRocket)
+install(DIRECTORY ${PROJECT_SOURCE_DIR}/data/ DESTINATION ${CMAKE_INSTALL_DATADIR}/QtRocket COMPONENT data)
 # The licence, OpenRocket's and the third-party notices, and the README go with every archive (share/doc/QtRocket).
 install(FILES ${PROJECT_SOURCE_DIR}/LICENSE ${PROJECT_SOURCE_DIR}/NOTICE ${PROJECT_SOURCE_DIR}/README.md
-        DESTINATION ${CMAKE_INSTALL_DOCDIR})
+        DESTINATION ${CMAKE_INSTALL_DOCDIR} COMPONENT docs)
 
 if(QTROCKET_BUILD_TESTS)
     enable_testing()
@@ -112,8 +128,8 @@ if(QTROCKET_BUILD_DOCS)
     include(${PROJECT_SOURCE_DIR}/cmake/Docs.cmake)
 endif()
 
-# Release archives of what the install() rules install, named <project>-<version>-<CPACK_SYSTEM_NAME>.
-# Made by the dist-* workflow presets (cmake --workflow --preset dist-linux) and the Release GitHub workflow.
+# The packages of what the install() rules install, made by the dist-* and package-* workflow presets (cmake --workflow
+# --preset dist-linux) and by the GitHub workflows. Last: Qt's deploy step works on what is installed already.
 if(PROJECT_IS_TOP_LEVEL)
-    include(CPack)
+    include(${PROJECT_SOURCE_DIR}/cmake/Packaging.cmake)
 endif()

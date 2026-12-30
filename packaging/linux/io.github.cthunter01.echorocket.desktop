@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=QtRocket
+GenericName=Model Rocket Simulator
+Comment=Design model rockets and simulate their flights
+Exec=QtRocket %F
+Icon=io.github.cthunter01.echorocket
+Terminal=false
+Categories=Science;Engineering;Education;

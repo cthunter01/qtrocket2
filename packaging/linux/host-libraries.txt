@@ -1,0 +1,32 @@
+# Libraries which the AppImage and the command-line tool take from the user's system: glibc, the C++ runtime, those of the
+# graphics driver, X11's and Wayland's own, the fonts', and glib, zlib, zstd and D-Bus, which every desktop has.
+# make-appimage.sh stops at a library that is neither here nor in the AppImage: before a name is added, make sure that
+# every desktop has it (start-clean.sh starts the AppImage on clean systems).
+ld-linux-x86-64.so.2
+libEGL.so.1
+libGL.so.1
+libX11-xcb.so.1
+libX11.so.6
+libXau.so.6
+libc.so.6
+libdbus-1.so.3
+libdl.so.2
+libfontconfig.so.1
+libfreetype.so.6
+libgcc_s.so.1
+libglib-2.0.so.0
+libgthread-2.0.so.0
+libm.so.6
+libpthread.so.0
+librt.so.1
+libstdc++.so.6
+libwayland-client.so.0
+libxcb-glx.so.0
+libxcb-randr.so.0
+libxcb-render.so.0
+libxcb-shm.so.0
+libxcb-sync.so.1
+libxcb-xfixes.so.0
+libxcb.so.1
+libz.so.1
+libzstd.so.1

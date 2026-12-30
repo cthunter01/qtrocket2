@@ -1,0 +1,15 @@
+# Libraries of the build machine that go into the AppImage beside Qt (make-appimage.sh): the utility libraries of X11 and
+# Wayland that Qt's plugins need and a desktop need not have (libxcb-cursor is the one usually missing), and the two
+# libxkbcommon, which must come from one build. All have the MIT licence or one like it.
+libwayland-cursor.so.0
+libwayland-egl.so.1
+libxcb-cursor.so.0
+libxcb-icccm.so.4
+libxcb-image.so.0
+libxcb-keysyms.so.1
+libxcb-render-util.so.0
+libxcb-shape.so.0
+libxcb-util.so.1
+libxcb-xkb.so.1
+libxkbcommon-x11.so.0
+libxkbcommon.so.0
