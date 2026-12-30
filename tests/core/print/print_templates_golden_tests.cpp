@@ -48,10 +48,10 @@
 // the 16 examples and of the family's synthetic designs (PrintTemplatesGolden), their page layouts
 // (PrintTemplatesGoldenLayouts: the examples on Letter, A4 and Letter landscape, the synthetic
 // designs on Letter) and the rule against OpenRocket's, made with OpenRocket's own code and
-// QtRocket's fixes of OpenRocket bugs 192-198 (the generator applies them: tool fixes). Sizes,
-// fields that are ints and the page plans exactly; coordinates within kPrintTemplatesTolerance
-// (decision O-M8-4); a centering ring's holes in the family's order (by centre and radius:
-// OpenRocket draws them in a HashSet's order, which follows identity hashes).
+// QtRocket's fixes of OpenRocket bugs 192-198 and 209 (the generator applies them: tool fixes).
+// Sizes, fields that are ints and the page plans exactly; coordinates within
+// kPrintTemplatesTolerance (decision O-M8-4); a centering ring's holes in the family's order (by
+// centre and radius: OpenRocket draws them in a HashSet's order, which follows identity hashes).
 
 namespace
 {
@@ -728,9 +728,9 @@ TEST(PrintTemplatesGoldenTables, AreOfTheGoldensCommit)
 
 TEST(PrintTemplatesGoldenTables, ApplyEveryFixOfTheTemplatesAndChangeSomethingWithEach)
 {
-    // QtRocket's fixes of OpenRocket bugs 192-198 (plan section 15.4), each made by the generator
-    // and changing at least one record of the family.
-    const std::set<std::string>  fixes{"192", "193", "194", "195", "196", "197", "198"};
+    // QtRocket's fixes of OpenRocket bugs 192-198 (plan section 15.4) and 209, each made by the
+    // generator and changing at least one record of the family.
+    const std::set<std::string>  fixes{"192", "193", "194", "195", "196", "197", "198", "209"};
     const Result<nlohmann::json> manifest = loadPrintTemplatesFile("manifest.json");
     ASSERT_TRUE(manifest.has_value()) << manifest.error().message;
     std::set<std::string> listed;

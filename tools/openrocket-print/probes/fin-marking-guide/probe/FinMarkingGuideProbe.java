@@ -51,12 +51,12 @@ import java.util.Set;
 
 /**
  * OpenRocket's fin marking guide (Milestone 8 run 1, part P3): OpenRocket's own FinMarkingGuide (JAVA) and the same
- * guide with QtRocket's fixes of OpenRocket bugs 192 and 193 (FIXED: the family print-templates' FixedFinMarkingGuide,
- * the copy of FinMarkingGuide.java that ../print-templates/fixes.py edits, with the switches 192 and 193 on; its
- * drawing code is Java's), of the 16 examples and three synthetic designs, settled as the golden harness settles
- * them, in the notation of the print-templates scout's probe (../shared/RecordingGraphics; 4 decimals, or
- * Double.toString with -Dprobe.full). tests/core/print/FinMarkingGuidePins.h is made from what it prints
- * (gen_pins.py).
+ * guide with QtRocket's fixes of OpenRocket bugs 192, 193 and 209 (FIXED: the family print-templates'
+ * FixedFinMarkingGuide, the copy of FinMarkingGuide.java that ../print-templates/fixes.py edits, with the switches 192,
+ * 193 and 209 on; its drawing code is Java's but for the cross of bug 209), of the 16 examples and three synthetic
+ * designs, settled as the golden harness settles them, in the notation of the print-templates scout's probe
+ * (../shared/RecordingGraphics; 4 decimals, or Double.toString with -Dprobe.full).
+ * tests/core/print/FinMarkingGuidePins.h is made from what it prints (gen_pins.py).
  */
 public class FinMarkingGuideProbe {
 
@@ -69,7 +69,7 @@ public class FinMarkingGuideProbe {
 
 	public static void main(String[] args) throws Exception {
 		bootstrap();
-		PrintFixes.set(Set.of("192", "193"));
+		PrintFixes.set(Set.of("192", "193", "209"));
 		String repo = System.getProperty("qtrocket.repo");
 		for (String example : EXAMPLES) {
 			File file = new File(repo, "data/examples/" + example + ".ork");

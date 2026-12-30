@@ -44,14 +44,14 @@
 #include "print/PrintItemTranscript.h"
 
 // The fin marking guide against OpenRocket's (commit 5f164fd0e; FinMarkingGuidePins.h): the
-// drawing calls of three examples and of the print-templates scout's synthetic designs
-// "edge-fins" (canted fins, a lug, a rail button, tube fins) and "fmg-three-tubes" (three guides
-// of different lengths), each guide's calls Java's within kTranscriptTolerance (4 decimals) and
-// the ints exactly, and where QtRocket fixes OpenRocket bugs 192 and 193 the calls of the
-// probe's FIXED guide (the family print-templates' FixedFinMarkingGuide: Java's drawing code with
-// the fixes; the probe fin-marking-guide of tools/openrocket-print/probes); every example's guides,
-// places and size. A guide's calls are its own wherever it is: one that bug 193 moves down is
-// compared moved back.
+// drawing calls of two examples and of the print-templates scout's synthetic designs "edge-fins"
+// (canted fins, a lug, a rail button, tube fins) and "fmg-three-tubes" (three guides of different
+// lengths), each guide's calls Java's within kTranscriptTolerance (4 decimals) and the ints
+// exactly, and where QtRocket's fixes of OpenRocket bugs 192, 193 and 209 change what a guide holds
+// the calls of the probe's FIXED guide (the family print-templates' FixedFinMarkingGuide: Java's
+// drawing code with the fixes; the probe fin-marking-guide of tools/openrocket-print/probes);
+// every example's guides, places and size. A guide's calls are its own wherever it is: one that
+// bug 193 moves down is compared moved back.
 
 namespace
 {
@@ -183,30 +183,84 @@ struct ExpectedGuide
     return text;
 }
 
-/// The items of @p guide that reach above or below its size (empty when none does). Only the
-/// height: a long canted fin's cross lies right of its guide, Java's x (x + root chord / 2), past
-/// the width ("Simulation extensions": x 951..957; OpenRocket bug 209, not fixed yet).
-[[nodiscard]] std::vector<std::string> itemsAboveOrBelowTheSize(const FinMarkingGuide& guide)
+/// Where @p item is drawn: its path's bounds, or for a text its origin (an empty rectangle: how
+/// wide a text is, the GUI measures).
+[[nodiscard]] Rectangle2D placeOf(const PrintItem& item)
+{
+    if (item.kind() == PrintItem::Kind::TEXT)
+    {
+        return {.x = item.origin().x, .y = item.origin().y};
+    }
+    return item.path().bounds();
+}
+
+/// The items of @p guide that reach over its size on any of its four sides (empty when none does).
+/// OpenRocket's do above and below (bug 193) and, a long canted fin's cross, to the right
+/// ("Simulation extensions": x 951..957 of 486; bug 209).
+[[nodiscard]] std::vector<std::string> itemsOutsideTheSize(const FinMarkingGuide& guide)
 {
     std::vector<std::string>     outside;
     const std::vector<PrintItem> items = guide.paintComponent();
     for (std::size_t i = 0; i < items.size(); ++i)
     {
-        const PrintItem& item   = items[i];
-        double           top    = item.origin().y;
-        double           bottom = top;
-        if (item.kind() != PrintItem::Kind::TEXT)
-        {
-            const Rectangle2D bounds = item.path().bounds();
-            top                      = bounds.y;
-            bottom                   = bounds.y + bounds.height;
-        }
-        if (top < 0 || bottom > guide.getHeight())
+        const Rectangle2D place = placeOf(items[i]);
+        if (place.x < 0 || place.x + place.width > guide.getWidth() || place.y < 0 ||
+            place.y + place.height > guide.getHeight())
         {
             outside.push_back(std::format("item {}", i));
         }
     }
     return outside;
+}
+
+/// The centre "<x>,<y>" of every line of a cross in @p guide's drawing, in order: a cross is two
+/// lines 6 points wide and high of one centre, in the light grey of the "Front" tab, and no other
+/// line of a guide has that size.
+[[nodiscard]] std::vector<std::string> crossLineCentres(const FinMarkingGuide& guide)
+{
+    std::vector<std::string> centres;
+    for (const PrintItem& item : guide.paintComponent())
+    {
+        const Rectangle2D place = placeOf(item);
+        if (item.kind() == PrintItem::Kind::STROKE && place.width == 6.0 && place.height == 6.0 &&
+            item.color() == FinMarkingGuide::kTabColor)
+        {
+            centres.push_back(std::format("{},{}", place.x + 3, place.y + 3));
+        }
+    }
+    return centres;
+}
+
+/// The x of every canted fin's fore-end line in @p guide's drawing: the dashed upright lines (as
+/// texts: GCC's -O3 -Wnull-dereference refuses an EXPECT_EQ of vectors of doubles).
+[[nodiscard]] std::vector<std::string> foreEndLines(const FinMarkingGuide& guide)
+{
+    std::vector<std::string> lines;
+    for (const PrintItem& item : guide.paintComponent())
+    {
+        const Rectangle2D place = placeOf(item);
+        if (item.kind() == PrintItem::Kind::STROKE && item.stroke().isDashed() &&
+            place.width == 0.0)
+        {
+            lines.push_back(std::format("{}", place.x));
+        }
+    }
+    return lines;
+}
+
+/// The items of @p guide's drawing that begin right of the first column's guides (x 18 to 234): a
+/// second guide's, and whatever a mark of the first puts there.
+[[nodiscard]] std::vector<PrintItem> itemsRightOfTheFirstGuide(const FinMarkingGuide& guide)
+{
+    std::vector<PrintItem> items;
+    for (const PrintItem& item : guide.paintComponent())
+    {
+        if (placeOf(item).x > FinMarkingGuide::kMargin + FinMarkingGuide::kGuideWidth)
+        {
+            items.push_back(item);
+        }
+    }
+    return items;
 }
 
 /// The pairs of drawn guides of @p guide that overlap, each with its "Front" tab (empty when
@@ -385,6 +439,22 @@ struct ExpectedGuide
     return document;
 }
 
+/// The guide of a rocket of two tubes of radius 0.0125: the first with one fin of root chord
+/// @p rootChord (in metres) canted by @p cantDegrees, the second with three uncanted fins. The
+/// first guide is at 18,18 and its fin in its middle, at y 18 + 224.4 / 2: 130.
+[[nodiscard]] FinMarkingGuide guideOfACantedFin(double rootChord, double cantDegrees)
+{
+    const std::unique_ptr<OpenRocketDocument> document = newProbeDesign(false);
+    AxialStage&                               stage    = *document->getRocket().getStage(0);
+    BodyTube& first = stage.addChild(std::make_unique<BodyTube>(0.6, 0.0125));
+    auto      fin   = std::make_unique<TrapezoidFinSet>(1, rootChord, 0.03, 0.02, 0.04);
+    fin->setCantAngle(MathUtil::javaToRadians(cantDegrees));
+    first.addChild(std::move(fin));
+    BodyTube& second = stage.addChild(std::make_unique<BodyTube>(0.3, 0.0125));
+    second.addChild(std::make_unique<TrapezoidFinSet>(3, 0.05, 0.03, 0.02, 0.03));
+    return FinMarkingGuide{document->getRocket()};
+}
+
 /// A mark of @p kind at @p angle with @p finCount fins, for findRadialOrigin().
 [[nodiscard]] FinMarkingGuide::Mark markAt(FinMarkingGuide::MarkKind kind, double angle,
                                            int finCount = 1)
@@ -444,15 +514,65 @@ TEST(FinMarkingGuide, CantedFinsAreOpenRockets)
 {
     // "Simulation extensions": a fin canted -3.982 degrees ("CONTROL") and three fin sets canted 1
     // degree, each fin's arrow turned about its ends, the dashed aft and fore lines, the cross and
-    // the turned name; two guides in a row (only the size differs: bug 193).
+    // the turned name; two guides in a row. The size is QtRocket's (bug 193), and the second
+    // guide's fins, whose root chord is 1404 points long, have no cross (bug 209: OpenRocket draws
+    // them at x 951..957, past the width of 486).
     const std::unique_ptr<OpenRocketDocument> document =
         settledExample("Simulation extensions.ork");
     ASSERT_NE(document, nullptr);
     const FinMarkingGuide guide{document->getRocket()};
     EXPECT_EQ(guide.getHeight(), 1305);
-    const std::array expected{ExpectedGuide{.calls = Pins::kSimulationExtensionsGuide1},
-                              ExpectedGuide{.calls = Pins::kSimulationExtensionsGuide2}};
+    const std::array expected{ExpectedGuide{.calls = Pins::kSimulationExtensionsFixedGuide1},
+                              ExpectedGuide{.calls = Pins::kSimulationExtensionsFixedGuide2}};
     EXPECT_TRUE(paintsTheGuides(guide, expected));
+}
+
+TEST(FinMarkingGuide, ACantedFinsCrossIsAtTheMiddleOfItsRootChord)
+{
+    // A root chord of 100 mm (283.46 points) is longer than the guide is wide, so its fore end has
+    // no line, but its middle is on the guide: Math.round(141.73) right of the left edge, 18.
+    const FinMarkingGuide guide = guideOfACantedFin(0.1, 1);
+    EXPECT_EQ(foreEndLines(guide), std::vector<std::string>{});
+    EXPECT_EQ(crossLineCentres(guide), (std::vector<std::string>{"160,130", "160,130"}));
+    // One of 60 mm (170.08 points) has both, the line at 18 + (int) 170.08.
+    const FinMarkingGuide shorter = guideOfACantedFin(0.06, 1);
+    EXPECT_EQ(foreEndLines(shorter), std::vector<std::string>{"188"});
+    EXPECT_EQ(crossLineCentres(shorter), (std::vector<std::string>{"103,130", "103,130"}));
+}
+
+TEST(FinMarkingGuide, ACantedFinWhoseMiddleIsAheadOfTheGuideHasNoCross)
+{
+    // OpenRocket bug 209: OpenRocket draws the cross however long the root chord. The guide is 216
+    // points wide: the middle of 151 mm is 214 points from its left edge (the cross's arms reach a
+    // point over the right one), that of 152 mm 215, that of 6 inches just 216 and that of 153 mm
+    // 217.
+    EXPECT_EQ(crossLineCentres(guideOfACantedFin(0.151, 1)),
+              (std::vector<std::string>{"232,130", "232,130"}));
+    EXPECT_EQ(crossLineCentres(guideOfACantedFin(0.152, 1)),
+              (std::vector<std::string>{"233,130", "233,130"}));
+    EXPECT_EQ(crossLineCentres(guideOfACantedFin(0.1524, 1)), std::vector<std::string>{});
+    EXPECT_EQ(crossLineCentres(guideOfACantedFin(0.153, 1)), std::vector<std::string>{});
+}
+
+TEST(FinMarkingGuide, ALongCantedFinMarksNothingOnTheGuideBesideIts)
+{
+    // OpenRocket bug 209: the middle of a root chord of 176 mm is 249 points from the first
+    // guide's left edge, at x 267, on the second guide (x 252 to 468), where OpenRocket draws its
+    // cross. The second guide is the one beside an uncanted fin.
+    const FinMarkingGuide        guide   = guideOfACantedFin(0.176, 1);
+    const std::vector<PrintItem> beside  = itemsRightOfTheFirstGuide(guide);
+    const std::vector<PrintItem> without = itemsRightOfTheFirstGuide(guideOfACantedFin(0.176, 0));
+    EXPECT_FALSE(beside.empty());
+    EXPECT_EQ(beside, without);
+    EXPECT_EQ(crossLineCentres(guide), std::vector<std::string>{});
+    EXPECT_EQ(itemsOutsideTheSize(guide), std::vector<std::string>{});
+}
+
+TEST(FinMarkingGuide, AFinWithoutCantHasNoCross)
+{
+    const FinMarkingGuide guide = guideOfACantedFin(0.06, 0);
+    EXPECT_EQ(foreEndLines(guide), std::vector<std::string>{});
+    EXPECT_EQ(crossLineCentres(guide), std::vector<std::string>{});
 }
 
 TEST(FinMarkingGuide, CantedFinsLugsButtonsAndTubeFinsAreOpenRockets)
@@ -466,6 +586,7 @@ TEST(FinMarkingGuide, CantedFinsLugsButtonsAndTubeFinsAreOpenRockets)
     const std::array expected{ExpectedGuide{.calls = Pins::kEdgeFinsGuide1},
                               ExpectedGuide{.calls = Pins::kEdgeFinsGuide2}};
     EXPECT_TRUE(paintsTheGuides(guide, expected));
+    EXPECT_EQ(itemsOutsideTheSize(guide), std::vector<std::string>{});
 }
 
 TEST(FinMarkingGuide, EachComponentIsOnItsNearestBodyTube)
@@ -519,6 +640,7 @@ TEST(FinMarkingGuide, AComponentWithoutABodyTubeAboveItIsOnNoGuide)
     const std::array expected{ExpectedGuide{.calls = Pins::kFmgAttachmentsFixedGuide1},
                               ExpectedGuide{.calls = Pins::kFmgAttachmentsFixedGuide2}};
     EXPECT_TRUE(paintsTheGuides(guide, expected));
+    EXPECT_EQ(itemsOutsideTheSize(guide), std::vector<std::string>{});
 }
 
 TEST(FinMarkingGuide, ARowStartsBelowTheTabsAboveIt)
@@ -635,7 +757,7 @@ TEST(FinMarkingGuide, AHugeAngleDoesNotHang)
     EXPECT_GT(std::abs(one.marks.front().angle), 1e290);
     EXPECT_GE(one.radialOrigin, 0.0);
     EXPECT_LE(one.radialOrigin, 2 * std::numbers::pi);
-    EXPECT_EQ(itemsAboveOrBelowTheSize(guide), std::vector<std::string>{});
+    EXPECT_EQ(itemsOutsideTheSize(guide), std::vector<std::string>{});
 }
 
 TEST(FinMarkingGuide, AHugeTubeAndANaNAngleDoNotOverflow)
@@ -709,8 +831,9 @@ void expectGuideOfExample(const GoldenExample& example)
     EXPECT_EQ(guide.getWidth(), 486);
     EXPECT_EQ(guide.getHeight(), row->height);
     // OpenRocket bug 193: the drawing stays within the height, which OpenRocket's cuts short
-    // (but for "Two stage high power rocket", where it counts two tubes without fins).
-    EXPECT_EQ(itemsAboveOrBelowTheSize(guide), std::vector<std::string>{});
+    // (but for "Two stage high power rocket", where it counts two tubes without fins); bug 209:
+    // and within the width, which the crosses of the simulation examples' long fins left.
+    EXPECT_EQ(itemsOutsideTheSize(guide), std::vector<std::string>{});
     EXPECT_EQ(overlappingGuides(guide), std::vector<std::string>{});
 }
 

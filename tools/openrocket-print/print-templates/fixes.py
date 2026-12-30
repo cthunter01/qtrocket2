@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""QtRocket's fixes of OpenRocket's template bugs 192-198, as edits of OpenRocket's own sources and as branches of
-the family's driver (the family print-templates; README.md, "QtRocket's fixes").
+"""QtRocket's fixes of OpenRocket's template bugs 192-198 and 209, as edits of OpenRocket's own sources and as
+branches of the family's driver (the family print-templates; README.md, "QtRocket's fixes").
 
 The family pins what QtRocket prints: OpenRocket's templates, pages and fin marking guide, but where QtRocket fixes
-one of OpenRocket's bugs 192-198 (plan section 15.4). A fix of a printable class is an exact edit of a copy of
+one of OpenRocket's bugs 192-198 (plan section 15.4) and 209. A fix of a printable class is an exact edit of a copy of
 OpenRocket's swing source at the goldens' commit (EDITS below: the text the edit replaces, which must occur exactly
 once in the file at the time the edit is made, and its replacement), behind a switch, printgoldens.PrintFixes.on(
 "<bug>"), so that the generator can make OpenRocket's output (every switch off), each fix alone and QtRocket's (every
@@ -107,6 +107,19 @@ FIXES = [
                 "longer than the tube it encloses finds no mount, and a cluster's holes are lost.",
         "qtrocket": "A ring supports every sibling inner tube that overlaps it along the axis.",
         "rule": "overlaps() is crTop <= mmBottom && crBottom >= mmTop (TemplateLayoutDriver.overlaps()).",
+    },
+    {
+        "id": "209",
+        "source": "FinMarkingGuide.java:376-388 (paintFinMarkingGuide)",
+        "java": "A canted fin's cross is drawn half the root chord right of the guide's left edge whatever the chord, "
+                "though the guide is only 3 inches (216 points) wide: the cross of a root chord longer than about 432 "
+                "points (152 mm) lies off its guide, on empty paper or past the page ('Simulation extensions', "
+                "'Simulation scripting': x 951 to 957 of a drawing 486 wide), or on the strip of the tube beside it, a "
+                "false mark there.",
+        "qtrocket": "A fin whose middle lies ahead of its guide has no cross, as Java leaves out its fore end's line; "
+                    "its arrow and its aft end's line place and turn it.",
+        "rule": "The cross is drawn only when xFinCenter < x + width (x the guide's left edge), the two lines "
+                "together.",
     },
 ]
 
@@ -325,6 +338,18 @@ FIN_MARKING_GUIDE_EDITS = [
      "\t\t\t\t\t\ty += circumferenceInPoints + MARGIN;\n"
      "\t\t\t\t\t}\n"
      "\t\t\t\t}\n"),
+    # 209: the cross only on the guide.
+    ("FixedFinMarkingGuide.java",
+     "\t\t\t\t\t\t\t\tint crossSize = 3;\n",
+     "\t\t\t\t\t\t\t\tint crossSize = 3;\n"
+     "\t\t\t\t\t\t\t\t// QtRocket's fix of OpenRocket bug 209: no cross when the fin's middle is ahead of the guide.\n"
+     "\t\t\t\t\t\t\t\tif (!" + ON.format("209") + " || xFinCenter < x + width) {\n"),
+    ("FixedFinMarkingGuide.java",
+     "\t\t\t\t\t\t\t\tg2.drawLine(xFinCenter-crossSize, yFinCenter+crossSize, xFinCenter+crossSize, "
+     "yFinCenter-crossSize);\n",
+     "\t\t\t\t\t\t\t\tg2.drawLine(xFinCenter-crossSize, yFinCenter+crossSize, xFinCenter+crossSize, "
+     "yFinCenter-crossSize);\n"
+     "\t\t\t\t\t\t\t\t}\n"),
 ]
 
 EDITS = NOSE_CONE_EDITS + CENTERING_RING_EDITS + FIN_MARKING_GUIDE_EDITS

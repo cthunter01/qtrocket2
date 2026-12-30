@@ -2,7 +2,7 @@
 
 // The golden family print-templates (tools/openrocket-print, its README.md): what OpenRocket's
 // Print design info prints of a design's templates, with QtRocket's fixes of OpenRocket's bugs
-// 192-198 applied by the generator, in tests/data/goldens/print/print-templates/. Its
+// 192-198 and 209 applied by the generator, in tests/data/goldens/print/print-templates/. Its
 // manifest.json lists the designs (the 16 examples and the family's synthetic designs, whose .ork
 // files it holds in designs/) and the fixes; each design's <name>.json holds its parts (every
 // nose cone, transition, centering ring and fin template in the strategies' orders, then the fin

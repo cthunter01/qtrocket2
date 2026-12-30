@@ -67,6 +67,13 @@
       "java": "A ring finds a sibling inner tube only when one of the ring's ends lies within the tube: a ring longer than the tube it encloses finds no mount, and a cluster's holes are lost.",
       "qtrocket": "A ring supports every sibling inner tube that overlaps it along the axis.",
       "rule": "overlaps() is crTop <= mmBottom && crBottom >= mmTop (TemplateLayoutDriver.overlaps())."
+    },
+    {
+      "bug": "209",
+      "source": "FinMarkingGuide.java:376-388 (paintFinMarkingGuide)",
+      "java": "A canted fin's cross is drawn half the root chord right of the guide's left edge whatever the chord, though the guide is only 3 inches (216 points) wide: the cross of a root chord longer than about 432 points (152 mm) lies off its guide, on empty paper or past the page ('Simulation extensions', 'Simulation scripting': x 951 to 957 of a drawing 486 wide), or on the strip of the tube beside it, a false mark there.",
+      "qtrocket": "A fin whose middle lies ahead of its guide has no cross, as Java leaves out its fore end's line; its arrow and its aft end's line place and turn it.",
+      "rule": "The cross is drawn only when xFinCenter < x + width (x the guide's left edge), the two lines together."
     }
   ],
   "designs": [

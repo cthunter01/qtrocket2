@@ -7,8 +7,8 @@
 #
 # The families (all of them when none is named), one directory each beside this script:
 #   print-templates   the templates, the fin marking guide, the rule and their page layouts (PrintTemplatesGoldens),
-#                     with QtRocket's fixes of OpenRocket's bugs 192-198 made by copies of OpenRocket's sources that
-#                     print-templates/fixes.py edits
+#                     with QtRocket's fixes of OpenRocket's bugs 192-198 and 209 made by copies of OpenRocket's
+#                     sources that print-templates/fixes.py edits
 #   print-report      the design report and the parts detail, read back from the PDF OpenRocket writes
 #                     (PrintReportGoldens), with QtRocket's fixes of OpenRocket's bugs 230, 232-234, 237, 238 and
 #                     254 made by copies of OpenRocket's sources that print-report/fixes.py edits
@@ -286,8 +286,8 @@ compare_files() {
 for family in "${families[@]}"; do
     case "${family}" in
         print-templates)
-            # QtRocket's fixes of OpenRocket's bugs 192, 193, 195, 196 and 197: copies of OpenRocket's sources,
-            # edited behind switches (the fixes' texts in fixes.txt).
+            # QtRocket's fixes of OpenRocket's bugs 192, 193, 195, 196, 197 and 209: copies of OpenRocket's
+            # sources, edited behind switches (the fixes' texts in fixes.txt).
             python3 -I "${here}/${family}/fixes.py" "${openrocket}" "${work}/${family}-sources"
             run_family print-templates printgoldens.PrintTemplatesGoldens "${work}/${family}-sources" -- \
                 "${work}/${family}-sources/fixes.txt" "${commit}" "${build_version}" "${dirty}" "${inputs[@]}"

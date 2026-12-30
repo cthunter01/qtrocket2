@@ -21,7 +21,8 @@ class Rocket;
 /// each fin (and lug and button) with the component's name above it at a third of the width; the
 /// strip starts in the middle of the largest angular gap between them, so that no line falls on
 /// the seam. A canted fin's arrow follows its cant, with a dashed line at its aft end, a dashed
-/// line at its fore end and a cross at its centre, and its name turned by the cant.
+/// line at its fore end (when the strip is wider than the root chord), a cross at its centre (when
+/// the middle of the root chord is on the strip), and its name turned by the cant.
 ///
 /// The guide is drawn at the page's top left corner (Java prints it at (0, 0) on a page of its
 /// own, or rasterises it there and tiles it): paintComponent() gives its drawing calls in page
@@ -32,15 +33,12 @@ class Rocket;
 /// about their tips. "Front" is a TEXT item right-aligned 3 points left of the arrow's start with
 /// its baseline half a line below 3 points above the arrow (Java places it by the font's metrics:
 /// the GUI measures it). Java's invisible extras are kept: the white background, and the tab
-/// drawn a second time over the first when a strip carries more than one component. So is the
-/// cross of a canted fin whose root chord is longer than the strip is wide: Java draws the fore-end
-/// line only within the strip but the cross always, half the root chord right of the strip's left
-/// edge, on the strip beside it or past the width ("Simulation extensions": x 951). That is
-/// OpenRocket bug 209, not fixed yet.
+/// drawn a second time over the first when a strip carries more than one component.
 ///
 /// The guide is made from the rocket's values at construction (a snapshot: names, ids, radii,
-/// angles) and keeps no pointer into the rocket. OpenRocket bugs 192 and 193 are fixed (below);
-/// a guide that differs from OpenRocket's only by them draws the same calls at other places.
+/// angles) and keeps no pointer into the rocket. OpenRocket bugs 192, 193 and 209 are fixed
+/// (below); a guide that differs from OpenRocket's only by bugs 192 and 193 draws the same calls
+/// at other places.
 ///
 /// OpenRocket bug 192: Java's init() puts each fin set, tube fin set, launch lug and rail button
 /// on the LAST body tube met before it in the rocket's pre-order (FinMarkingGuide.java:116-154),
@@ -62,6 +60,17 @@ class Rocket;
 /// below that, and the height is the bottom of the last row plus 18 (0 without a drawn guide), as
 /// the width holds the margins on both sides; the rows are summed without Java's int wrap, and a
 /// height past Integer.MAX_VALUE (a guide of a tube about 120 km in radius) stays the largest int.
+///
+/// OpenRocket bug 209: Java draws a canted fin's cross half the root chord right of the strip's
+/// left edge (which the fin's aft end is flush with), however long the chord
+/// (FinMarkingGuide.java:376-388), though it draws the fore end's line only when the strip is wider
+/// than the chord (:367-371). The middle of a root chord longer than about 432 points (152 mm)
+/// lies ahead of the strip: its cross lands on empty paper or past the page ("Simulation
+/// extensions", "Simulation scripting": x 951 to 957 of a guide 486 wide), or, from the first
+/// strip of a row, on the strip beside it, where it marks a fin's centre that is not there. Here
+/// the cross is drawn only when its centre is on the strip (left of its right edge), as Java leaves
+/// out the fore end's line; it is not moved to the edge, which would mark another point as the
+/// centre. The arrow and the aft end's line still place and turn the fin.
 class FinMarkingGuide
 {
 public:

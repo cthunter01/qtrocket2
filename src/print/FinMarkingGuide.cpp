@@ -393,7 +393,8 @@ private:
     /// A canted fin's extra marks: the dashed line where its aft end is (drawn from right to
     /// left, so that the dash at the fore end touches the guide's edge), the dashed line across
     /// the guide where its fore end is (when the root chord is shorter than the guide is wide),
-    /// and a cross at its centre, shifted so that the aft end is flush with the guide's left edge.
+    /// and a cross at its centre, shifted so that the aft end is flush with the guide's left edge
+    /// (when that centre is on the guide: OpenRocket bug 209).
     void drawCantMarks(const FinMarkingGuide::Guide& guide, const FinMarkingGuide::Mark& mark,
                        int yStart, int yFinCenter)
     {
@@ -416,12 +417,19 @@ private:
         xFinCenter                    = javaIntAdd(
             xFinCenter,
             javaIntNegate(javaRoundToInt(finBaseHalfWidth * (1 - std::cos(mark.cantAngle)))));
-        const int left   = javaIntSubtract(xFinCenter, kCrossSize);
-        const int right  = javaIntAdd(xFinCenter, kCrossSize);
-        const int top    = javaIntSubtract(yFinCenter, kCrossSize);
-        const int bottom = javaIntAdd(yFinCenter, kCrossSize);
-        drawLine(left, top, right, bottom, PrintStroke::thin(), FinMarkingGuide::kTabColor);
-        drawLine(left, bottom, right, top, PrintStroke::thin(), FinMarkingGuide::kTabColor);
+        // OpenRocket bug 209: Java draws the cross wherever it falls
+        // (FinMarkingGuide.java:376-388), that of a root chord longer than about twice the guide's
+        // width beside the guide or on the next one. A fin whose centre is ahead of the guide has
+        // no cross here, as it has no fore-end line.
+        if (xFinCenter < javaIntAdd(x, width))
+        {
+            const int left   = javaIntSubtract(xFinCenter, kCrossSize);
+            const int right  = javaIntAdd(xFinCenter, kCrossSize);
+            const int top    = javaIntSubtract(yFinCenter, kCrossSize);
+            const int bottom = javaIntAdd(yFinCenter, kCrossSize);
+            drawLine(left, top, right, bottom, PrintStroke::thin(), FinMarkingGuide::kTabColor);
+            drawLine(left, bottom, right, top, PrintStroke::thin(), FinMarkingGuide::kTabColor);
+        }
     }
 
     /// Graphics.drawString() of the mark's name at (@p x, @p y), turned by @p rotation about that

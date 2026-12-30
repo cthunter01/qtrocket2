@@ -51,7 +51,7 @@ QtRocket's tests load:
 ## The family print-templates
 
 `print-templates/PrintTemplatesGoldens.java` prints the templates of every design with OpenRocket's own code and
-QtRocket's fixes of OpenRocket bugs 192-198 (below).
+QtRocket's fixes of OpenRocket bugs 192-198 and 209 (below).
 
 ### The designs
 
@@ -144,8 +144,8 @@ streams; the content of a page with a centering ring as a multiset of lines, as 
 
 ### QtRocket's fixes
 
-QtRocket fixes OpenRocket bugs 192-198 (plan section 15.4, the user's decision U-M8-3); the files hold QtRocket's
-output, made with OpenRocket's own code and the fixes (tool fixes, as the optimizer family applies bug 167).
+QtRocket fixes OpenRocket bugs 192-198 (plan section 15.4, the user's decision U-M8-3) and 209; the files hold
+QtRocket's output, made with OpenRocket's own code and the fixes (tool fixes, as the optimizer family applies bug 167).
 `print-templates/fixes.py` holds each fix of a printable class as exact edits of a copy of OpenRocket's source
 (`PrintableNoseCone`, `PrintableCenteringRing` and `FinMarkingGuide`, copied as `FixedPrintableNoseCone`,
 `FixedPrintableCenteringRing` and `FixedFinMarkingGuide` into their own package; the text an edit replaces must occur
@@ -174,6 +174,11 @@ files):
   QtRocket where the tube is, with its outer radius.
 - **198** (`CenteringRingStrategy.java:89-102`): a ring finds a tube only when one of its ends lies within it;
   QtRocket's ring supports every tube it overlaps.
+- **209** (`FinMarkingGuide.java:376-388`): a canted fin's cross is drawn half the root chord from the guide's left
+  edge however long the chord, though the fore end's line is left out when it is not on the guide (`:367-371`): beside
+  the guide, on the next one or past the page; QtRocket draws it only when its centre is on the guide. It changes the
+  guides of 'Simulation extensions' and 'Simulation scripting', which lose the three crosses of their second guide
+  (x 951 to 957 of a drawing 486 wide), and no layout.
 
 ## The comparison
 
@@ -667,7 +672,7 @@ with `shared/PdfReadBack.java`.
 | `print-foundation` | `PrintUnit`'s conversions, `PaperSize` (sizes, names, `getSizeFromString()`, `getDefaultForCountry()`, the comment regex and the papersize files through `PAPERCONF`, each read by a JVM of its own), `PaperOrientation`, `Arc2D.setArcByCenter()` with its start and end points, `Rectangle2D.getBounds()` and `Path2D.getBounds()`, `BasicStroke`'s defaults and argument checks | `tests/core/print/PrintUnitTests.cpp`, `PaperSizeTests.cpp`, `PaperOrientationTests.cpp`, `PrintStrokeTests.cpp`; `tests/core/figure/FigureArcTests.cpp`, `IntRectangleTests.cpp` |
 | `affine-transform` | `AffineTransform`'s `translate()` and `rotate()` as `Graphics2D` applies them to the templates | `tests/core/figure/AffineTransform2DTests.cpp` |
 | `part-templates` | the rule at the top and the bottom, the templates of six examples before and after they are settled, the transitions of `v1.6-boosted-dart.ork`, `v1.8-logo-rocket.ork`, `v1.6-apocd.ork` and the test rockets Falcon 9 Heavy and Beta, and two synthetic nose cones at a print offset (bugs 195 and 196); a ring's holes in the order of their calls' text | `tests/core/print/RuleTests.cpp`, `PrintableNoseConeTests.cpp`, `PrintableTransitionTests.cpp`, `print_templates_examples_tests.cpp` |
-| `fin-marking-guide` | OpenRocket's fin marking guide (`JAVA`) and the family's `FixedFinMarkingGuide` with the switches 192 and 193 on (`FIXED`; the file `needs-fixes` makes `run.sh` build the copies with `print-templates/fixes.py`) of the 16 examples and the synthetic designs `edge-fins`, `fmg-three-tubes` and `fmg-attachments` | `tests/core/print/FinMarkingGuidePins.h`, which `fin-marking-guide/gen_pins.py` writes from `expected.txt` (`--check` compares; `run.sh` runs it after the probe) |
+| `fin-marking-guide` | OpenRocket's fin marking guide (`JAVA`) and the family's `FixedFinMarkingGuide` with the switches 192, 193 and 209 on (`FIXED`; the file `needs-fixes` makes `run.sh` build the copies with `print-templates/fixes.py`) of the 16 examples and the synthetic designs `edge-fins`, `fmg-three-tubes` and `fmg-attachments` | `tests/core/print/FinMarkingGuidePins.h`, which `fin-marking-guide/gen_pins.py` writes from `expected.txt` (`--check` compares; `run.sh` runs it after the probe) |
 | `report-layout` | what iText 5.5.13.3 makes of the reports' font and layout (the file `needs-readback`): DejaVu Serif's glyph widths (every code point of the Basic Multilingual Plane that has a glyph, four beyond it), the widths of some texts, the ascent and the descent, `PrintUtilities`' four fonts and iText's default leadings; then 116 documents, each written to a PDF in memory with OpenRocket's own `ITextHelper`, `PrintUtilities` and the reports' helper methods and read back by `PdfReadBack`: paragraphs with their leadings and spacings at the top, the foot and over the end of a page, cells in text mode and in composite mode, borders, column spans, nested tables, line breaking in a cell and on the page (hyphens, dates, zero width spaces, blanks at a line's end, line feeds, runs of several styles), cells aligned to the middle of their row, tables over pages with their header rows, rows and nested rows higher than the rest of a page or than a page, a row of which exactly one line would fit, a spacing higher than a page, words of many lines, the design report's configurations until a heading is left alone at a page's foot, images, new pages and a new page last in a document, a text the font lacks characters for, a phrase before a table and the parts detail's rows, and the parts detail's document level at its edges (a phrase on a line that stays open, behind a tab, at a page's foot: the line, the leading below it or the grid's first row moved to the next page, a line left open at a new page, a phrase that wraps there, lines of several leadings, a phrase without text, a line feed, a paragraph or a picture that ends the open line, and a grid without rows between a phrase and a grid) | `tests/core/print/ReportLayoutProbeTranscript.h` (the transcript's reader, in `QtRocket_test_support`), `ReportFontMetricsTests.cpp`, `ReportTextMeasurerTests.cpp`, `ReportParagraphTests.cpp`, `ReportTableTests.cpp` and `ReportFlowTests.cpp`, which build every document again (`ReportFlow.EveryCaseOfTheTranscriptIsBuiltByATest` fails for one that no test names); of `phrase-unprinted-grid` and `phrase-then-image` (iText draws a grid over the open line when a grid without rows stands between them, and a picture over the line itself, which no report does) `ReportFlowTests.cpp` pins what QtRocket makes instead |
 | `number-axis-ticks` | JFreeChart 1.5.6's automatic ticks (`NumberAxis`, `NumberTickUnitSource`) as the Monte Carlo report's charts have them, measured in the repository's `DejaVuSans.ttf` at 22 pixels: 18 tick units with the next larger one and two numbers written in each; 38 axes (19 ranges at the bottom and at the left of a chart), each with the unit chosen, the ticks' texts and what Java measured for the choice (the probe computes the unit by QtRocket's rule as well and fails when `NumberAxis` chose another); and the item and outline strokes of the report's box plot | `tests/gui/print/NumberAxisTicksTests.cpp`, which reads the units and axes of `expected.txt`; the strokes for the widths of the box plot's whiskers, box and median in the painter of the report's charts |
 

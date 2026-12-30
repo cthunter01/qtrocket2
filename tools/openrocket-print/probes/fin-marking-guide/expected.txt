@@ -949,22 +949,16 @@ FIXED tube "Body tube" r=0.07 | F:Main fin set #1 | F:Main fin set #2 | F:Main f
   fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,218 L 458.0888,212.8262 L 457.9143,222.8247 L 468,218 Z
   fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,214 L 262.0857,209.1753 L 261.9112,219.1738 L 252,214 Z
   line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 468,214 L 252,214
-  line w=1 cap=2 join=0 color=220,220,220 : M 951,223 L 957,229
-  line w=1 cap=2 join=0 color=220,220,220 : M 951,229 L 957,223
   text "Main fin set #1" at 324,213 rot=1 font=sanserif/0/12 awtWidth=83 awtHeight=17 color=0,0,0
   line w=1 cap=2 join=0 color=0,0,0 : M 262,630 L 458,634
   fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,634 L 458.0888,628.8262 L 457.9143,638.8247 L 468,634 Z
   fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,630 L 262.0857,625.1753 L 261.9112,635.1738 L 252,630 Z
   line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 468,630 L 252,630
-  line w=1 cap=2 join=0 color=220,220,220 : M 951,639 L 957,645
-  line w=1 cap=2 join=0 color=220,220,220 : M 951,645 L 957,639
   text "Main fin set #2" at 324,629 rot=1 font=sanserif/0/12 awtWidth=83 awtHeight=17 color=0,0,0
   line w=1 cap=2 join=0 color=0,0,0 : M 262,1046 L 458,1050
   fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,1050 L 458.0888,1044.8262 L 457.9143,1054.8247 L 468,1050 Z
   fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,1046 L 262.0857,1041.1753 L 261.9112,1051.1738 L 252,1046 Z
   line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 468,1046 L 252,1046
-  line w=1 cap=2 join=0 color=220,220,220 : M 951,1055 L 957,1061
-  line w=1 cap=2 join=0 color=220,220,220 : M 951,1061 L 957,1055
   text "Main fin set #3" at 324,1045 rot=1 font=sanserif/0/12 awtWidth=83 awtHeight=17 color=0,0,0
   draw w=1 cap=2 join=2 color=0,0,0 : M 252,1267.5 L 468,1267.5 L 447,1287 L 273,1287 Z
   fill w=1 cap=2 join=0 color=220,220,220 : M 252,1267.5 L 468,1267.5 L 447,1287 L 273,1287 Z
@@ -1066,22 +1060,16 @@ FIXED tube "Body tube" r=0.07 | F:Main fin set #1 | F:Main fin set #2 | F:Main f
   fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,218 L 458.0888,212.8262 L 457.9143,222.8247 L 468,218 Z
   fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,214 L 262.0857,209.1753 L 261.9112,219.1738 L 252,214 Z
   line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 468,214 L 252,214
-  line w=1 cap=2 join=0 color=220,220,220 : M 951,223 L 957,229
-  line w=1 cap=2 join=0 color=220,220,220 : M 951,229 L 957,223
   text "Main fin set #1" at 324,213 rot=1 font=sanserif/0/12 awtWidth=83 awtHeight=17 color=0,0,0
   line w=1 cap=2 join=0 color=0,0,0 : M 262,630 L 458,634
   fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,634 L 458.0888,628.8262 L 457.9143,638.8247 L 468,634 Z
   fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,630 L 262.0857,625.1753 L 261.9112,635.1738 L 252,630 Z
   line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 468,630 L 252,630
-  line w=1 cap=2 join=0 color=220,220,220 : M 951,639 L 957,645
-  line w=1 cap=2 join=0 color=220,220,220 : M 951,645 L 957,639
   text "Main fin set #2" at 324,629 rot=1 font=sanserif/0/12 awtWidth=83 awtHeight=17 color=0,0,0
   line w=1 cap=2 join=0 color=0,0,0 : M 262,1046 L 458,1050
   fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,1050 L 458.0888,1044.8262 L 457.9143,1054.8247 L 468,1050 Z
   fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,1046 L 262.0857,1041.1753 L 261.9112,1051.1738 L 252,1046 Z
   line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 468,1046 L 252,1046
-  line w=1 cap=2 join=0 color=220,220,220 : M 951,1055 L 957,1061
-  line w=1 cap=2 join=0 color=220,220,220 : M 951,1061 L 957,1055
   text "Main fin set #3" at 324,1045 rot=1 font=sanserif/0/12 awtWidth=83 awtHeight=17 color=0,0,0
   draw w=1 cap=2 join=2 color=0,0,0 : M 252,1267.5 L 468,1267.5 L 447,1287 L 273,1287 Z
   fill w=1 cap=2 join=0 color=220,220,220 : M 252,1267.5 L 468,1267.5 L 447,1287 L 273,1287 Z
