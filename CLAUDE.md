@@ -45,7 +45,8 @@ with GoogleTest. Cross-platform: Linux (GCC, Clang), macOS (Apple Clang) and Win
   `QTROCKET_REQUIRE_OPENGL` is set (Linux CI); `-DQTROCKET_OPENGL_TESTS=OFF` (or that environment variable, OFF, at
   a build directory's first configure) leaves it out
 - The tool: `build/clang-debug/bin/QtRocket_cli info "data/examples/A simple model rocket.ork"` (and `--help`); the
-  GUI: `build/clang-debug/bin/QtRocket [file...]`
+  GUI: `build/clang-debug/bin/QtRocket [file...]` (macOS: the bundle `bin/QtRocket.app`, the program in its
+  `Contents/MacOS/`)
 - Before finishing a change, also run `cmake --workflow --preset tidy` (clang-tidy, warnings are errors; CI runs it
   in two jobs, the workflows `tidy-core`, without the label `gui`, and `tidy-gui`, the label `gui`),
   `cmake --workflow --preset asan` (AddressSanitizer + UBSan; CI splits it the same way, `asan-core` and `asan-gui`)
@@ -60,17 +61,28 @@ with GoogleTest. Cross-platform: Linux (GCC, Clang), macOS (Apple Clang) and Win
 - API docs (Doxygen): `cmake --build --preset clang-debug --target docs`, then `build/clang-debug/docs/html/`
 
 Other presets: `clang-release`, `gcc-debug`, `gcc-release`, `tsan`, `coverage`, `ci-gcc`, `ci-clang`, and
-`dist-linux`, `dist-macos`, `dist-windows` (release archives, in `build/dist-<os>/package/`). Each builds into
+`dist-linux`, `dist-macos`, `dist-windows` (the packages, in `build/dist-<os>/package/`; the workflow and build presets
+`package-<os>` make them without the tests). Each builds into
 `build/<preset>/`; never edit anything under `build/`. A preset is only available on the platforms it supports
 (`gcc-*`: Linux; `clang-*`: Linux and macOS; `msvc-*`: Windows); `cmake --list-presets` shows this machine's.
 
-Releases: the `Release` GitHub workflow (`.github/workflows/release.yml`) runs only when started by hand. It tags
-`v<project VERSION>` and publishes the `dist-*` archives, so the version is raised in `project()` in
-`CMakeLists.txt` (keep `project(QtRocket VERSION x.y.z` on one line: the workflow reads it with sed). An archive
-holds what the `install()` rules install: `bin/QtRocket_cli`, `share/QtRocket/` (the contents of `data/`) and
-`share/doc/QtRocket/` (LICENSE, NOTICE, README.md); the `dist-*` presets build no GUI (until Milestone 9). Start
-the workflow or create a tag only when the user asks. A push to a branch named `packaging/...`, where packaging is
-tried, starts no CI (`.github/workflows/ci.yml`).
+Packages (Milestone 9): an AppImage, a universal disk image and a Windows zip, each with the GUI and Qt 6.12.1, and the
+command-line tool's own `QtRocket-cli-<version>-<system>.tar.gz` (Linux, macOS). `cmake/Packaging.cmake`, included last,
+takes the system's part from `packaging/<system>/`: `Target.cmake` (included beside each program, before its `install()`),
+`Package.cmake` (Qt's deploy step, CPack), the setup scripts and `prove.cmake`. Every `install()` rule has a component,
+`gui`, `cli`, `data`, `docs`, `rocketplot_licenses` or `deploy`; `cmake/PackageContents.cmake.in` lists each package's,
+`deploy` last (it signs the macOS bundle). `packaging/ProvePackage.cmake` proves finished packages on a machine without Qt:
+the data against `data/` byte for byte, Qt's plugins, a start of each program with nothing on the standard error. A new
+plugin, system library or shipped file goes into the lists there. The program's identifier is `QTROCKET_APPLICATION_ID`
+(`CMakeLists.txt`), written nowhere else. The Windows package needs the Qt of `packaging/windows/build-qt.ps1` (without
+Microsoft's C++ runtime DLLs, which are never shipped). The workflow `.github/workflows/package.yml` builds and proves the
+packages: with all tests weekly, by hand and on branches `packaging/...` (which start no CI), the programs alone when the
+packaging changes (`packaging/choose-tests.sh`); it publishes nothing.
+
+Releases: the `Release` GitHub workflow (`.github/workflows/release.yml`) runs only when started by hand and tags
+`v<project VERSION>`, so the version is raised in `project()` in `CMakeLists.txt` (keep `project(QtRocket VERSION x.y.z`
+on one line: the workflow reads it with sed). Its build jobs know nothing of the packages yet and fail. Start it or create
+a tag only when the user asks.
 
 ## Layout
 - `include/QtRocket/<subsystem>/`: public headers (some subsystems have subdirectories: `file/openrocket/`,

@@ -120,7 +120,7 @@ Linux and macOS:
 ```sh
 cmake --workflow --preset dev          # configure + build + test, Clang Debug
 ./build/clang-debug/bin/QtRocket_cli --help
-./build/clang-debug/bin/QtRocket       # the GUI
+./build/clang-debug/bin/QtRocket       # the GUI; on a Mac: open build/clang-debug/bin/QtRocket.app
 ```
 
 Windows, from a **Developer PowerShell for VS** (Ninja needs MSVC's environment; VS Code's CMake Tools and
@@ -141,7 +141,7 @@ cmake --workflow --preset dev-msvc     # configure + build + test, MSVC Debug
 | `tidy` | Linux, macOS | Clang Debug running clang-tidy on every file; findings are errors. Its workflows `tidy-core` and `tidy-gui` build and test the core's and the GUI's halves, as CI does |
 | `coverage` | Linux, macOS | `cmake --workflow --preset coverage` writes `build/coverage/coverage/html/index.html` |
 | `ci-gcc`, `ci-clang`, `ci-msvc` | as their compiler | Release builds with warnings as errors, as run in CI |
-| `dist-linux`, `dist-macos`, `dist-windows` | Linux, macOS, Windows | The release archives (see [Releases](#releases)); no GUI yet |
+| `dist-linux`, `dist-macos`, `dist-windows` | Linux, macOS, Windows | The packages, with the GUI and its Qt (see [Packages](#packages)). The workflows `package-linux`, `package-macos` and `package-windows` make them without building the tests |
 
 A preset exists only on the platforms it supports; `cmake --list-presets` shows the ones for this machine.
 Each workflow preset (`dev`, `dev-msvc`, `ci-gcc`, `ci-clang`, `ci-msvc`, `asan`, `asan-core`, `asan-gui`, `tsan`,
@@ -296,8 +296,7 @@ It needs a desktop and, at run time, the Qt it was built with (Qt 6.12.1 or newe
 [Requirements](#requirements); on Windows, Qt's `bin` on `PATH`). By default it uses the platform's widget style
 and follows its light or dark scheme. Its preferences are kept in an INI file: `~/.config/QtRocket/QtRocket.ini`
 on Linux (under `$XDG_CONFIG_HOME` when that is set) and macOS, `%APPDATA%\QtRocket\QtRocket.ini` on Windows;
-OpenRocket's preferences are not read. The release archives hold the command-line tool alone until the GUI is
-released (Milestone 9).
+OpenRocket's preferences are not read. The [packages](#packages) bring their Qt with them.
 
 [docs/gui-differences.md](docs/gui-differences.md) lists every difference from OpenRocket's GUI that a user can
 notice: the OpenRocket bugs QtRocket fixes, editing several components at once, and the smaller differences of
@@ -695,32 +694,38 @@ SVG parts export and its RockSim export) and `tools/openrocket-print/` (`tests/d
 templates, design report, parts detail and Monte Carlo report, the reports read back from the PDF files it wrote).
 Each tool's README says how to run it.
 
-<a id="releases"></a>
+<a id="packages"></a>
 
-## Releases
-The Release workflow (`.github/workflows/release.yml`) runs only when started by hand, never on a push:
-1. Raise `VERSION` in `project()` in `CMakeLists.txt`, then commit and push.
-2. Start it from the Actions tab (Release > Run workflow, pick the branch) or with `gh workflow run release.yml`
-   (`-f prerelease=true` marks it a pre-release).
+## Packages
+Nothing has been released yet. These are the packages QtRocket is to be released as; each holds the GUI with the Qt it
+needs, the motors, component presets and example designs, and the licences:
 
-It stops at once if the tag `v<version>` already exists. Otherwise it runs all of CI and builds, tests and
-packages an archive on each platform. Only when every job passes does it tag the commit `v<version>` and
-publish a GitHub release with the archives, a `SHA256SUMS` file and generated release notes.
-
-| Archive | Built with | Runs on |
+| Package | Built on | Runs on |
 | --- | --- | --- |
-| `QtRocket-<version>-linux-x86_64.tar.gz` | GCC 14, Ubuntu 24.04 | x86-64 Linux with glibc 2.39+ (Ubuntu 24.04+, Debian 13+, Fedora 40+, RHEL 10+) |
-| `QtRocket-<version>-macos-universal.tar.gz` | Apple Clang | macOS 14+, Apple silicon and Intel |
-| `QtRocket-<version>-windows-x86_64.zip` | MSVC | 64-bit Windows |
+| `QtRocket-<version>-linux-x86_64.AppImage` | AlmaLinux 9, GCC 16 | x86-64 Linux with glibc 2.34+ (Ubuntu 22.04+, Debian 12+, Fedora 35+, RHEL 9+) |
+| `QtRocket-<version>-macos-universal.dmg` | Apple Clang | macOS 14.4+, Apple silicon and Intel |
+| `QtRocket-<version>-windows-x86_64.zip` | MSVC | 64-bit Windows 10 (version 1809 or newer) and 11 |
+| `QtRocket-cli-<version>-<system>.tar.gz` | as above | The command-line tool alone, for Linux and macOS; the Windows zip holds it beside the program |
 
-The C++ runtime is linked into the Linux and Windows executables, so users need no libstdc++ or VC++
-Redistributable. Dependencies are always built from source, never taken from the build machine. An archive holds
-what the `install()` rules install (the layout above): add rules for anything else it should ship.
-Build one locally with `cmake --workflow --preset dist-linux` (or `dist-macos`, `dist-windows`); it lands in
-`build/dist-<os>/package/`.
+The workflow Package (`.github/workflows/package.yml`) makes them on GitHub and then proves, on machines that never
+had Qt, that each one is complete and starts (`packaging/ProvePackage.cmake`). It runs with all tests every Sunday, by
+hand and on branches named `packaging/...`, and without them for changes to the packaging. It publishes nothing: the
+packages are artifacts of the run, kept for 14 days.
 
-The executables are not code-signed. A macOS browser download needs `xattr -d com.apple.quarantine bin/QtRocket_cli`
-before it runs, and Windows SmartScreen warns the first time.
+To make them yourself: `cmake --workflow --preset package-linux` (or `package-macos`, `package-windows`), or the
+preset `dist-<system>`, which runs all tests first. They land in `build/dist-<system>/package/`. `packaging/<system>/`
+holds what is particular to a system:
+- Linux: `packaging/linux/setup.sh` prepares an AlmaLinux 9 container. An AppImage made on a newer system runs only on
+  systems as new as that one.
+- macOS: Qt's own Qt 6.12.1, which holds both processors' halves. Homebrew's holds one.
+- Windows: the Qt that `packaging/windows/build-qt.ps1` builds from Qt's sources. Qt's ready-made DLLs need
+  Microsoft's C++ runtime, which QtRocket does not ship.
+
+All other dependencies are built from source and linked in, never taken from the build machine. The packages are not
+code-signed, so Windows and macOS warn when one is started for the first time.
+
+The Release workflow (`.github/workflows/release.yml`), started only by hand, still makes the archives of the
+command-line tool from before the packages, and fails until it takes them from the workflow Package.
 
 ## Licence
 QtRocket is free software under the GNU General Public License, version 3 or (at your option) any later version:
