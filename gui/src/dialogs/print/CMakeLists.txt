@@ -5,6 +5,7 @@ target_sources(QtRocket_gui PRIVATE
     MonteCarloReportOptionsDialog.cpp ${gui_include_dir}/dialogs/print/MonteCarloReportOptionsDialog.h
     MonteCarloReportTableModel.cpp ${gui_include_dir}/dialogs/print/MonteCarloReportTableModel.h
     PrintDialog.cpp ${gui_include_dir}/dialogs/print/PrintDialog.h
+    PrintedReportTexts.cpp ${gui_include_dir}/dialogs/print/PrintedReportTexts.h
     PrintSettingsDialog.cpp ${gui_include_dir}/dialogs/print/PrintSettingsDialog.h
     PrintTreeModel.cpp ${gui_include_dir}/dialogs/print/PrintTreeModel.h
     PrintTreeView.cpp ${gui_include_dir}/dialogs/print/PrintTreeView.h

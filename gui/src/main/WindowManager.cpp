@@ -4,7 +4,6 @@
 #include <concepts>
 #include <functional>
 #include <memory>
-#include <span>
 #include <utility>
 #include <vector>
 
@@ -35,6 +34,7 @@
 #include "QtRocket/gui/main/MainWindow.h"
 #include "QtRocket/gui/main/OpenRocketClipboard.h"
 #include "QtRocket/gui/main/RocketActions.h"
+#include "QtRocket/gui/main/WindowEstimate.h"
 #include "QtRocket/gui/settings/WindowGeometry.h"
 #include "QtRocket/gui/simulation/SimulationPanel.h"
 #include "QtRocket/gui/simulation/SimulationTableView.h"
@@ -141,36 +141,6 @@ void coupleSelections(DocumentSelectionModel& components, SimulationTableView& s
                          },
                          QStringLiteral("Selection")));
 }
-
-/// The Simulations tab's cancel of its window's background estimate (SimulationPanel::
-/// BackgroundRuns::cancel): MainWindow::cancelBackgroundRuns(), nothing once the window is gone.
-struct CancelTheEstimate
-{
-    QPointer<MainWindow> window;
-
-    void operator()(std::span<const std::shared_ptr<Simulation>> simulations) const
-    {
-        if (const MainWindow* const shown = window.data(); shown != nullptr)
-        {
-            shown->cancelBackgroundRuns(simulations);
-        }
-    }
-};
-
-/// The Simulations tab's pause of its window's background estimate (SimulationPanel::
-/// BackgroundRuns::pause): MainWindow::pauseBackgroundRuns(), nothing once the window is gone.
-struct PauseTheEstimate
-{
-    QPointer<MainWindow> window;
-
-    void operator()(bool paused) const
-    {
-        if (MainWindow* const shown = window.data(); shown != nullptr)
-        {
-            shown->pauseBackgroundRuns(paused);
-        }
-    }
-};
 
 /// Puts the "Flight simulations" tab (@p panel, a SimulationPanel the WindowManager made) into
 /// @p window and connects it as BasicFrame does: its selection and the design panel's

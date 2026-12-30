@@ -11,6 +11,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     print_tree_model_golden_tests.cpp
     PrintDialogPins.cpp
     PrintDialogTests.cpp
+    PrintedReportTextsTests.cpp
     PrintSettingsDialogTests.cpp
     PrintTreeModelTests.cpp
     PrintTreeViewTests.cpp

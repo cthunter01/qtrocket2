@@ -1,5 +1,6 @@
 #include "QtRocket/gui/main/PrintDesignInfo.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <expected>
 #include <filesystem>
@@ -19,10 +20,12 @@
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/gui/configdialog/ComponentConfigDialog.h"
 #include "QtRocket/gui/dialogs/print/PrintDialog.h"
+#include "QtRocket/gui/dialogs/print/PrintedReportTexts.h"
 #include "QtRocket/gui/figure/RocketFigure.h"
 #include "QtRocket/gui/figure/RocketPanel.h"
 #include "QtRocket/gui/main/DesignSaveFlow.h"
 #include "QtRocket/gui/main/MainWindow.h"
+#include "QtRocket/gui/main/WindowEstimate.h"
 #include "QtRocket/gui/print/PdfDocument.h"
 #include "QtRocket/gui/print/PdfFonts.h"
 #include "QtRocket/gui/print/PrintPagePainter.h"
@@ -35,13 +38,16 @@
 #include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/gui/util/WaitCursor.h"
 #include "QtRocket/preferences/Preferences.h"
+#include "QtRocket/print/DesignReportSimulations.h"
 #include "QtRocket/print/MonteCarloReportData.h"
 #include "QtRocket/print/PaperSize.h"
 #include "QtRocket/print/PrintSelection.h"
 #include "QtRocket/print/PrintSettings.h"
+#include "QtRocket/print/PrintableKind.h"
 #include "QtRocket/print/ReportInputs.h"
 #include "QtRocket/print/TemplatePrintPlan.h"
 #include "QtRocket/rocket/Rocket.h"
+#include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/FileIo.h"
@@ -52,7 +58,8 @@ namespace QtRocket::Gui
 namespace
 {
 
-using Output = PrintDialog::Output;
+using Output       = PrintDialog::Output;
+using UpdateAction = DesignReportSimulations::UpdateAction;
 
 /// Whether @p window went, or was closed (MainWindow::isClosed(): hidden, to be deleted).
 [[nodiscard]] bool windowGone(const QPointer<MainWindow>& window)
@@ -157,7 +164,7 @@ private:
     [[nodiscard]] bool gone() const { return m_dialog.isNull() || windowGone(m_window); }
 
     /// The design of the window, which must still be there (gone()).
-    [[nodiscard]] const OpenRocketDocument& document() const
+    [[nodiscard]] OpenRocketDocument& document() const
     {
         // Not through m_window->: GCC's -Wnull-dereference reports QPointer's operator.
         const MainWindow* const window = m_window.data();
@@ -218,10 +225,89 @@ private:
         return m_services.preferences().getDefaultDirectory().value_or(std::filesystem::path());
     }
 
-    /// Step d: brings the outdated simulations of the design report up to date
-    /// (DesignReport.java:602-690); whether to go on. Nothing runs them yet: the report prints the
-    /// data there is.
-    [[nodiscard]] bool updateSimulations() const { return !gone(); }
+    /// Step d: brings the outdated simulations of the design report up to date when the user wants
+    /// that (DesignReport.getSimulations(), DesignReport.java:626-683); whether to go on. The class
+    /// comment says what a cancelled and a failed run mean.
+    [[nodiscard]] bool updateSimulations() const
+    {
+        if (gone())
+        {
+            return false;
+        }
+        SimulationExecutor* const executor = m_services.simulationExecutor();
+        if (executor == nullptr || !m_request.updateSimulations ||
+            !m_request.selection.contains(PrintableKind::DESIGN_REPORT))
+        {
+            return true;
+        }
+        OpenRocketDocument&                      design      = document();
+        std::vector<std::shared_ptr<Simulation>> simulations = simulationsToRun(design);
+        if (simulations.empty())
+        {
+            return true;
+        }
+        const bool cancelled = runSimulations(*executor, design, std::move(simulations)).cancelled;
+        // A simulation that still has to be run recorded nothing, or its run could not be taken
+        // over: Guard has reported why.
+        return !gone() && !cancelled && !hasOutdatedSimulation(design);
+    }
+
+    /// The simulations of @p design to run before its report, in the document's order
+    /// (DesignReport.java:635-672): those not simulated or outdated, and the aborted ones. Their
+    /// statuses are those of now (getStatus()), as Java's, not the ones stored.
+    [[nodiscard]] static std::vector<std::shared_ptr<Simulation>> simulationsToRun(
+        const OpenRocketDocument& design)
+    {
+        std::vector<std::shared_ptr<Simulation>> simulations;
+        for (const std::shared_ptr<Simulation>& simulation : design.getSimulations())
+        {
+            const UpdateAction action =
+                DesignReportSimulations::updateActionOf(simulation->getStatus());
+            // Java runs a copy of an aborted one; here it runs in place, as the others.
+            if (action == UpdateAction::RUN || action == UpdateAction::RUN_COPY)
+            {
+                simulations.push_back(simulation);
+            }
+        }
+        return simulations;
+    }
+
+    /// Whether @p design has a simulation that is not simulated or outdated. An aborted one is
+    /// none: its flight aborts again.
+    [[nodiscard]] static bool hasOutdatedSimulation(const OpenRocketDocument& design)
+    {
+        return std::ranges::any_of(
+            design.getSimulations(), [](const std::shared_ptr<Simulation>& simulation) {
+                return DesignReportSimulations::updateActionOf(simulation->getStatus()) ==
+                       UpdateAction::RUN;
+            });
+    }
+
+    /// Runs @p simulations of @p design on @p executor with the run dialog over the print dialog
+    /// (DesignReport.runSimulations(), :692-696), as SimulationPanel::runSimulations() runs the
+    /// Simulations tab's: the window's estimate of the flight pauses meanwhile, and the batch
+    /// takes the simulations out of its hands.
+    [[nodiscard]] UserPrompts::RunSimulationsAnswer runSimulations(
+        SimulationExecutor& executor, OpenRocketDocument& design,
+        std::vector<std::shared_ptr<Simulation>> simulations) const
+    {
+        const UserPrompts::RunSimulationsRequest request{
+            .window               = m_window.data(),
+            .document             = &design,
+            .simulations          = std::move(simulations),
+            .executor             = &executor,
+            .cancelBackgroundRuns = CancelTheEstimate{m_window}};
+        const PauseTheEstimate pause{m_window};
+        pause(true);
+        // For an exception out of the run dialog alone (its destructor is noexcept): the normal
+        // end resumes below, where a BugError of the pause still reaches Guard.
+        auto resumeOnUnwinding = qScopeGuard([&pause] { pause(false); });
+        const UserPrompts::RunSimulationsAnswer answer =
+            m_services.prompts().runSimulations(m_dialog.data(), request);
+        resumeOnUnwinding.dismiss();
+        pause(false);
+        return answer;
+    }
 
     /// Step e: the PDF of the request, whose plan the observer is given first.
     [[nodiscard]] Result<std::vector<std::byte>> makePdf() const
@@ -385,13 +471,16 @@ Result<TemplatePrintPlan> PrintDesignInfo::planOf(const OpenRocketDocument& docu
     {
         return std::unexpected(fonts.error());
     }
-    // The labels are the core's own, OpenRocket's English.
     return TemplatePrintPlan::create(
-        ReportInputs{.document             = document,
-                     .figureRotation       = figureRotation,
-                     .preferences          = preferences,
-                     .measurer             = fonts->measurer(PdfFonts::Face::SERIF),
-                     .monteCarloReportData = std::move(monteCarloData)},
+        ReportInputs{.document                   = document,
+                     .figureRotation             = figureRotation,
+                     .preferences                = preferences,
+                     .measurer                   = fonts->measurer(PdfFonts::Face::SERIF),
+                     .designReportTexts          = PrintedReportTexts::designReport(),
+                     .partsDetailTexts           = PrintedReportTexts::partsDetail(),
+                     .monteCarloReportData       = std::move(monteCarloData),
+                     .monteCarloReportTexts      = PrintedReportTexts::monteCarloReport(),
+                     .monteCarloReportChartTexts = PrintedReportTexts::monteCarloReportCharts()},
         selection, settings);
 }
 

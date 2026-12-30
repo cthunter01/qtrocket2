@@ -49,13 +49,15 @@ class MainWindow;
 ///    (Java's SaveFileChooser); the directory chosen does not become the default one (Java stores
 ///    none here). The extension "pdf" is forced (FileNames::forceExtension()), and an existing file
 ///    is replaced only when the user says so (DesignSaveFlow::confirmWrite()).
-/// d. The outdated simulations of the design report are brought up to date: in Java inside the
-///    report's making (DesignReport.java:602-690), so after the file question. Nothing runs them
-///    yet: the report prints the data there is.
+/// d. "Update simulation data", ticked, with the design report among what is printed: the
+///    simulations that need it are run first. In Java that is done inside the report's making
+///    (DesignReport.getSimulations(), DesignReport.java:626-683), so after the file question and
+///    only for the design report. What is run and how it may end is said below.
 /// e. The plan of the request's selection on the request's settings, both those of the click
-///    (planOf()), and its PDF, with the rocket's name as the title, under a wait cursor. A plan
-///    without a page ("Transition templates" alone of a design without a transition) gives one
-///    blank page, as in OpenRocket (PrintController.java:165-168).
+///    (planOf()), its labels in the GUI's language (dialogs/print/PrintedReportTexts), and its
+///    PDF, with the rocket's name as the title, under a wait cursor. A plan without a page
+///    ("Transition templates" alone of a design without a transition) gives one blank page, as in
+///    OpenRocket (PrintController.java:165-168).
 /// f. "Save as PDF" writes the file in one step (PdfDocument::writeFile()). "Preview & Print"
 ///    writes a file of QtRocket's temporary ones (GuiServices::temporaryFiles()), asked for only
 ///    now that the PDF is there, and opens it in the system's viewer, from which the user prints:
@@ -64,6 +66,25 @@ class MainWindow;
 /// which is always told, it stays open with its ticks. The questions and messages run the event
 /// loop, in which the dialog or the window may go or be closed: then nothing more is asked, shown
 /// or written.
+///
+/// Update simulation data (step d). The simulations of the design, in its order, are asked for
+/// their status now (Simulation::getStatus(), as :639, not the status they have stored), and what
+/// DesignReportSimulations::updateActionOf() answers is done: those not simulated yet or outdated
+/// (:649-653) and the aborted ones (:658-662) are run; those up to date, loaded or external are
+/// printed as they are, and those without motors are left out (:640-643). With none to run, or
+/// without a GuiServices::simulationExecutor(), no dialog comes. They run in the run dialog over
+/// the print dialog (UserPrompts::runSimulations(), Java's SimulationRunDialog, :692-696), as from
+/// the Simulations tab: each flown simulation of the design has the new data and tells it, and the
+/// window's estimate of the flight pauses meanwhile (main/WindowEstimate.h). Java never looks at
+/// how the dialog ended (:677-680); here:
+/// - cancelled: the click ends there, nothing is written and the print dialog stays open. The
+///   simulations that had been flown keep their new data, and the next click runs the rest;
+/// - otherwise the report is printed with the data there is, as in Java, also after a flight that
+///   failed, that an extension cancelled or that ended by an exception: the run dialog has shown
+///   why, and the simulation has the part of the flight flown until then, or none;
+/// - only when a simulation is still not simulated or outdated afterwards (its run recorded
+///   nothing, or the simulation could not take it over; both are reported as errors) the click
+///   ends as after a cancel. An aborted simulation may well have aborted again: that is its data.
 ///
 /// What a failure says:
 /// - "Save as PDF", whatever failed (the pages, the PDF, the file): "Error writing file" with "An
@@ -92,9 +113,24 @@ class MainWindow;
 /// - OpenRocket gives the advice to use "Save as PDF" for every IOException, one of the report's
 ///   making too (PrintDialog.java:416-424). Here it stands only where it helps: when the pages or
 ///   the PDF cannot be made, "Save as PDF" fails alike.
+/// - A cancelled update of the simulations ends the output, where OpenRocket prints on with
+///   whatever data there is. It has the part of the flight flown so far then, marked as up to
+///   date, in place of the earlier results; QtRocket keeps those (OpenRocket bug 40), so that
+///   going on would print outdated values as the updated ones the user asked for. Whoever wants
+///   them unticks "Update simulation data".
+/// - An aborted simulation is run in place, as the Simulations tab does; OpenRocket runs a copy of
+///   it for the report alone, and the design keeps the earlier run.
+/// - When several simulations have one flight configuration, the report shows the first of them in
+///   the design's order that has data, ticked or not (DesignReportSimulations::flightDataOf()).
+///   With the box ticked OpenRocket prefers one that was up to date before to one it has just run
+///   (:677-682), and shows another one at the next print.
+/// - The labels of the design report and of the parts detail are in the GUI's language; they are
+///   constants in OpenRocket.
 /// - openPreviewHelper()'s branch for a snap package (:436-443, xdg-open) is not ported: how a file
 ///   is opened is the launcher's business (QDesktopServices).
 /// - The reasons are QtRocket's, where OpenRocket shows the Java exception's text, or none.
+///
+/// gui/print/PrintSimulationWorker.java is not ported: dead in OpenRocket (no caller).
 class PrintDesignInfo final
 {
     Q_DECLARE_TR_FUNCTIONS(PrintDesignInfo)
@@ -118,11 +154,12 @@ public:
 
     /// The plan of printing @p selection of @p document on @p settings, as every output of the
     /// program is made: with the design report's figure turned by @p figureRotation (radians), the
-    /// reports measured in the font they are painted in, and @p monteCarloData in the Monte Carlo
-    /// report (without data it is the page that says that no results were available). Changes
-    /// nothing of the design. An Error when it cannot be made: a font of the pages is missing
-    /// (PdfFonts::instance(): then nothing can be printed), or what TemplatePrintPlan::create()
-    /// refuses.
+    /// reports measured in the font they are painted in, their labels in the GUI's language
+    /// (PrintedReportTexts), and @p monteCarloData in the Monte Carlo report (without data it is
+    /// the page that says that no results were available). Changes nothing of the design and runs
+    /// no simulation: the design report shows the data there is. An Error when it cannot be made: a
+    /// font of the pages is missing (PdfFonts::instance(): then nothing can be printed), or what
+    /// TemplatePrintPlan::create() refuses.
     [[nodiscard]] static Result<TemplatePrintPlan> planOf(const OpenRocketDocument& document,
                                                           double                    figureRotation,
                                                           const Preferences&        preferences,

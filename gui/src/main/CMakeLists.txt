@@ -30,5 +30,6 @@ target_sources(QtRocket_gui PRIVATE
     SvgExportRequests.cpp ${gui_include_dir}/main/SvgExportRequests.h
     UndoRedoActions.cpp ${gui_include_dir}/main/UndoRedoActions.h
     WidgetUserPrompts.cpp ${gui_include_dir}/main/WidgetUserPrompts.h
+    ${gui_include_dir}/main/WindowEstimate.h
     WindowManager.cpp ${gui_include_dir}/main/WindowManager.h
 )
