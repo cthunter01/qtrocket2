@@ -5,17 +5,20 @@
 #include <exception>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include <QCoreApplication>
+#include <QString>
 #include <QWidget>
 
 #include <gtest/gtest.h>
 
 #include "GuiTestSupport.h"
 #include "ManualSimulationExecutor.h"
+#include "QtRocket/gui/util/SimulationExecutor.h"
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/simulation/montecarlo/MonteCarloDistribution.h"
 #include "QtRocket/simulation/montecarlo/MonteCarloParameter.h"
@@ -23,12 +26,15 @@
 #include "QtRocket/simulation/montecarlo/MonteCarloSettings.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Error.h"
+#include "RecordingGuardHook.h"
 #include "SimulationRunTestSupport.h"
 #include "dialogs/simulation/EndingExtension.h"
+#include "dialogs/simulation/FaultyExecutor.h"
 
 // The driver of a landing-dispersion analysis, which the Monte Carlo setup dialog and the Monte
-// Carlo report's run dialog share: its jobs, what it tells and in which order, its four ends, and
-// its owner's cancel() and destruction at every moment. The analyses fly 'A simple model rocket'
+// Carlo report's run dialog share: its jobs, what it tells and in which order, its four ends, what
+// it does with a defect between two trajectories, and its owner's cancel() and destruction at
+// every moment. The analyses fly 'A simple model rocket'
 // #1 at its stored options, a few runs each, on the tests' executor, which runs a job when the
 // test says; nothing of a flight's values is checked (the chaotic-flight rule). On the
 // application's executor it runs in LandingDispersionDialogThreadsTest and
@@ -45,6 +51,7 @@ using Executor                     = Gui::Test::ManualSimulationExecutor;
 using EndKind                      = MonteCarloAnalysisDriver::End::Kind;
 using Gui::Test::Ending;
 using Gui::Test::EndingExtension;
+using Gui::Test::FaultyExecutor;
 using Progress = std::vector<std::pair<int, int>>;
 
 /// Settings of @p runs runs with a spread of the axial drag.
@@ -79,7 +86,8 @@ struct DriverOwner
     void make(int runs)
     {
         Result<std::unique_ptr<MonteCarloAnalysisDriver>> made = MonteCarloAnalysisDriver::create(
-            executor, &window, *simulation, driverSettings(runs),
+            faulty.has_value() ? static_cast<SimulationExecutor&>(*faulty) : executor, &window,
+            *simulation, driverSettings(runs),
             {.progressed = [this](int completed, int total) { progressed(completed, total); },
              .ended      = [this](const MonteCarloAnalysisDriver::End& end) { ended(end); }});
         ASSERT_TRUE(made.has_value()) << made.error().toString();
@@ -122,6 +130,13 @@ struct DriverOwner
         }
     }
 
+    /// Has the driver made next run on an executor whose @p call-th submission (1: the nominal
+    /// trajectory's) goes wrong as @p fault says.
+    void breakTheExecutor(FaultyExecutor::Fault fault, std::size_t call)
+    {
+        faulty.emplace(executor, fault, call);
+    }
+
     /// Whether the driver told one end, of the kind @p kind, with no job out.
     [[nodiscard]] testing::AssertionResult endedOnce(EndKind kind) const
     {
@@ -151,6 +166,7 @@ struct DriverOwner
     Gui::Test::ExampleDesign                   design;
     std::shared_ptr<Simulation>                simulation;
     Executor                                   executor;
+    std::optional<FaultyExecutor>              faulty;
     QWidget                                    window;
     Progress                                   progress;
     std::vector<MonteCarloAnalysisDriver::End> ends;
@@ -393,6 +409,106 @@ TEST_F(MonteCarloAnalysisDriverTest, AnOwnerMayHearNothing)
     EXPECT_EQ(executor.runAll(), 3U);
     EXPECT_EQ((*made)->completedTrajectories(), 3);
     EXPECT_EQ((*made)->jobsInFlight(), 0U);
+}
+
+// ----------------------------------------------------------- a defect between two trajectories
+
+TEST_F(MonteCarloAnalysisDriverTest, ASubmissionThatFailsEndsTheAnalysis)
+{
+    // Eight of twelve trajectories are out, and the first one that comes back makes room for the
+    // ninth, which the executor refuses: without an end, the owner would wait for good.
+    DriverOwner owner;
+    owner.breakTheExecutor(FaultyExecutor::Fault::REFUSES, 9);
+    owner.start(11);
+    ASSERT_TRUE(owner.executor.runNext());
+    // Handed over, not reported by the driver.
+    ASSERT_TRUE(owner.endedOnce(EndKind::EXCEPTION));
+    EXPECT_THROW(std::rethrow_exception(owner.ends.front().exception), FaultyExecutor::Refusal);
+    EXPECT_EQ(owner.ends.front().result, nullptr);
+    EXPECT_TRUE(owner.ends.front().message.empty());
+    EXPECT_EQ(owner.executor.abandonedJobs().size(), 7U);
+    EXPECT_TRUE(owner.executor.waitingJobs().empty());
+    EXPECT_EQ(owner.progress, (Progress{{1, 12}}));
+    owner.settle();
+    EXPECT_EQ(owner.ends.size(), 1U);
+}
+
+TEST_F(MonteCarloAnalysisDriverTest, ATrajectoryThatIsNotTakenBackEndsTheAnalysis)
+{
+    // MonteCarloAnalysis::complete() refuses the second report of the nominal trajectory.
+    DriverOwner owner;
+    owner.breakTheExecutor(FaultyExecutor::Fault::REPORTS_TWICE, 1);
+    owner.start(2);
+    ASSERT_TRUE(owner.executor.runNext());
+    ASSERT_TRUE(owner.endedOnce(EndKind::EXCEPTION));
+    EXPECT_NE(bugMessageOf(owner.ends.front().exception).find("a trajectory that is not in flight"),
+              std::string::npos);
+    EXPECT_EQ(owner.executor.abandonedJobs().size(), 2U);
+    EXPECT_EQ(owner.progress, (Progress{{1, 3}}));
+    owner.settle();
+    EXPECT_EQ(owner.ends.size(), 1U);
+}
+
+TEST_F(MonteCarloAnalysisDriverTest, AProgressThatThrowsEndsTheAnalysis)
+{
+    DriverOwner owner;
+    owner.duringProgress = [] { bug("the owner broke"); };
+    owner.start(4);
+    ASSERT_TRUE(owner.executor.runNext());
+    ASSERT_TRUE(owner.endedOnce(EndKind::EXCEPTION));
+    EXPECT_NE(bugMessageOf(owner.ends.front().exception).find("the owner broke"),
+              std::string::npos);
+    EXPECT_EQ(owner.executor.abandonedJobs().size(), 4U);
+    owner.settle();
+    EXPECT_EQ(owner.ends.size(), 1U);
+    EXPECT_EQ(owner.progress.size(), 1U);
+}
+
+TEST_F(MonteCarloAnalysisDriverTest, ASubmissionThatFailsInStartIsTheCallers)
+{
+    // Nothing is told from inside start(): the owner drops the driver, and the two trajectories
+    // that were submitted go with it.
+    DriverOwner owner;
+    owner.breakTheExecutor(FaultyExecutor::Fault::REFUSES, 3);
+    owner.make(4);
+    ASSERT_NE(owner.driver, nullptr);
+    EXPECT_THROW(owner.driver->start(), FaultyExecutor::Refusal);
+    EXPECT_EQ(owner.driver->jobsInFlight(), 2U);
+    owner.driver.reset();
+    EXPECT_EQ(owner.executor.abandonedJobs().size(), 2U);
+    owner.settle();
+    EXPECT_TRUE(owner.progress.empty());
+    EXPECT_TRUE(owner.ends.empty());
+}
+
+TEST_F(MonteCarloAnalysisDriverTest, WhatAnEndThrowsIsReportedAndNoSecondEndFollows)
+{
+    const Gui::Test::RecordingGuardHook hook;
+    DriverOwner                         owner;
+    owner.duringEnd = [] { bug("the owner's end broke"); };
+    owner.start(2);
+    EXPECT_EQ(owner.executor.runAll(), 3U);
+    owner.settle();
+    EXPECT_TRUE(owner.endedOnce(EndKind::SUCCEEDED));
+    ASSERT_EQ(hook.failures().size(), 1U);
+    EXPECT_TRUE(hook.failures().front().message.contains(QStringLiteral("the owner's end broke")));
+}
+
+TEST_F(MonteCarloAnalysisDriverTest, WhatAProgressThrowsAfterTheDriverWentIsReported)
+{
+    const Gui::Test::RecordingGuardHook hook;
+    DriverOwner                         owner;
+    owner.duringProgress = [&owner] {
+        owner.driver.reset();
+        bug("the owner broke");
+    };
+    owner.start(4);
+    ASSERT_TRUE(owner.executor.runNext());
+    owner.settle();
+    EXPECT_TRUE(owner.ends.empty());
+    EXPECT_EQ(owner.executor.abandonedJobs().size(), 4U);
+    ASSERT_EQ(hook.failures().size(), 1U);
+    EXPECT_TRUE(hook.failures().front().message.contains(QStringLiteral("the owner broke")));
 }
 
 // ------------------------------------------------------------------- the owner's interference

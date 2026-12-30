@@ -120,6 +120,7 @@
 #include "print/MonteCarloReportTestSupport.h"
 #include "print/PrintPageChecks.h"
 #include "print/PrintReportGoldens.h"
+#include "print/PrintTemplatesGoldens.h"
 #include "print/PrintedDesignState.h"
 
 namespace QtRocket::Gui
@@ -289,6 +290,51 @@ TEST(PrintExitGoldenList, HoldsTheSixteenExamplesAndNoDesignTwice)
     std::ranges::sort(examples);
     std::ranges::sort(expected);
     EXPECT_EQ(examples, expected);
+}
+
+/// The design files of the family print-report's cases of the kind @p kind.
+[[nodiscard]] std::set<std::string, std::less<>> reportDesigns(std::string_view kind)
+{
+    std::set<std::string, std::less<>> files;
+    for (const PrintReportCase& reportCase : QtRocket::Test::printReportCases(kind))
+    {
+        files.insert(reportCase.design);
+    }
+    return files;
+}
+
+/// The files of the suite's designs that have @p part of the goldens.
+template <class Part>
+[[nodiscard]] std::set<std::string, std::less<>> designsWith(const Part& part)
+{
+    std::set<std::string, std::less<>> files;
+    for (const PrintExitDesign& design : Gui::Test::printExitDesigns())
+    {
+        if (part(design))
+        {
+            files.insert(design.design);
+        }
+    }
+    return files;
+}
+
+// A design whose cases are all on another paper, turned, of some stages or with presets would be
+// left out of the suite, which prints every design one way: it needs a plain case.
+TEST(PrintExitGoldenList, HoldsEveryDesignOfTheFamilies)
+{
+    EXPECT_EQ(designsWith([](const PrintExitDesign& design) { return design.designReport; }),
+              reportDesigns(QtRocket::Test::kPrintReportDesignReport));
+    EXPECT_EQ(designsWith([](const PrintExitDesign& design) { return design.partsDetail; }),
+              reportDesigns(QtRocket::Test::kPrintReportPartsDetail));
+    std::set<std::string, std::less<>> templates;
+    for (const QtRocket::Test::PrintTemplatesDesign& design :
+         QtRocket::Test::printTemplatesDesigns())
+    {
+        templates.insert(design.source);
+    }
+    EXPECT_EQ(
+        designsWith([](const PrintExitDesign& design) { return !design.templatesFile.empty(); }),
+        templates);
 }
 
 TEST(PrintExitGoldenList, HoldsTheDesignsPrintedWithoutAnUpdate)

@@ -157,7 +157,8 @@ class LandingDispersionParameterModel;
 ///   points than OpenRocket's.
 /// - Cancel closes the dialog once the trajectories that were out have come back (Java closes it
 ///   at once, its trajectories still running): the "Cancelling..." label shows meanwhile.
-/// - A failure of the analysis that is an exception (a defect) is reported as an internal error;
+/// - A failure of the analysis that is an exception (a defect) is reported as an internal error,
+///   also when it comes from starting the analysis (the setup card comes back first);
 ///   the refusal of an unsafe extension comes at Run, before the progress card shows (Java shows
 ///   the progress card first and the message when the worker fails).
 /// - The table's columns start at Java's preferred widths, the last stretched (a JTable with

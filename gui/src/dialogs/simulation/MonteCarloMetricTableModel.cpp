@@ -98,6 +98,39 @@ const MonteCarloMetricPlotModel* MonteCarloMetricTableModel::row(int row) const 
     return &m_rows[static_cast<std::size_t>(row)].model;
 }
 
+QString MonteCarloMetricTableModel::columnName(int column)
+{
+    switch (column)
+    {
+        case kMetricColumn:
+            //: LandingDispersionResultsDlg.metrics.col.metric
+            return tr("Metric");
+        case kNominalColumn:
+            //: LandingDispersionResultsDlg.metrics.col.nominal
+            return tr("Nominal");
+        case kMeanColumn:
+            //: LandingDispersionResultsDlg.metrics.col.mean
+            return tr("Mean");
+        case kMedianColumn:
+            //: LandingDispersionResultsDlg.metrics.col.median
+            return tr("Median");
+        case kStandardDeviationColumn:
+            //: LandingDispersionResultsDlg.metrics.col.standardDeviation
+            return tr("Std. dev.");
+        case kP5Column:
+            //: LandingDispersionResultsDlg.metrics.col.p5
+            return tr("P5");
+        case kP95Column:
+            //: LandingDispersionResultsDlg.metrics.col.p95
+            return tr("P95");
+        case kValidColumn:
+            //: LandingDispersionResultsDlg.metrics.col.valid
+            return tr("Valid runs");
+        default:
+            return {};
+    }
+}
+
 QString MonteCarloMetricTableModel::columnToolTip(int column)
 {
     switch (column)
@@ -210,39 +243,6 @@ QString MonteCarloMetricTableModel::textOf(const MetricRow& row, int column) con
             return formatted(unit, statistics->getQuantile(kP5));
         case kP95Column:
             return formatted(unit, statistics->getQuantile(kP95));
-        default:
-            return {};
-    }
-}
-
-QString MonteCarloMetricTableModel::columnName(int column)
-{
-    switch (column)
-    {
-        case kMetricColumn:
-            //: LandingDispersionResultsDlg.metrics.col.metric
-            return tr("Metric");
-        case kNominalColumn:
-            //: LandingDispersionResultsDlg.metrics.col.nominal
-            return tr("Nominal");
-        case kMeanColumn:
-            //: LandingDispersionResultsDlg.metrics.col.mean
-            return tr("Mean");
-        case kMedianColumn:
-            //: LandingDispersionResultsDlg.metrics.col.median
-            return tr("Median");
-        case kStandardDeviationColumn:
-            //: LandingDispersionResultsDlg.metrics.col.standardDeviation
-            return tr("Std. dev.");
-        case kP5Column:
-            //: LandingDispersionResultsDlg.metrics.col.p5
-            return tr("P5");
-        case kP95Column:
-            //: LandingDispersionResultsDlg.metrics.col.p95
-            return tr("P95");
-        case kValidColumn:
-            //: LandingDispersionResultsDlg.metrics.col.valid
-            return tr("Valid runs");
         default:
             return {};
     }

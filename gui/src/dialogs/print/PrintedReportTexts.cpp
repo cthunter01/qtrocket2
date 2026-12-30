@@ -4,7 +4,9 @@
 #include <string>
 #include <utility>
 
+#include "QtRocket/gui/dialogs/simulation/LandingDispersionResultsDialog.h"
 #include "QtRocket/gui/dialogs/simulation/MonteCarloLabels.h"
+#include "QtRocket/gui/dialogs/simulation/MonteCarloMetricTableModel.h"
 #include "QtRocket/gui/plot/LandingDispersionPlot.h"
 #include "QtRocket/gui/plot/MonteCarloMetricPlot.h"
 #include "QtRocket/gui/util/EnumText.h"
@@ -23,6 +25,17 @@
 
 namespace QtRocket::Gui
 {
+
+namespace
+{
+
+/// The header text of the column @p column of the results dialog's metric table.
+[[nodiscard]] std::string metricColumn(int column)
+{
+    return QtStrings::toUtf8(MonteCarloMetricTableModel::columnName(column));
+}
+
+}  // namespace
 
 DesignReportTexts PrintedReportTexts::designReport()
 {
@@ -193,26 +206,20 @@ MonteCarloReportTexts PrintedReportTexts::monteCarloReport()
 
     //: monteCarloReport.metrics.title
     texts.metricsTitle = QtStrings::toUtf8(tr("Flight metrics - %1"));
-    //: LandingDispersionResultsDlg.metrics.col.metric
-    texts.columnMetric = QtStrings::toUtf8(tr("Metric"));
-    //: LandingDispersionResultsDlg.metrics.col.nominal
-    texts.columnNominal = QtStrings::toUtf8(tr("Nominal"));
-    //: LandingDispersionResultsDlg.metrics.col.mean
-    texts.columnMean = QtStrings::toUtf8(tr("Mean"));
-    //: LandingDispersionResultsDlg.metrics.col.median
-    texts.columnMedian = QtStrings::toUtf8(tr("Median"));
-    //: LandingDispersionResultsDlg.metrics.col.standardDeviation
-    texts.columnStandardDeviation = QtStrings::toUtf8(tr("Std. dev."));
-    //: LandingDispersionResultsDlg.metrics.col.p5
-    texts.columnP5 = QtStrings::toUtf8(tr("P5"));
-    //: LandingDispersionResultsDlg.metrics.col.p95
-    texts.columnP95 = QtStrings::toUtf8(tr("P95"));
-    //: LandingDispersionResultsDlg.metrics.col.valid
-    texts.columnValid = QtStrings::toUtf8(tr("Valid runs"));
+    // LandingDispersionResultsDlg.metrics.col.*: the results dialog's table.
+    texts.columnMetric  = metricColumn(MonteCarloMetricTableModel::kMetricColumn);
+    texts.columnNominal = metricColumn(MonteCarloMetricTableModel::kNominalColumn);
+    texts.columnMean    = metricColumn(MonteCarloMetricTableModel::kMeanColumn);
+    texts.columnMedian  = metricColumn(MonteCarloMetricTableModel::kMedianColumn);
+    texts.columnStandardDeviation =
+        metricColumn(MonteCarloMetricTableModel::kStandardDeviationColumn);
+    texts.columnP5    = metricColumn(MonteCarloMetricTableModel::kP5Column);
+    texts.columnP95   = metricColumn(MonteCarloMetricTableModel::kP95Column);
+    texts.columnValid = metricColumn(MonteCarloMetricTableModel::kValidColumn);
 
-    //: LandingDispersionResultsDlg.msg.noSuccessfulLandings
+    // LandingDispersionResultsDlg.msg.noSuccessfulLandings: the results dialog's summary.
     texts.noSuccessfulLandings =
-        QtStrings::toUtf8(tr("No dispersed run produced a landing for this body."));
+        QtStrings::toUtf8(LandingDispersionResultsDialog::noSuccessfulLandingsText());
 
     for (const MonteCarloParameter parameter : kAllMonteCarloParameters)
     {

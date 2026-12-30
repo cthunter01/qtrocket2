@@ -286,9 +286,28 @@ void MonteCarloReportRunDialog::analysisEnded(const End& end)
         finish(end);
         return;
     }
-    const std::shared_ptr<Simulation>& simulation = m_simulations.at(m_current);
-    m_cache->put(simulation, end.result);
-    m_completedBefore += driver->trajectoryCount();
+    try
+    {
+        takeResult(*driver, end);
+    }
+    catch (...)
+    {
+        if (m_end.has_value())
+        {
+            throw;
+        }
+        // Nothing else would close the dialog, as in startNext().
+        finish({.kind      = End::Kind::EXCEPTION,
+                .result    = nullptr,
+                .message   = {},
+                .exception = std::current_exception()});
+    }
+}
+
+void MonteCarloReportRunDialog::takeResult(const MonteCarloAnalysisDriver& driver, const End& end)
+{
+    m_cache->put(m_simulations.at(m_current), end.result);
+    m_completedBefore += driver.trajectoryCount();
     ++m_current;
     if (m_current == m_simulations.size())
     {

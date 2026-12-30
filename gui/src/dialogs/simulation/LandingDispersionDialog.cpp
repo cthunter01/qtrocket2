@@ -817,7 +817,18 @@ void LandingDispersionDialog::startAnalysis()
     m_cancelButton->setDefault(true);
 
     m_driver = std::move(*driver);
-    m_driver->start();
+    try
+    {
+        m_driver->start();
+    }
+    catch (...)
+    {
+        // The analysis could never end: the setup comes back, and the jobs that were submitted go
+        // with the driver.
+        m_driver.reset();
+        restoreSetupAfterFailure();
+        throw;
+    }
 }
 
 void LandingDispersionDialog::plotCachedAnalysis()

@@ -168,6 +168,30 @@ void MonteCarloAnalysisDriver::trajectoryEnded(const std::shared_ptr<State>& sta
                                                const SimulationRun&      run,
                                                const std::exception_ptr& exception)
 {
+    try
+    {
+        takeBack(state, index, run, exception);
+    }
+    catch (...)
+    {
+        if (state->over)
+        {
+            // The owner's: out of ended(), or after it destroyed the driver.
+            throw;
+        }
+        // Nothing else would end the analysis: a trajectory that was not taken in, or that the
+        // executor refused, never completes.
+        const std::exception_ptr defect = std::current_exception();
+        abandonJobs(*state);
+        end(*state,
+            {.kind = End::Kind::EXCEPTION, .result = nullptr, .message = {}, .exception = defect});
+    }
+}
+
+void MonteCarloAnalysisDriver::takeBack(const std::shared_ptr<State>& state, int index,
+                                        const SimulationRun&      run,
+                                        const std::exception_ptr& exception)
+{
     state->jobs.erase(index);
     const bool wasRunning = !state->analysis.isFinished();
     state->analysis.complete(index, run, exception);

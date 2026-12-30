@@ -20,9 +20,11 @@ namespace QtRocket::Gui
 /// that OpenRocket prints them in English whatever its language; here they can be translated like
 /// every other text. Those of the Monte Carlo report are texts of messages.properties
 /// (monteCarloReport.*, and LandingDispersionResultsDlg.* where the report borrows the results
-/// dialog's). A text that the GUI shows elsewhere under the same key is that one: the parameters',
-/// distributions' and metrics' names of MonteCarloLabels, and what LandingDispersionPlot::texts()
-/// and MonteCarloMetricPlot::texts() have of the charts'.
+/// dialog's). A text that the GUI shows elsewhere under the same key is that one, translated once:
+/// the parameters', distributions' and metrics' names of MonteCarloLabels, the metric table's
+/// headers (MonteCarloMetricTableModel::columnName()), the text of a body without a landing
+/// (LandingDispersionResultsDialog::noSuccessfulLandingsText()), and what
+/// LandingDispersionPlot::texts() and MonteCarloMetricPlot::texts() have of the charts'.
 ///
 /// The names of component types and of shapes that a report prints are translated by a function
 /// each (PartsDetailTexts::componentTypeName and shapeName), through enumText(). The units, "R50",

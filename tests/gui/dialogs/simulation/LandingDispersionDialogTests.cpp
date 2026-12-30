@@ -72,6 +72,7 @@
 #include "SimulationRunTestSupport.h"
 #include "TestGuiServices.h"
 #include "dialogs/simulation/EndingExtension.h"
+#include "dialogs/simulation/FaultyExecutor.h"
 #include "rocket/TestRockets.h"
 #include "widgets/WidgetTestSupport.h"
 
@@ -1015,6 +1016,36 @@ TEST_F(LandingDispersionDialogTest, AnExceptionIsReportedAndTheSetupComesBack)
     EXPECT_EQ(scene.results(), nullptr);
     dialog.closeButton().click();
     deleteClosedDialogs();
+    EXPECT_EQ(scene.pauses, (std::vector<bool>{true, false}));
+}
+
+TEST_F(LandingDispersionDialogTest, AnAnalysisThatCannotStartBringsTheSetupBack)
+{
+    // The executor refuses the third trajectory: the analysis could never end.
+    const Gui::Test::RecordingGuardHook hook;
+    SetupScene                          scene;
+    Gui::Test::FaultyExecutor faulty(scene.executor(), Gui::Test::FaultyExecutor::Fault::REFUSES,
+                                     3);
+    scene.dialogServices.setSimulationExecutor(&faulty);
+    scene.executor().setMode(Executor::Mode::STEPPED);
+    const LandingDispersionDialog& dialog = scene.open();
+    setRunsAndSeed(dialog, 5, 99);
+    dialog.runButton().click();
+    EXPECT_FALSE(dialog.isRunning());
+    EXPECT_TRUE(showsTheSetupCard(dialog, false));
+    // The two that were submitted are abandoned, and the defect is reported.
+    EXPECT_EQ(scene.executor().abandonedJobs().size(), 2U);
+    EXPECT_EQ(scene.executor().runAll(), 0U);
+    EXPECT_EQ(hook.failures().size(), 1U);
+    // Run works again, with an executor that takes the trajectories.
+    dialog.runButton().click();
+    EXPECT_TRUE(showsTheProgress(dialog, QStringLiteral("Completed trajectory 0 of 6"), 0));
+    EXPECT_EQ(dialog.jobsInFlight(), 6U);
+    dialog.cancelButton().click();
+    QCoreApplication::processEvents();
+    deleteClosedDialogs();
+    EXPECT_EQ(scene.openDialogs(), 0);
+    EXPECT_EQ(hook.failures().size(), 1U);
     EXPECT_EQ(scene.pauses, (std::vector<bool>{true, false}));
 }
 

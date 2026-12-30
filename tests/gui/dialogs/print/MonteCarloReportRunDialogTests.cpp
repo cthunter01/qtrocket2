@@ -8,6 +8,7 @@
 #include <optional>
 #include <stop_token>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <QApplication>
@@ -39,15 +40,20 @@
 #include "QtRocket/gui/util/SimulationExecutor.h"
 #include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/simulation/Simulation.h"
+#include "QtRocket/simulation/SimulationConditions.h"
 #include "QtRocket/simulation/SimulationRun.h"
+#include "QtRocket/simulation/extension/AbstractSimulationExtension.h"
+#include "QtRocket/simulation/extension/SimulationExtension.h"
 #include "QtRocket/simulation/montecarlo/MonteCarloResult.h"
 #include "QtRocket/util/BugError.h"
+#include "QtRocket/util/Config.h"
 #include "RecordingGuardHook.h"
 #include "ScriptedUserPrompts.h"
 #include "SimulationRunTestSupport.h"
 #include "TestGuiServices.h"
 #include "dialogs/print/MonteCarloReportOptionsPins.h"
 #include "dialogs/simulation/EndingExtension.h"
+#include "dialogs/simulation/FaultyExecutor.h"
 
 // The run dialog of the printed Monte Carlo report (swing gui/dialogs/MonteCarloReportRunDialog):
 // what it shows, its analyses one after another into the cache, Cancel at every moment, its
@@ -491,6 +497,107 @@ TEST_F(MonteCarloReportRunDialogTest, AnAnalysisThatCannotStartEndsTheDialog)
     ASSERT_EQ(hook.failures().size(), 1U);
     EXPECT_EQ(hook.failures().front().kind, Guard::Failure::Kind::BUG);
     EXPECT_TRUE(scene.isCached(scene.first()));
+}
+
+/// Ends the runs of @p dialog as the user's Cancel does when it is still open, where a test expects
+/// it to have closed by itself: that test fails instead of waiting for good.
+void closeWhatStayedOpen(ReportRunScene& scene, const MonteCarloReportRunDialog& dialog)
+{
+    if (!dialog.isVisible())
+    {
+        return;
+    }
+    ADD_FAILURE() << "the dialog is still open";
+    dialog.cancelButton().click();
+    scene.executor().runAll();
+}
+
+TEST_F(MonteCarloReportRunDialogTest, ADefectBetweenTwoTrajectoriesEndsTheDialog)
+{
+    // The executor refuses the ninth trajectory, submitted when the first one has come back.
+    const Gui::Test::RecordingGuardHook hook;
+    ReportRunScene                      scene(11, 2);
+    Gui::Test::FaultyExecutor faulty(scene.executor(), Gui::Test::FaultyExecutor::Fault::REFUSES,
+                                     9);
+    scene.dialogServices.setSimulationExecutor(&faulty);
+    EXPECT_FALSE(scene.run([&](MonteCarloReportRunDialog& dialog) {
+        nextTurn();
+        EXPECT_EQ(dialog.jobsInFlight(), 8U);
+        EXPECT_TRUE(scene.executor().runNext());
+        EXPECT_TRUE(hook.failures().empty());
+        closeWhatStayedOpen(scene, dialog);
+    }));
+    ASSERT_EQ(hook.failures().size(), 1U);
+    EXPECT_EQ(hook.failures().front().context, QStringLiteral("Monte Carlo analysis"));
+    EXPECT_TRUE(
+        hook.failures().front().message.contains(QStringLiteral("the executor refused the job")));
+    EXPECT_TRUE(scene.services.prompts().prompts().empty());
+    EXPECT_EQ(scene.executor().abandonedJobs().size(), 7U);
+    EXPECT_TRUE(scene.executor().waitingJobs().empty());
+    EXPECT_FALSE(scene.isCached(scene.first()));
+}
+
+/// An extension, safe for an analysis, whose configuration cannot be read any more once @p broken
+/// is true: the cache reads it when it keeps a result.
+class UnreadableExtension final : public AbstractSimulationExtension
+{
+public:
+    explicit UnreadableExtension(std::shared_ptr<bool> broken)
+      : AbstractSimulationExtension("test.UnreadableExtension", "Unreadable extension"),
+        m_broken(std::move(broken))
+    {
+    }
+
+    [[nodiscard]] bool isMonteCarloSafe() const override { return true; }
+
+    void initialize(SimulationConditions& /*conditions*/) override { }
+
+    [[nodiscard]] Config getConfig() const override
+    {
+        if (*m_broken)
+        {
+            bug("the configuration cannot be read");
+        }
+        return AbstractSimulationExtension::getConfig();
+    }
+
+    [[nodiscard]] std::unique_ptr<SimulationExtension> clone() const override
+    {
+        return std::make_unique<UnreadableExtension>(*this);
+    }
+
+private:
+    std::shared_ptr<bool> m_broken;
+};
+
+TEST_F(MonteCarloReportRunDialogTest, AResultThatCannotBeKeptEndsTheDialog)
+{
+    const Gui::Test::RecordingGuardHook hook;
+    ReportRunScene                      scene;
+    const auto                          broken = std::make_shared<bool>(false);
+    scene.first().getSimulationExtensions().push_back(
+        std::make_shared<UnreadableExtension>(broken));
+    scene.first().notifyExtensionsChanged();
+    EXPECT_FALSE(scene.run([&](MonteCarloReportRunDialog& dialog) {
+        // The runs read the configuration too: it breaks once the last trajectory of the first
+        // analysis has come back well.
+        QObject::connect(&dialog.progressBar(), &QProgressBar::valueChanged, &dialog,
+                         [&broken](int completed) { *broken = completed == 3; });
+        nextTurn();
+        EXPECT_EQ(scene.executor().runAll(), 3U);
+        EXPECT_EQ(dialog.progressBar().value(), 3);
+        nextTurn();
+        closeWhatStayedOpen(scene, dialog);
+    }));
+    *broken = false;
+    ASSERT_EQ(hook.failures().size(), 1U);
+    EXPECT_EQ(hook.failures().front().kind, Guard::Failure::Kind::BUG);
+    EXPECT_EQ(hook.failures().front().context, QStringLiteral("Monte Carlo analysis"));
+    EXPECT_TRUE(hook.failures().front().message.contains(
+        QStringLiteral("the configuration cannot be read")));
+    EXPECT_FALSE(scene.isCached(scene.first()));
+    // The second analysis never started.
+    EXPECT_EQ(scene.executor().submittedJobs().size(), 3U);
 }
 
 TEST_F(MonteCarloReportRunDialogTest, TheDialogMayGoWithItsOwner)

@@ -1,6 +1,7 @@
 // The printed reports' texts in the GUI's language (dialogs/print/PrintedReportTexts): in English
 // they are the core's defaults, which the core's golden tests hold against OpenRocket's reports,
-// and every one of them goes through tr(). No JUnit test covers OpenRocket's constants.
+// and every one of them goes through tr(), those that the results dialog shows too through the
+// dialog's own. No JUnit test covers OpenRocket's constants.
 
 #include "QtRocket/gui/dialogs/print/PrintedReportTexts.h"
 
@@ -12,10 +13,17 @@
 #include <utility>
 #include <vector>
 
+#include <QCoreApplication>
+#include <QString>
+#include <QTranslator>
+#include <Qt>
+
 #include <gtest/gtest.h>
 
 #include "GuiTestSupport.h"
 #include "QtRocket/document/OpenRocketDocument.h"
+#include "QtRocket/gui/dialogs/simulation/MonteCarloMetricTableModel.h"
+#include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/print/DesignReportTexts.h"
 #include "QtRocket/print/MonteCarloReportChartTexts.h"
 #include "QtRocket/print/MonteCarloReportTexts.h"
@@ -23,6 +31,7 @@
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/rocket/TransitionShape.h"
+#include "dialogs/simulation/MonteCarloMetricsTestSupport.h"
 #include "print/PrintPageChecks.h"
 #include "util/MarkingTranslator.h"
 
@@ -229,6 +238,74 @@ TEST_F(PrintedReportTextsTest, EveryTextIsTranslated)
               marked(textsOf(MonteCarloReportTexts())));
     EXPECT_EQ(textsOf(PrintedReportTexts::monteCarloReportCharts()),
               marked(textsOf(MonteCarloReportChartTexts())));
+}
+
+/// A translator that knows every text: "<context>: <English text>".
+class ContextTranslator final : public QTranslator
+{
+public:
+    [[nodiscard]] QString translate(const char* context, const char* sourceText,
+                                    const char* /*disambiguation*/, int /*n*/) const override
+    {
+        return QString::fromUtf8(context) + QStringLiteral(": ") + QString::fromUtf8(sourceText);
+    }
+
+    [[nodiscard]] bool isEmpty() const override { return false; }
+};
+
+/// Installs a ContextTranslator for as long as it lives.
+class InstalledContextTranslator
+{
+public:
+    InstalledContextTranslator() { QCoreApplication::installTranslator(&m_translator); }
+    ~InstalledContextTranslator() { QCoreApplication::removeTranslator(&m_translator); }
+    InstalledContextTranslator(const InstalledContextTranslator&)            = delete;
+    InstalledContextTranslator& operator=(const InstalledContextTranslator&) = delete;
+    InstalledContextTranslator(InstalledContextTranslator&&)                 = delete;
+    InstalledContextTranslator& operator=(InstalledContextTranslator&&)      = delete;
+
+private:
+    ContextTranslator m_translator;
+};
+
+/// The headers of the results dialog's metric table, column by column.
+[[nodiscard]] std::vector<std::string> metricTableHeaders()
+{
+    const MonteCarloMetricTableModel table(Gui::Test::handMadeMetricsResult(), "Simulation 1");
+    std::vector<std::string>         headers;
+    for (int column = 0; column < table.columnCount(); ++column)
+    {
+        headers.push_back(QtStrings::toUtf8(table.headerData(column, Qt::Horizontal).toString()));
+    }
+    return headers;
+}
+
+/// The headers of the report's metric tables, in the order of the results dialog's.
+[[nodiscard]] std::vector<std::string> metricColumnsOf(const MonteCarloReportTexts& texts)
+{
+    return {texts.columnMetric,
+            texts.columnNominal,
+            texts.columnMean,
+            texts.columnMedian,
+            texts.columnStandardDeviation,
+            texts.columnP5,
+            texts.columnP95,
+            texts.columnValid};
+}
+
+TEST_F(PrintedReportTextsTest, WhatTheResultsDialogShowsTooIsTranslatedOnce)
+{
+    // LandingDispersionResultsDlg.metrics.col.* and msg.noSuccessfulLandings: a translation of the
+    // dialog's text is the report's.
+    const InstalledContextTranslator translator;
+    const MonteCarloReportTexts      texts = PrintedReportTexts::monteCarloReport();
+    EXPECT_EQ(metricColumnsOf(texts), metricTableHeaders());
+    // The context is asked for: without it the texts would be the same whoever translates them.
+    EXPECT_TRUE(texts.columnMetric.contains("MonteCarloMetricTableModel: ")) << texts.columnMetric;
+    EXPECT_EQ(
+        texts.noSuccessfulLandings,
+        "QtRocket::Gui::LandingDispersionResultsDialog: No dispersed run produced a landing for "
+        "this body.");
 }
 
 /// Success when @p texts names the type of every component of the example @p file as the component

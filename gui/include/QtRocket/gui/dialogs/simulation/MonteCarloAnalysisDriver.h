@@ -51,12 +51,16 @@ class SimulationExecutor;
 ///     SimulationCancelledException), with its message, or "CancellationException" for a blank one:
 ///     what Java shows of the ExecutionException of a CancellationException;
 ///   - EXCEPTION: an exception that left a trajectory (a defect of the program, an extension or a
-///     listener), for Guard.
+///     listener), or one thrown while a trajectory that came back was dealt with (by the analysis
+///     that takes it in or gives the result, by the executor that is given the next one, by
+///     progressed()), for Guard. What ended() throws, and what progressed() throws after it
+///     destroyed the driver, goes to the executor, which reports it: there is no second end.
 ///   Before a FAILED and an EXCEPTION the driver has abandoned the jobs still out, so that at every
 ///   ended() none is out (jobsInFlight() is 0).
 /// Both come from a callback of the executor, but for a CANCELLED with no job out, which comes from
-/// inside cancel(). None comes from inside start(). In a callback of the executor nothing may wait
-/// for a run (SimulationExecutor's class comment): no other run dialog is opened there.
+/// inside cancel(). None comes from inside start(), which throws instead. In a callback of the
+/// executor nothing may wait for a run (SimulationExecutor's class comment): no other run dialog is
+/// opened there.
 ///
 /// The owner may destroy the driver at any time, in either callback too: the jobs still out are
 /// abandoned, and no callback comes any more. So it may capture itself in the callbacks when the
@@ -84,7 +88,7 @@ public:
             SUCCEEDED,  ///< every trajectory completed: `result`
             CANCELLED,  ///< cancel()
             FAILED,     ///< a trajectory cancelled itself: `message`
-            EXCEPTION,  ///< an exception left a trajectory: `exception`
+            EXCEPTION,  ///< a defect, of a trajectory or of what is done with one: `exception`
         };
 
         Kind kind{Kind::CANCELLED};
@@ -121,7 +125,9 @@ public:
     MonteCarloAnalysisDriver(MonteCarloAnalysisDriver&&)                 = delete;
     MonteCarloAnalysisDriver& operator=(MonteCarloAnalysisDriver&&)      = delete;
 
-    /// Submits the first trajectories. Nothing for an analysis that was cancelled before.
+    /// Submits the first trajectories. Nothing for an analysis that was cancelled before. What a
+    /// submission throws passes through: the analysis can then never end by itself, and its owner
+    /// destroys the driver (the trajectories submitted before are abandoned with it).
     /// @throws BugError when it was started before
     void start();
 
@@ -143,9 +149,13 @@ public:
 private:
     /// Submits the next jobs up to the cap.
     static void submitMore(const std::shared_ptr<State>& state);
-    /// The job @p index came back with @p run and @p exception.
+    /// The job @p index came back with @p run and @p exception: takeBack(), and the end of an
+    /// analysis whose trajectory could not be taken back.
     static void trajectoryEnded(const std::shared_ptr<State>& state, int index,
                                 const SimulationRun& run, const std::exception_ptr& exception);
+    /// Hands the job @p index to the analysis, and tells and does what follows.
+    static void takeBack(const std::shared_ptr<State>& state, int index, const SimulationRun& run,
+                         const std::exception_ptr& exception);
     /// Tells progressed().
     static void tellProgress(const State& state);
     /// Tells @p end to ended(), once.

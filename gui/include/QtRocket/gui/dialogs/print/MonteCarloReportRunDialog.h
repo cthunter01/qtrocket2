@@ -54,7 +54,8 @@ class SimulationExecutor;
 ///   beside whatever the user does next).
 /// - A simulation without landing-dispersion settings is a BugError (Java leaves it out without a
 ///   word; nobody asks for one: MonteCarloReportOptionsDialog::ask() gives none).
-/// - An exception that leaves a trajectory (a defect) is reported as an internal error, as the
+/// - An exception that leaves a trajectory, or that starting an analysis, dealing with a trajectory
+///   that came back or keeping a result throws (a defect), is reported as an internal error, as the
 ///   setup dialog's (LandingDispersionDialog), where Java shows its message.
 class MonteCarloReportRunDialog final : public QDialog
 {
@@ -120,8 +121,12 @@ private:
     /// The trajectory number @p completed of the analysis m_current has completed (Java's
     /// process()).
     void showProgress(int completed);
-    /// The analysis m_current has ended (Java's done()).
+    /// The analysis m_current has ended (Java's done()); what taking its result throws ends the
+    /// dialog.
     void analysisEnded(const End& end);
+    /// The analysis m_current, @p driver's, SUCCEEDED as @p end says: its result into the cache,
+    /// and the next analysis or the end.
+    void takeResult(const MonteCarloAnalysisDriver& driver, const End& end);
     /// The user's Cancel (Java's cancel()).
     void cancel();
     /// Closes the dialog, whose runs have ended as @p end says.
