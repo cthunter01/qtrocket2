@@ -34,21 +34,13 @@ report); the exported files and the printed pages are checked against OpenRocket
   - Linux: GCC 14+ or Clang 18+
   - macOS: Xcode 16.3+ or its Command Line Tools (Apple Clang 17+)
   - Windows: Visual Studio 2022 17.7+ (MSVC) with the "Desktop development with C++" workload
-- Qt 6.8 or newer, for the GUI: the modules Core, Gui, Widgets, Svg, OpenGL and OpenGLWidgets (the last two are part
-  of qtbase, as the first three are), and Test for the tests. The 3D views need OpenGL 3.2 with the core profile
-  at run time (macOS gives 4.1); on Windows that takes the graphics card's own driver, as Qt's software OpenGL
-  there (opengl32sw) is OpenGL 3.0. Without Qt, configure with `-DQTROCKET_BUILD_GUI=OFF` (for example
+- Qt 6.12.1 or newer, for the GUI: the modules Core, Gui, Widgets, Svg, OpenGL and OpenGLWidgets (all of qtbase but
+  Svg, which is qtsvg's), and Test for the tests. Many Linux distributions have an older Qt, which
+  CMake refuses with a message that names it: [Installing Qt](#installing-qt) has the steps for each system. On a Mac,
+  Qt 6.12.1 needs macOS 14.4 or newer. The 3D views need OpenGL 3.2 with the core profile at run time (macOS gives
+  4.1); on Windows that takes the graphics card's own driver, as Qt's software OpenGL there (opengl32sw) is OpenGL 3.0.
+  Without Qt, configure with `-DQTROCKET_BUILD_GUI=OFF` (for example
   `cmake --preset clang-debug -DQTROCKET_BUILD_GUI=OFF`): that builds the core and the command-line tool alone.
-  CMake finds Qt where the system installs it, or through `CMAKE_PREFIX_PATH` (the directory that holds Qt's
-  `lib/cmake/Qt6`):
-  - Fedora: `sudo dnf install qt6-qtbase-devel qt6-qtsvg-devel`
-  - Arch Linux: `sudo pacman -S qt6-base qt6-svg`
-  - Debian 13+ and Ubuntu 25.04+: `sudo apt install qt6-base-dev qt6-svg-dev` (Ubuntu 24.04's Qt 6.4 is too old:
-    use Qt's online installer or [aqtinstall](https://github.com/miurahr/aqtinstall) there)
-  - macOS: Qt's online installer or aqtinstall (the macOS build of Qt 6.8 or newer), or Homebrew's `qt`
-  - Windows: Qt's online installer or aqtinstall, the "MSVC 2022 64-bit" build of Qt 6.8 or newer; put its `bin`
-    directory on `PATH` (the program and the tests load Qt's DLLs from there) and pass its directory as
-    `CMAKE_PREFIX_PATH` unless `bin` is already on `PATH` when CMake configures
 - Optional: clang-tidy, clang-format, llvm-cov/llvm-profdata (coverage), Doxygen (docs), ccache. On Linux, Xvfb's
   `xvfb-run` for the tests that draw with OpenGL (the ctest `gui.opengl`, which is left out without it; Fedora
   `xorg-x11-server-Xvfb`, Arch Linux `xorg-server-xvfb`, Debian and Ubuntu `xvfb`).
@@ -58,6 +50,70 @@ The libraries are taken from the system when installed, otherwise downloaded at 
 project (`cmake/Dependencies.cmake`): pugixml (XML), minizip-ng with zlib (zip and gzip), SQLite (the motor
 database) and fast_float (number parsing); GoogleTest and nlohmann_json for the tests only, rocketplot 0.8.0 (the
 plots) for the GUI only. The release archives always build them from source.
+
+<a id="installing-qt"></a>
+
+### Installing Qt
+At the end of December 2026 the systems' own packages have:
+
+| System | Qt | |
+| --- | --- | --- |
+| Arch Linux | 6.12.1 | `sudo pacman -S qt6-base qt6-svg` |
+| openSUSE Tumbleweed | 6.12.1 | `sudo zypper install qt6-base-devel qt6-svg-devel` |
+| Fedora 44 and 45 | 6.11 | too old (Rawhide has 6.12.1) |
+| Debian 13 | 6.8 | too old (Debian testing has 6.11) |
+| Ubuntu 26.04 LTS, 26.10 | 6.10, 6.11 | too old |
+| macOS, Homebrew | 6.12.1 | `brew install qtbase qtsvg` (ready built for Apple silicon only) |
+| Windows | none | |
+
+Where the system's Qt is too old or missing, install Qt 6.12.1 beside it in one of two ways:
+
+- Qt's [online installer](https://www.qt.io/download-qt-installer-oss), which asks for a free Qt account: under
+  Qt 6.12.1 choose "Desktop" on Linux, "macOS" on a Mac and "MSVC 2022 64-bit" on Windows.
+- [aqtinstall](https://github.com/miurahr/aqtinstall), a Python program that fetches the same files without an account.
+  On Linux (on a Mac the last line is
+  `~/aqt/bin/aqt install-qt mac desktop 6.12.1 clang_64 --archives qtbase qtsvg --outputdir ~/Qt`):
+
+  ```sh
+  python3 -m venv ~/aqt
+  ~/aqt/bin/pip install aqtinstall
+  ~/aqt/bin/aqt install-qt linux desktop 6.12.1 linux_gcc_64 --archives qtbase qtsvg icu --outputdir ~/Qt
+  ```
+
+  On Windows its newest release, 3.3.0, does not find Qt 6.11 and newer; this commit of its development branch does
+  (pip fetches it with Git):
+
+  ```powershell
+  py -m venv $HOME\aqt
+  & $HOME\aqt\Scripts\pip install "git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4"
+  & $HOME\aqt\Scripts\aqt install-qt windows desktop 6.12.1 win64_msvc2022_64 --archives qtbase qtsvg --outputdir C:\Qt
+  ```
+
+On Linux, Qt's own build needs OpenGL's headers and some libraries of the system, most of which a desktop has already:
+
+- Fedora: `sudo dnf install mesa-libGL-devel mesa-libEGL fontconfig glib2 dbus-libs libxkbcommon-x11 libwayland-cursor
+  libwayland-egl xcb-util-cursor xcb-util-wm xcb-util-keysyms` (and `python3-devel` on Fedora 45, for aqtinstall: its
+  Python is so new that pip compiles one of the packages)
+- Debian and Ubuntu: `sudo apt install libgl-dev libegl1 libdbus-1-3 libfontconfig1 libglib2.0-0 libxkbcommon-x11-0
+  libwayland-cursor0 libwayland-egl1 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0`
+
+CMake finds the system's Qt by itself. For a Qt elsewhere, name its directory, the one that holds `lib/cmake/Qt6`, in
+the environment variable `CMAKE_PREFIX_PATH`; the presets take it over:
+
+```sh
+export CMAKE_PREFIX_PATH=~/Qt/6.12.1/gcc_64    # on a Mac: ~/Qt/6.12.1/macos
+cmake --workflow --preset dev
+```
+
+```powershell
+$env:CMAKE_PREFIX_PATH = "C:\Qt\6.12.1\msvc2022_64"
+$env:PATH = "C:\Qt\6.12.1\msvc2022_64\bin;$env:PATH"    # the program and the tests load Qt's DLLs from there
+cmake --workflow --preset dev-msvc
+```
+
+A build directory remembers its Qt, so the variable is needed only when it is configured for the first time;
+`cmake --preset clang-debug -DCMAKE_PREFIX_PATH=<directory>` does the same without the variable. After a change of Qt,
+configure anew: `cmake --fresh --preset <preset>`.
 
 ## Build
 Linux and macOS:
@@ -95,11 +151,11 @@ Separate steps: `cmake --preset <p>`, `cmake --build --preset <p>`, `ctest --pre
 CI (GitHub Actions) builds and tests on all three in eight jobs: Linux (`ci-gcc`, `ci-clang`, and `asan` and
 `tidy` in two jobs each, the workflows `asan-core` and `asan-gui`, `tidy-core` and `tidy-gui`, which build and test
 the core's and the GUI's halves), macOS (`ci-clang`) and Windows (`ci-msvc`), with the GUI: against the newest Qt
-on Linux (Arch Linux's packages) and Qt 6.8.3, the oldest Qt supported, on macOS and Windows. A ninth job checks
-the formatting (clang-format). The tests that draw with OpenGL (`gui.opengl`) run on Linux under Xvfb (Mesa's
-llvmpipe) and must pass there; macOS runs them too (Apple's software renderer), and skips them where no OpenGL
-context can be made. Windows CI leaves them out: Qt's software OpenGL there (opengl32sw) is OpenGL 3.0, without the
-3.2 core profile the 3D view needs.
+on Linux (Arch Linux's packages) and Qt 6.12.1, the oldest Qt supported, on macOS and Windows. A ninth job checks
+the formatting (clang-format). A push to a branch named `packaging/...` starts none of them. The tests that draw with
+OpenGL (`gui.opengl`) run on Linux under Xvfb (Mesa's llvmpipe) and must pass there; macOS runs them too (Apple's
+software renderer), and skips them where no OpenGL context can be made. Windows CI leaves them out: Qt's software
+OpenGL there (opengl32sw) is OpenGL 3.0, without the 3.2 core profile the 3D view needs.
 The `tsan` preset runs in no CI job: it is run locally after a change to the simulations or their threads.
 
 API docs: `cmake --build --preset clang-debug --target docs`, then open `build/clang-debug/docs/html/index.html`.
@@ -236,7 +292,7 @@ start. The thrust-curve and preset files whose contents it cannot import are lis
 window opens; other problems (a listed file that is missing or cannot be opened) are not shown, as OpenRocket only
 writes them to its log, and special files such as named pipes are skipped.
 
-It needs a desktop and, at run time, the Qt it was built with (Qt 6.8 or newer, the modules of
+It needs a desktop and, at run time, the Qt it was built with (Qt 6.12.1 or newer, the modules of
 [Requirements](#requirements); on Windows, Qt's `bin` on `PATH`). By default it uses the platform's widget style
 and follows its light or dark scheme. Its preferences are kept in an INI file: `~/.config/QtRocket/QtRocket.ini`
 on Linux (under `$XDG_CONFIG_HOME` when that is set) and macOS, `%APPDATA%\QtRocket\QtRocket.ini` on Windows;

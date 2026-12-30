@@ -17,6 +17,9 @@ with GoogleTest. Cross-platform: Linux (GCC, Clang), macOS (Apple Clang) and Win
 
 ## Commands
 - Build and test (Clang Debug): `cmake --workflow --preset dev`
+- The GUI needs Qt 6.12.1 or newer: where the distribution's Qt is older (Fedora 44 and 45, Debian, Ubuntu), one from
+  Qt's installer or aqtinstall (README, "Installing Qt"), its directory in the environment variable
+  `CMAKE_PREFIX_PATH` when a build directory is first configured, and `cmake --fresh --preset <p>` after a change of Qt
 - Rebuild only: `cmake --build --preset clang-debug`
 - Test only: `ctest --preset clang-debug`
 - One test: `ctest --preset clang-debug -R 'BodyTube\.'` or
@@ -37,8 +40,8 @@ with GoogleTest. Cross-platform: Linux (GCC, Clang), macOS (Apple Clang) and Win
   `QTROCKET_TEST_OPENGL=1 QT_QPA_PLATFORM=offscreen xvfb-run -a build/clang-debug/bin/QtRocket_gui_tests
   --gtest_filter='*OpenGl*.*'` (without `QT_QPA_PLATFORM` the test program takes offscreen; it keeps Xvfb's
   `DISPLAY` only with `QTROCKET_TEST_OPENGL`); macOS: cocoa with Apple's software renderer; Windows:
-  `QT_OPENGL=software` (`opengl32sw.dll`, whose Mesa in Qt 6.8.3 gives OpenGL 3.0 without the core profile: the
-  suites skip, and CI's Windows job leaves them out). Without a context it skips, and fails where
+  `QT_OPENGL=software` (`opengl32sw.dll`, whose Mesa 11.2.2, the same in Qt 6.12.1 as in 6.8.3, gives OpenGL 3.0 without
+  the core profile: the suites skip, and CI's Windows job leaves them out). Without a context it skips, and fails where
   `QTROCKET_REQUIRE_OPENGL` is set (Linux CI); `-DQTROCKET_OPENGL_TESTS=OFF` (or that environment variable, OFF, at
   a build directory's first configure) leaves it out
 - The tool: `build/clang-debug/bin/QtRocket_cli info "data/examples/A simple model rocket.ork"` (and `--help`); the
@@ -66,7 +69,8 @@ Releases: the `Release` GitHub workflow (`.github/workflows/release.yml`) runs o
 `CMakeLists.txt` (keep `project(QtRocket VERSION x.y.z` on one line: the workflow reads it with sed). An archive
 holds what the `install()` rules install: `bin/QtRocket_cli`, `share/QtRocket/` (the contents of `data/`) and
 `share/doc/QtRocket/` (LICENSE, NOTICE, README.md); the `dist-*` presets build no GUI (until Milestone 9). Start
-the workflow or create a tag only when the user asks.
+the workflow or create a tag only when the user asks. A push to a branch named `packaging/...`, where packaging is
+tried, starts no CI (`.github/workflows/ci.yml`).
 
 ## Layout
 - `include/QtRocket/<subsystem>/`: public headers (some subsystems have subdirectories: `file/openrocket/`,
@@ -615,7 +619,8 @@ boundaries of OpenGL and QPdfWriter (section GUI); a new subsystem or area is ad
   `FETCHCONTENT_TRY_FIND_PACKAGE_MODE=NEVER` (an installed rocketplot has no sanitizer instrumentation)
 
 ## GUI
-Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; Test for the tests). The option
+Qt 6 Widgets, Qt 6.12.1 or newer on every platform (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; Test for the
+tests; `cmake/Dependencies.cmake` names an older Qt it finds and says what to install). The option
 `QTROCKET_BUILD_GUI` (ON, with Qt required) builds it; `-DQTROCKET_BUILD_GUI=OFF` builds the core and the CLI alone.
 - Areas of `gui/`, in include order (each includes only those before it, and any subsystem of the core):
   `util` → `settings` → `binding` → `widgets` → `plot` → `tree` → `figure3d` (the 3D view: OpenGL, its renderer
@@ -914,10 +919,12 @@ Qt 6 Widgets, Qt 6.8 or newer (Core, Gui, Widgets, Svg, OpenGL, OpenGLWidgets; T
   `PrintSettingsDialog::edit()` gives the settings back and stores nothing, and `MonteCarloReportOptionsDialog::ask()`
   gives the simulations chosen (over `MonteCarloReportTableModel`; a dialog of its own, no `UserPrompts` question)
 - Every Qt target calls `QtRocket_configure_qt_target()`: per-target AUTOMOC and `QT_NO_KEYWORDS` (also PUBLIC on
-  `QtRocket_gui`: the core's `Signal::emit()`), `QT_ENABLE_STRICT_MODE_UP_TO=0x060800`,
-  `QT_WARN_DEPRECATED_UP_TO=0x060800`, `QT_NO_CAST_FROM_ASCII`. So `Q_SIGNALS`/`Q_EMIT`, no `Q_SLOTS` (connect
-  member function pointers or lambdas, always with a context object, also for a queued call), and nothing newer
-  than Qt 6.8 or deprecated by it (CI builds Qt 6.8.3 on macOS and Windows, the newest on Linux)
+  `QtRocket_gui`: the core's `Signal::emit()`), `QT_ENABLE_STRICT_MODE_UP_TO=0x060C00`,
+  `QT_WARN_DEPRECATED_UP_TO=0x060C00`, `QT_NO_CAST_FROM_ASCII`. So `Q_SIGNALS`/`Q_EMIT`, no `Q_SLOTS` (connect
+  member function pointers or lambdas, always with a context object, also for a queued call), a
+  `QMetaObject::Connection` given to `disconnect()` is not `const`, `<QDebug>` and `<QVariant>` bring no container
+  headers (`QT_LEAN_HEADERS`), and nothing newer than Qt 6.12.1 or deprecated by 6.12 (CI builds Qt 6.12.1 on macOS
+  and Windows, the newest on Linux)
 - Every header is listed with its source in its area's `CMakeLists.txt` (AUTOMOC reads only listed headers: an
   unlisted `Q_OBJECT` header fails to link, "undefined reference to vtable"; `QtRocket_automoc_follows_sources()`
   makes AUTOMOC run again when a list changes). Resources only through the `qt_add_resources()` call in
@@ -1244,10 +1251,9 @@ The `tidy` preset and CI run clang-tidy (`.clang-tidy`) with warnings as errors:
   lacks, from PyPI: `python3 -m venv <dir> && <dir>/bin/pip install clang-tidy==23.1.3 clang-format==23.1.3` (a 22
   where the system has a 23), then after a `tidy` preset build `<dir>/bin/clang-tidy -p build/tidy --quiet <file>` on
   every `.cpp` you created or changed and `<dir>/bin/clang-format --dry-run --Werror <files>`; both versions of both
-  tools must be clean (reshape code that the two clang-formats format differently). With Qt 6.12, CI's on Linux (its
-  `QVariant` takes a `QString&&`), performance-no-automatic-move refuses a `const` local returned into another type
-  (`return {tip};` into a `QVariant`), and with an older Qt performance-move-const-arg refuses `std::move` there:
-  construct explicitly, `tip.isEmpty() ? QVariant() : QVariant(tip)`
+  tools must be clean (reshape code that the two clang-formats format differently). As Qt 6.12's
+  `QVariant` takes a `QString&&`, performance-no-automatic-move refuses a `const` local returned into another type
+  (`return {tip};` into a `QVariant`): construct explicitly, `tip.isEmpty() ? QVariant() : QVariant(tip)`
 - A sweep by hand (clang-tidy over `compile_commands.json`, the duplicate-symbol scan of the object files for the
   macOS trap of section Portability) skips `build/<preset>/_deps/`: rocketplot's sources and objects are there
 
@@ -1296,19 +1302,19 @@ branch for each platform (as `src/cli/DataDirectory.cpp` does). Traps CI has cau
 - OpenGL: the offscreen platform has OpenGL only through X11 (GLX): without a display `QOpenGLContext::create()`
   fails silently, and on macOS and Windows it has none (`create()` warns "This plugin does not support
   createPlatformOpenGLContext!", as it does under `QT_QPA_OFFSCREEN_NO_GLX`). Offscreen under Xvfb gives a
-  compatibility profile, which `format()` reports as the 3.2 core asked for up to Qt 6.11 (check
-  `GL_CONTEXT_PROFILE_MASK`): a core-profile mistake shows on Linux only under `xcb`, which gives a real core
-  context. A free `glXxx()` is deprecated on Apple (an error under `-Werror`) and on Windows binds `opengl32.dll`'s
-  OpenGL 1.1, never Qt's `opengl32sw` (Qt 6.8.3's Mesa: OpenGL 3.0 without the core profile, too old for the 3D
-  view). A driver may lack MSAA or anisotropy: clamp to `GL_MAX_SAMPLES` and `GL_MAX_TEXTURE_SIZE`, check the
-  extensions. `GLsizeiptr` is `long long` on 64-bit Windows and `long` elsewhere, `GLsizei` an `int`: convert from
-  `std::size_t` and `qsizetype` explicitly. Qt's `<qopengl.h>` does not include `<windows.h>`. llvmpipe runs one
-  thread per CPU for each context (keep OpenGL in one process). The first `QOpenGLWidget` in a shown window recreates
-  the window's native handle, and a `QOpenGLWidget`'s context goes when it changes top-level window (release its
-  objects on `QOpenGLContext::aboutToBeDestroyed`, with the context current). Apple's GLSL compiler meets
-  `fragment.glsl`'s `mediump` and `flat int` under `#version 140`: only the gl suite on macOS compiles it there; its
-  software renderer (OpenGL 4.1 core) reports a texture by the precision it stores, not the one asked for: a
-  `GL_DEPTH_COMPONENT24` as `GL_DEPTH_COMPONENT32`, a `GL_RGBA16F` as `GL_RGBA32F` (a test accepts both)
+  compatibility profile (`format()` says so from Qt 6.12 on; `GL_CONTEXT_PROFILE_MASK` tells with every Qt): a
+  core-profile mistake shows on Linux only under `xcb`, which gives a real core context. A free `glXxx()` is
+  deprecated on Apple (an error under `-Werror`) and on Windows binds `opengl32.dll`'s OpenGL 1.1, never Qt's
+  `opengl32sw` (Mesa 11.2.2: OpenGL 3.0 without the core profile, too old for the 3D view). A driver may lack MSAA or
+  anisotropy: clamp to `GL_MAX_SAMPLES` and `GL_MAX_TEXTURE_SIZE`, check the extensions. `GLsizeiptr` is `long long`
+  on 64-bit Windows and `long` elsewhere, `GLsizei` an `int`: convert from `std::size_t` and `qsizetype` explicitly.
+  Qt's `<qopengl.h>` does not include `<windows.h>`. llvmpipe runs one thread per CPU for each context (keep OpenGL in
+  one process). The first `QOpenGLWidget` in a shown window recreates the window's native handle, and a
+  `QOpenGLWidget`'s context goes when it changes top-level window (release its objects on
+  `QOpenGLContext::aboutToBeDestroyed`, with the context current). Apple's GLSL compiler meets `fragment.glsl`'s
+  `mediump` and `flat int` under `#version 140`: only the gl suite on macOS compiles it there; its software renderer
+  (OpenGL 4.1 core) reports a texture by the precision it stores, not the one asked for: a `GL_DEPTH_COMPONENT24` as
+  `GL_DEPTH_COMPONENT32`, a `GL_RGBA16F` as `GL_RGBA32F` (a test accepts both)
 - Java's `Math.round(double)` is `MathUtil::javaRound()` (`floor(x + 0.5)` computed exactly: ties toward positive
   infinity): neither `std::round` (halves away from zero) nor `std::floor(x + 0.5)` in double (0.49999999999999994
   gives 1 there); `Math.round(float)` is the same on the float widened to double, narrowed to `int`
