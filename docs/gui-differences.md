@@ -985,7 +985,8 @@ are in the section Monte Carlo analysis.
      the Nominal line: their value axis is widened to hold the nominal value when it lies outside the dispersed
      values (few runs, a skewed metric, a spread of zero). In OpenRocket the line is then off the chart, while
      the legend still lists "Nominal". As in OpenRocket, the box plot's axis spans the whiskers, so that the Mean
-     line can lie off it when outliers pull the mean beyond them (`plot/MonteCarloMetricPlotModel.h` in the
+     line can lie off it when outliers pull the mean beyond them (`plot/MonteCarloMetricPlotModel.h` in the core). The
+     charts of the printed Monte Carlo analysis report have the same fix (`print/MonteCarloReportCharts.h` in the
      core).
 
 ### Rocket optimization
@@ -1270,7 +1271,9 @@ Found while porting, and numbered later:
 208. **A colour's numbers in the digits of the system's language.** OpenRocket writes the three numbers of a colour
      ("rgb(128,128,128)") in the digits of the language the system is set to. Where that language has digits of its
      own (Arabic as in Saudi Arabia), the sheet names colours that no SVG reader knows. QtRocket writes the digits
-     0 to 9 in every language (`file/svg/SvgBuilder.h` in the core).
+     0 to 9 in every language (`file/svg/SvgBuilder.h` in the core). The printed Monte Carlo analysis report has the
+     same fix: its numbers have these digits and a decimal point in every language, where OpenRocket's follow the
+     system's (`print/MonteCarloReportModel.h` in the core).
 <!-- A gap in the numbers: a new list, so that the next one is shown as it is written. -->
 226. **The SVG options are stored in two halves.** OpenRocket stores the part spacing and the crosshair size when the
      options dialog's OK is pressed, and the other six options only after the file was chosen and, for a file that
@@ -1291,6 +1294,165 @@ Found while porting, and numbered later:
      the buttons "Cancel" and "OK" of OpenRocket's options dialog are English in every language, where the dialog's
      other texts are translated, and Escape does nothing. In QtRocket the three texts can be translated as the others,
      and Escape closes the dialog as Cancel does (`dialogs/SvgOptionsDialog.h`).
+
+### Printing
+
+These go on from the numbers of the lists above, as the source's comments give them ("OpenRocket bug" and the number).
+All are about File > Print design info: its dialogs, the templates, the reports and the PDF it makes, and the user
+decided to fix them. The item itself, and QtRocket's other differences there, are in the section Print design info.
+
+192. **Fins and lugs on another tube's marking guide.** The fin marking guide is a strip of paper for each body tube
+     that carries fins. OpenRocket marks a fin set, a tube fin set, a launch lug or a rail button on the strip of the
+     last body tube before it in the component tree, so that what follows a pod or a booster set inside a tube is on
+     the pod's or the booster's strip: "Parallel booster staging" prints one strip, the booster's, with the
+     sustainer's fins and rail button. QtRocket marks each on the strip of the tube that carries it; fins on a nose
+     cone or a transition have none (`print/FinMarkingGuide.h` in the core).
+193. **Marking guides printed over each other.** OpenRocket starts a row of strips below the second strip of the row
+     before it: a longer first strip is overlapped, and every row runs over the "Front" tabs of the strips above it.
+     It also takes the whole for smaller than it is, so that a guide on one page can lose its tab off the page. In
+     QtRocket a row starts below the longest strip of the row before it and that strip's tab, and everything drawn is
+     on the paper (`print/FinMarkingGuide.h` in the core).
+194. **A blank page for a marking guide without fins.** For a design none of whose body tubes carries fins, OpenRocket
+     prints a blank page as its fin marking guide. QtRocket prints no page for it (`print/FinMarkingGuideStrategy.h`
+     in the core).
+195. **A nose cone whose shoulder is wider than the cone.** OpenRocket draws the template of such a nose cone near the
+     page's left edge, wherever its place on the page is: over the templates that stand there, unless its place is the
+     first of its row. QtRocket draws it at its own place, moved right by as much as the shoulder stands out
+     (`print/PrintableNoseCone.h` in the core).
+196. **The shoulder of a tail cone.** A flipped nose cone (a tail cone) has its shoulder at its front end. OpenRocket
+     leaves no room for it on the page and draws it above the template's place, over the template above or off the
+     page. In QtRocket the shoulder counts in the template's size, and the drawing starts below it by the shoulder's
+     length (`print/PrintableNoseCone.h` in the core).
+197. **A centering ring round one motor tube beside the axis.** OpenRocket's template has the hole at the ring's
+     centre, with the ring's inner diameter. QtRocket's has it where the tube is, with the tube's outer diameter
+     (`print/PrintableCenteringRing.h` in the core).
+198. **A centering ring longer than its motor tube.** OpenRocket finds a ring's motor tube only when an end of the
+     ring lies within the tube. For a ring longer than the tube inside it, it finds none, and the template loses the
+     tube's holes: those of a cluster become one hole at the centre. QtRocket draws the holes of every motor tube the
+     ring overlaps (`print/CenteringRingStrategy.h` in the core).
+
+Found while porting, and numbered later:
+
+209. **The centre cross of a long canted fin is drawn off its marking guide.** OpenRocket draws the cross at the
+     middle of a canted fin's root chord however long the chord is, although the strip is only 3 inches wide. The
+     cross of a chord longer than about 152 mm (6 inches) lands on empty paper, past the page ("Simulation
+     extensions", "Simulation scripting") or on the strip of the tube beside it, where it marks a fin that is not
+     there. In QtRocket a canted fin whose middle is ahead of its strip has no cross, as OpenRocket itself leaves out
+     the line of a front end that is not on the strip. The arrow and the dashed line of the rear end still place and
+     turn the fin (`print/FinMarkingGuide.h` in the core).
+<!-- A gap in the numbers: a new list, so that the next one is shown as it is written. -->
+230. **The design report drops a configuration that has no simulation data.** OpenRocket prints neither the name nor
+     the motors of a flight configuration without flight data. QtRocket prints every flight configuration: one without
+     flight data has its name, its motors and an empty place for the flight data (`print/DesignReport.h` in the core).
+231. **Printing the design report changes the design: every simulation out of date, the active stages reset.**
+     OpenRocket makes every stage of every flight configuration active in the design itself. After a print, every
+     simulation is out of date and the design view shows the stages that were switched off. QtRocket works on copies:
+     a print leaves the design, its simulations and its active stages as they were (`print/DesignReport.h` in the
+     core).
+232. **The parts detail ignores the stage selection.** OpenRocket prints the parts of every stage, whatever is ticked.
+     QtRocket prints only the ticked stages. A booster set goes by its own tick: ticked, it is printed even when the
+     stage that carries it is not, with its line and its parts where the full report has them. Of a stage that is not
+     ticked nothing is printed, no pod set either (`print/PartsDetail.h` in the core).
+233. **The design report's mass, stability, CG and CP are of the stages active in the design view.** The report's
+     figure shows every stage, but OpenRocket's numbers below it, and the CG and CP marks in it, are those of the
+     stages that were active in the design view. QtRocket's are those of the whole rocket the figure shows
+     (`print/DesignReportPhysics.h` in the core).
+234. **A slim rocket's data lines are printed over the figure; a wide rocket pushes the text off the page.**
+     OpenRocket sizes the report's figure by the rocket's length alone and does not look where the figure ends: the
+     lines of a slim rocket run across its figure, and a rocket with a wide fin span gets a figure higher than the
+     page. QtRocket's figure is at most half a page high, and the lines start below it (`print/DesignReportFigure.h`
+     in the core).
+235. **Printing switches the application to the light theme and can leave it there; the parts detail's icons follow
+     the theme.** OpenRocket switches the whole program to the light theme while it prints the design report, and a
+     print that fails leaves it there. The parts detail switches nothing: with a dark theme, that theme's pale icons
+     are on the white paper. QtRocket prints the figure and the icons in the light theme's colours whatever theme it
+     shows, and changes no theme; a colour the user gave a component is printed as it is (`print/PrintPagePainter.h`,
+     `DesignReportFigurePainter.h`).
+236. **An empty design's figure is scaled by its width, which can be zero.** A design without parts has nothing to
+     draw. OpenRocket sizes the report's figure all the same, by dividing by its width, and prints "Stability: 0 cal /
+     NaN %" below it. QtRocket prints the report of such a design without a figure and never divides by a width of
+     zero. The line with "NaN %" stays as OpenRocket prints it: a stability of 0 is no percentage of a length of 0
+     (`print/DesignReportFigure.h`, `DesignReportPhysics.h` in the core).
+237. **The first simulation of a configuration is taken even when it has no data.** When the first simulation of a
+     flight configuration was never run, OpenRocket's design report has no flight data for the configuration, although
+     a later simulation of it has some. QtRocket prints the data of the first simulation that has any
+     (`print/DesignReportSimulations.h` in the core).
+238. **Every bracket of a configuration's name is removed.** The report prints a default name such as "[A8-3]" without
+     its brackets. OpenRocket removes the user's own brackets too: "Test [calm]" is printed as "Test calm". QtRocket
+     removes only the pair of brackets around a whole name (`print/DesignReport.h` in the core).
+239. **Characters DejaVu Serif lacks vanish from the reports.** The reports' font has no Chinese, Japanese or Korean
+     characters, among others, and OpenRocket prints a name in them as nothing at all. QtRocket prints the font's box
+     for each character its font lacks, in the templates' texts too, so that the page shows that something stands
+     there. The text of the PDF still lacks the character: a search does not find it, and a copy does not hold it
+     (`print/PdfFonts.h`, `PdfText.h`; `print/ReportTextMeasurer.h` in the core).
+240. **The report's landing chart is not drawn to scale.** In OpenRocket's Monte Carlo analysis report, a metre to the
+     east and a metre to the north have different lengths, so that a round landing pattern is printed flat, and the
+     launch pad can sit on the chart's edge. QtRocket's printed chart is to scale and leaves room around every landing
+     and the launch pad, as the one in the results dialog (`print/MonteCarloReportChartPainter.h`;
+     `print/MonteCarloReportCharts.h` in the core).
+241. **The report's charts have a fixed size and run off small or landscape pages.** On A5 and on a landscape page,
+     OpenRocket's charts run over the page's edges and are cut off. QtRocket fits them between the page's margins. On
+     A4 and Letter in portrait, and on every larger page, they have OpenRocket's size (`print/MonteCarloReportModel.h`
+     in the core).
+242. **A table without a body row is not printed.** When an analysis has no landing body and no flight branch, or a
+     flight branch has no metric with a value, OpenRocket's report has the table's heading over nothing. QtRocket
+     prints the table with one row that says why: "No landing body or flight branch was observed." or "No flight
+     metric available" (`print/MonteCarloReportModel.h` in the core).
+243. **Degrees are printed two ways in one report.** In the Monte Carlo analysis report, OpenRocket puts a blank
+     between an angle's spread and its degree sign, and none between a bearing and its own. QtRocket prints both
+     without one (`print/MonteCarloReportModel.h` in the core).
+244. **One simulation that cannot be analysed aborts the whole print.** When the Monte Carlo analysis refuses one of
+     the simulations chosen for the report (one with an extension it cannot run, such as Roll Control), OpenRocket's
+     "Run analyses" ends there and prints nothing. QtRocket says which simulations it refuses, and why, before any
+     analysis runs; the report is printed with the others and lists these among the omitted simulations. An analysis
+     that fails while it runs ends the print, as in OpenRocket (`main/PrintDesignInfo.h`).
+245. **The report's analyses run against the design's own simulation; Cancel leaves one running.** OpenRocket analyses
+     the design's own simulation in the background, and Cancel closes "Running Monte Carlo analyses" at once, while
+     the analysis goes on beside whatever the user does next. QtRocket analyses a copy of the simulation, and after
+     Cancel the dialog closes when no trajectory flies any more. The analyses that had finished by then are kept for
+     the next print (`dialogs/print/MonteCarloReportRunDialog.h`).
+246. **The ticks to print are read from what was last drawn.** OpenRocket takes what to print from marks it sets only
+     when it draws a row of the print dialog's tree: a row scrolled out of sight, whose box changed with that of the
+     row it belongs to, is printed or left out as before. QtRocket prints exactly what is ticked
+     (`dialogs/print/PrintTreeModel.h`).
+247. **A tree by stage with one top-level stage starts with only the stage ticked.** For a rocket of one stage with
+     boosters, OpenRocket's print dialog opens with only the stage's own rows ticked ("Parts detail" and "Fin
+     templates"), and the design report and the other templates are left out until the user ticks them. In QtRocket
+     everything but the Monte Carlo analysis report starts ticked, whatever the design
+     (`dialogs/print/PrintTreeModel.h`).
+248. **With "Show by stage" off only the first stage is chosen; parallel stages are in neither tree.** With "Show by
+     stage" unticked, OpenRocket prints the fin templates of the first stage alone. (Its parts detail holds every
+     stage only because it ignores the choice: bug 232.) With the box ticked a booster set has no row, so that its fin
+     templates cannot be printed at all. QtRocket prints both for every stage while the box is unticked, and in the
+     tree by stage every booster set has rows of its own (`dialogs/print/PrintTreeModel.h`).
+249. **The print settings' Reset does not reset the two combo boxes.** OpenRocket's Reset sets the paper size and the
+     orientation back, but the two boxes go on showing the old ones, and choosing what they show changes nothing.
+     QtRocket's boxes show the settings after the reset (`dialogs/print/PrintSettingsDialog.h`).
+250. **A failed print is silent and leaves an empty or truncated file.** OpenRocket empties the file before it makes
+     the pages. When the pages cannot be made it says nothing, the dialog closes as if the PDF were written, and a PDF
+     that was there before is lost. QtRocket writes the file only once the whole PDF is made. When a print fails, it
+     says so with the reason, a file that was there stays as it was, and no empty file is left (`print/PdfDocument.h`,
+     `main/PrintDesignInfo.h`).
+251. **"Preview & Print" and "Save as PDF" do not follow the tree shown.** When "Show by stage" changes the tree,
+     OpenRocket leaves the two buttons as they were: disabled over a tree with ticks, or enabled over a tree without
+     any, which prints a blank page. In QtRocket they can be pressed exactly while something is ticked in the tree
+     shown (`dialogs/print/PrintDialog.h`).
+252. **Every preview leaves a temporary PDF until OpenRocket ends.** OpenRocket writes each preview into a file of its
+     own in the system's temporary folder, one that fails among them, and removes them when it ends. QtRocket keeps
+     the previews in its own temporary folder. It removes that of a preview that fails at once, and the folder with
+     the others when it ends: a viewer may still show them, so they are not removed earlier (`main/PrintDesignInfo.h`,
+     `util/TemporaryFiles.h`).
+253. **The print tree's boxes cannot be toggled from the keyboard.** OpenRocket's boxes answer the mouse alone. In
+     QtRocket, Space ticks or unticks the highlighted row (`dialogs/print/PrintTreeView.h`).
+254. **A configuration's heading is left alone at a page's foot.** When the table of a flight configuration does not
+     fit on what is left of a page, OpenRocket starts a new page for the table and leaves the configuration's name
+     behind. QtRocket takes the name along to the new page; a table higher than a page starts below its name and goes
+     on to the next page (`print/DesignReport.h` in the core).
+<!-- A gap in the numbers: a new list, so that the next one is shown as it is written. -->
+263. **The printed landing chart hides the mean, the nominal landing and the launch pad under the landings.**
+     OpenRocket's Monte Carlo analysis report draws the landings over everything else in the chart. QtRocket's has the
+     order of the results dialog: the ellipses, over them the landings, and on top the nominal landing, the mean and
+     the launch pad (`print/MonteCarloReportChartPainter.h`).
 
 ## Editing several components at once
 
@@ -1340,30 +1502,29 @@ component's wall, mass or sweep. Also:
   OpenRocket binds Ctrl+Y (Cmd+Y) everywhere. The other items with standard keys (Close design, Cut, Copy, ...)
   also answer the platform's alternatives, such as Ctrl+F4 on Windows.
 - Paste and Delete have no menu mnemonic: their mnemonic letters (V, and the Delete key) are not in their texts.
-- Undo, Redo, Save, Save as, the RockSim export and Close design (also through Quit) first commit the number or
-  text still being typed in the configuration dialog. OpenRocket loses it on an undo or redo, and when it closes a
-  saved design; QtRocket then asks whether to save the change. A commit that is itself a change ends the redo
-  history, so Redo then does nothing more (`main/UndoRedoActions.h`, `main/DocumentFileOperations.h`,
-  `main/RockSimExport.h`, `main/WindowManager.h`).
+- Undo, Redo, Save, Save as, the RockSim export, Print design info and Close design (also through Quit) first commit
+  the number or text still being typed in the configuration dialog. OpenRocket loses it on an undo or redo, and when
+  it closes a saved design; QtRocket then asks whether to save the change. A commit that is itself a change ends the
+  redo history, so Redo then does nothing more (`main/UndoRedoActions.h`, `main/DocumentFileOperations.h`,
+  `main/RockSimExport.h`, `main/PrintDesignInfo.h`, `main/WindowManager.h`).
 - The component tree has the keyboard focus when a window opens.
 - On macOS, Preferences is in the application menu only while a design window is open.
 - The Help menu holds License and About; on macOS, About is in the application menu alone, where OpenRocket
   shows it in both menus (the user's decision U-M5-7).
 - The Tools menu holds Component analysis, Rocket optimization and Custom expressions, without OpenRocket's Photo
   Studio and the "Banana for scale" that Alt shows (neither is planned).
-- The File menu holds Import and "Export as" without their RASAero II items and without "Wavefront OBJ (.obj)"
-  (none is planned): Import holds "RockSim (.rkt)", and "Export as" holds "RockSim (.rkt)" and "SVG (.svg)" with
-  OpenRocket's separator between them. "Print design info" is shown disabled until printing is served (see the last
-  section).
+- The File menu holds Import and "Export as" without their RASAero II items and without "Wavefront OBJ (.obj)" (none
+  is planned): Import holds "RockSim (.rkt)", and "Export as" holds "RockSim (.rkt)" and "SVG (.svg)" with
+  OpenRocket's separator between them.
 - Import's and "Export as"'s RockSim items and "Export as"'s SVG item show the generic import and export icons
   of their menus, where OpenRocket shows the logos of RockSim and of SVG (the user's decision: QtRocket ships no
   logo of another program).
 - Left out until later milestones, or for good: the menu items listed in the last section, with the separators that
   would then stand between nothing (Help's two). The components' popup menu and the configuration dialog's menu end
   with OpenRocket's separator and "Export as SVG (.svg)", without the "Export as OBJ (.obj)" between the two.
-- Scale, "Save decal images...", the SVG export and the RockSim export begin once their menu has closed. If the
-  window is closed before that, or while one of their dialogs is open, nothing more is asked, stored, written or
-  scaled. OpenRocket runs them inside the menu item.
+- Scale, "Save decal images...", Print design info, the SVG export and the RockSim export begin once their menu has
+  closed. If the window is closed before that, or while one of their dialogs is open, nothing more is asked, stored,
+  written or scaled. OpenRocket runs them inside the menu item.
 
 ## Files
 
@@ -1571,6 +1732,80 @@ dialogs, are in the list SVG export of the bugs above.
   do, on Windows with a carriage return and a line feed. Characters that XML allows in no document (the control
   characters a component's name can hold) are left out of the file, where OpenRocket writes them as references,
   which make viewers refuse the whole file (`file/svg/SvgBuilder.h` in the core).
+
+## Print design info
+
+File > Print design info (Ctrl+P, on macOS Cmd+P) opens OpenRocket's "Print or export", which asks what to print and
+makes a PDF of it: the full-size templates (nose cones, transitions, centering rings, fins and the fin marking guide),
+the design report, the parts detail and the Monte Carlo analysis report. "Preview & Print" opens a temporary PDF in
+the system's PDF viewer, from which it is printed, and "Save as PDF" writes a file; there is no printer dialog. The
+PDF asks the viewer to print it unscaled, so that the templates have their true size. When nothing of what is ticked
+is in the design ("Transition templates" alone for a design without a transition), the PDF is one blank page. All of
+this is as in OpenRocket (`dialogs/print/PrintDialog.h`, `print/PdfDocument.h`). The OpenRocket bugs QtRocket fixes
+there are 192 to 198, 209, 230 to 254 and 263 (see Printing among the bugs above).
+
+- When a preview or a PDF cannot be made, a message gives the reason, and "Print or export" stays open with its ticks
+  (see bug 250). The reason is QtRocket's, where OpenRocket shows the Java exception's or none. Whenever OpenRocket
+  tells of a preview that failed, it advises 'Please use the "Save as PDF" option instead.'; QtRocket does so only
+  where that would help: not when the pages themselves could not be made (`main/PrintDesignInfo.h`).
+- The file dialog of "Save as PDF" is the platform's, with its title; OpenRocket's is titled "Save"
+  (`main/PrintDesignInfo.h`).
+- In the tree of what to print, a click of the left button on a row's box ticks or unticks it; OpenRocket takes any
+  button, and the strip above and below the box too. One row is highlighted at a time, where Shift+click in OpenRocket
+  highlights several. A Ctrl+click on a row's text highlights the row, as a click does; in OpenRocket it ticks the row
+  (`dialogs/print/PrintTreeView.h`).
+- While no paper size was chosen in "Print settings", it follows from the system's own paper setting or its country,
+  which QtRocket looks up at each Print design info; OpenRocket does so once and keeps the answer until it ends. On
+  Linux in the locale C or POSIX, or with no locale set, it is A4, where OpenRocket takes Letter
+  (`settings/PrintSettingsPreferences.h`).
+- A template colour in "Print settings" changes when its colour dialog is closed with OK. OpenRocket's changes with
+  every colour tried in the dialog, and Cancel puts the first one back (`dialogs/print/PrintSettingsDialog.h`).
+- A template or a marking guide larger than a page is cut into the same pages as in OpenRocket, but drawn on each of
+  them as lines and texts, sharp at any size, where OpenRocket prints pieces of a picture of 72 dots per inch (the
+  user's decision U-M8-4). A design whose templates would need more than 10,000 such pages (its parts are kilometres
+  long) is refused with the message "The templates are too large to print: they would need more than 10000 pages.";
+  OpenRocket runs out of memory, or prints nothing (`print/TemplatePrintPlan.h` in the core).
+- The texts of the templates and of the Monte Carlo charts are in DejaVu Sans, which QtRocket brings along, so that a
+  page looks the same on every computer. OpenRocket has Helvetica in the templates, and in the charts the sans-serif
+  font of the computer it runs on. The reports' own texts are in DejaVu Serif in both (`print/PdfFonts.h`).
+- "Update simulation data" first runs the simulations that are out of date, as in OpenRocket, when the design report
+  is printed. When that run is cancelled, QtRocket ends the print: nothing is written, "Print or export" stays open,
+  the simulations that had finished keep their new results, and the next try runs the rest. Without the tick, the
+  report is printed with the results there are. OpenRocket goes on after the Cancel and prints whatever data there is:
+  for the simulation that was running, the part of the flight flown so far, which it keeps as the simulation's results
+  (see bug 40; `main/PrintDesignInfo.h`).
+- "Update simulation data" also runs an aborted simulation again, in place, as the "Flight simulations" tab does (the
+  user's decision U-M8-4). OpenRocket runs a copy of it for the report, and the design keeps the earlier run
+  (`main/PrintDesignInfo.h`; `print/DesignReportSimulations.h` in the core).
+- When several simulations have the same flight configuration, the design report shows the first of them, in the order
+  of the "Flight simulations" tab's list, that has data. With "Update simulation data" ticked, OpenRocket prefers one
+  that was up to date before the print to one it has just run (`print/DesignReportSimulations.h` in the core).
+- The labels of the design report and of the parts detail can be translated as QtRocket's other texts; OpenRocket's
+  are English in every language (`print/DesignReportTexts.h`, `PartsDetailTexts.h` in the core).
+- "Monte Carlo report simulations", which asks for the simulations of the Monte Carlo analysis report, can be resized.
+  A Ctrl+click on the tick of the selected row leaves the row selected; in OpenRocket it is then no longer selected,
+  and "Configure..." is disabled (`dialogs/print/MonteCarloReportOptionsDialog.h`).
+- As in OpenRocket, OK with no simulation ticked is answered by "No simulations selected", and when a simulation has
+  no results for its settings, "Monte Carlo results required" offers to run the analyses ("Run analyses"), to print
+  without them ("Skip missing"; the report lists them as omitted) or to cancel. QtRocket tells which simulations
+  cannot be analysed before that question, which then counts only the runs of the others (bug 244), and shows an
+  internal error during an analysis in its internal error dialog, where OpenRocket shows the error's text under "Monte
+  Carlo analysis failed" (`main/PrintDesignInfo.h`, `dialogs/print/MonteCarloReportRunDialog.h`).
+- The charts of the Monte Carlo analysis report are drawn as lines and texts, where OpenRocket prints pictures of them
+  (the user's decision U-M8-4). A chart too small for its texts has no plot, and a stage's name too long for the box
+  plot is shortened with "..."; OpenRocket's can still run over the box (`print/MonteCarloReportChartPainter.h`). A
+  metric whose values are too large to show (beyond about 10^305, which no flight gives) has the "No flight metric
+  available" chart, where OpenRocket fails to print the report (`print/MonteCarloReportCharts.h` in the core).
+- The PDF names the design as its title and QtRocket as its creator; OpenRocket's names neither. On Windows its texts
+  are outlines: they look the same, but can be neither selected nor searched. On Linux and macOS they can, those of
+  the charts too (`print/PdfDocument.h`).
+- Four things in the reports look like errors and are as OpenRocket prints them. In the design report, the "Total:" of
+  the thrust-to-weight ratio is that of the last stage's motors alone, also for boosters that burn together with the
+  stage that carries them, and the label is "Mass (with motor):" for every rocket of one stage that has motors,
+  however many. In the Monte Carlo analysis report, a metric without a unit has empty parentheses after its name
+  ("Maximum Mach number ()"), and the box plot of a metric with the same value in every run has so narrow an axis that
+  all its labels are the same (`print/DesignReport.h`, `MonteCarloReportModel.h`, `MonteCarloReportCharts.h` in the
+  core).
 
 ## The scale dialog
 
@@ -2105,8 +2340,9 @@ shows, for each landing body, its landing points on a chart with a summary of th
 runs ("Landing dispersion"), and for each flight branch its flight metrics in a table, with a histogram or a box
 plot of each ("Flight metrics"). "Export plot..." saves the chart shown as a PNG image, "Export all runs as CSV..."
 the runs as a CSV file, and "Plot cached analysis" shows the last analysis of the simulation with the settings
-shown, without running it again, while nothing it flew with has changed. The OpenRocket bugs QtRocket fixes there
-are 157 to 159 (see Monte Carlo among the bugs above).
+shown, without running it again, while nothing it flew with has changed. File > Print design info prints an analysis
+as its Monte Carlo analysis report (see Print design info). The OpenRocket bugs QtRocket fixes there are 157 to 159
+(see Monte Carlo among the bugs above).
 
 - The random variations come from QtRocket's own random number generator, which gives the same numbers on Linux,
   macOS and Windows (the user's decision U-M7-2). A master seed therefore draws other samples than OpenRocket's, and
@@ -2340,10 +2576,8 @@ default ignitions (bug 6: see Motors, flight configurations and component preset
 
 ## Not in QtRocket yet
 
-These come with later milestones of QtRocket:
+These come with a later milestone of QtRocket:
 
-- Milestone 8, what is left of it: printing (File > Print design info, with its Monte Carlo analysis report). The
-  File item is shown, disabled.
 - Milestone 9: packaged releases of the GUI, the splash screen, Help > Bug report.
 
 Not planned for QtRocket: RASAero import and export, Wavefront OBJ export, Photo Studio (with the motors' flames
