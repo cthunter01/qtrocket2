@@ -410,7 +410,7 @@ Result<DesignReport> DesignReport::create(const OpenRocketDocument& document,
                                           const PageSize& pageSize, double rotation,
                                           const Preferences&        preferences,
                                           const ReportTextMeasurer& measurer,
-                                          const DesignReportTexts&  texts)
+                                          const DesignReportTexts& texts, bool simulationsUpdated)
 {
     if (!isPageLength(pageSize.width) || !isPageLength(pageSize.height))
     {
@@ -505,7 +505,7 @@ Result<DesignReport> DesignReport::create(const OpenRocketDocument& document,
         printed.id      = fcid;
         printed.heading = strippedOfBrackets(configurationNameOf(rocket, fcid, preferences));
         if (const std::shared_ptr<const FlightData> flight =
-                DesignReportSimulations::flightDataOf(document, fcid);
+                DesignReportSimulations::flightDataOf(document, fcid, simulationsUpdated);
             flight != nullptr)
         {
             printed.flight = flightValuesOf(*flight);

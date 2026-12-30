@@ -18,12 +18,14 @@
 #include "print/ReportLayoutProbeTranscript.h"
 
 // The parts detail's model against the golden family print-report (tools/openrocket-print): for
-// each of the family's 24 parts details, PartsDetail::create() of the case's design on the case's
+// each of the family's 25 parts details, PartsDetail::create() of the case's design on the case's
 // paper with the case's stages gives the family's pages (every text, border line and icon box,
 // printReportPageDifferences()). The family is OpenRocket's own report read back from iText's
 // PDF, with QtRocket's fix of the stage selection applied by the generator (PrintReportGoldens.h;
-// the case example-three-stage-low-power-rocket-stage-2, where the second stage alone is ticked),
-// so this is the comparison of QtRocket's report with OpenRocket's.
+// the cases example-three-stage-low-power-rocket-stage-2 and
+// example-parallel-booster-staging-stage-2, where the second stage alone is ticked, in the latter
+// the booster set of a sustainer that is not), so this is the comparison of QtRocket's report with
+// OpenRocket's.
 //
 // The default units are the ones UnitGroup starts with, as the generator's; parts-presets is
 // loaded with the examples' component presets, every other design without presets.
@@ -102,9 +104,9 @@ class PartsDetailGolden : public ::testing::TestWithParam<PrintReportCase>
 
 }  // namespace
 
-TEST(PartsDetailGoldenFamily, HasTheTwentyFourPartsDetails)
+TEST(PartsDetailGoldenFamily, HasTheTwentyFivePartsDetails)
 {
-    EXPECT_EQ(printReportCases(kPrintReportPartsDetail).size(), 24U);
+    EXPECT_EQ(printReportCases(kPrintReportPartsDetail).size(), 25U);
 }
 
 TEST_P(PartsDetailGolden, HasTheFamilysPageCount)

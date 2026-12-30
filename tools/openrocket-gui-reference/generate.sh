@@ -277,8 +277,10 @@ run_tool() {
         input=(--input "${outputs[$dependency]}/${opens[$name]#tests/data/goldens/gui/$dependency/}")
     fi
     mkdir -p "$base/home" "$base/tmp"
-    # xvfb-run sends the command's standard error to its standard output: the tool's goes to its log.
-    env -u DISPLAY -u WAYLAND_DISPLAY xvfb-run -a -s "-screen 0 1280x1024x24" \
+    # xvfb-run sends the command's standard error to its standard output: the tool's goes to its log. The display
+    # has 96 dpi on every machine, as the pin tools' have: Xvfb's own default differs (Fedora's has 100), and FlatLaf
+    # sizes OpenRocket's UI font by it (no file of a scenario depends on it).
+    env -u DISPLAY -u WAYLAND_DISPLAY xvfb-run -a -s "-screen 0 1280x1024x24 -dpi 96" \
         bash -c 'exec "$@" 2> "$0"' "$base/log.txt" \
         "${limit[@]}" "$java" -Xmx2g -Djava.awt.headless=false \
         -Duser.language=en -Duser.country=US -Duser.timezone=UTC -Dfile.encoding=UTF-8 \

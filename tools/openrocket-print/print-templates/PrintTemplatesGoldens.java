@@ -67,7 +67,8 @@ import probe.DeterministicUuids;
 
 /**
  * The family print-templates (README.md): what OpenRocket's Print design info prints of a design's templates, with
- * QtRocket's fixes of OpenRocket's bugs 192-198 (fixes.py), for the 16 examples and the family's synthetic designs.
+ * QtRocket's fixes of OpenRocket's bugs 192-198 and 209 (fixes.py), for the 16 examples and the family's synthetic
+ * designs.
  *
  * <pre>
  * usage: PrintTemplatesGoldens REPO OUT WORK FIXES COMMIT BUILD_VERSION DIRTY example=NAME=FILE...

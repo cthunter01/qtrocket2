@@ -42,11 +42,13 @@ namespace QtRocket
 ///   set among its siblings is a row of the pod set's grid (as in OpenRocket).
 ///
 /// OpenRocket bug 232: The parts detail ignores the stage selection. OpenRocket's visitor takes the
-/// stages ticked in the print dialog and never reads them: every stage is printed. QtRocket skips a
-/// stage (an AxialStage, a ParallelStage among them) whose stage number is not in the set with
-/// everything below it: neither its line nor a part or an assembly under it is printed, a ticked
-/// stage below it included. An empty set prints the title alone
-/// (AbstractPrintStrategy::shouldPrintStage()).
+/// stages ticked in the print dialog and never reads them: every stage is printed. QtRocket prints
+/// a stage (an AxialStage, a ParallelStage among them) only when its stage number is in the set
+/// (AbstractPrintStrategy::shouldPrintStage()): of any other stage neither the line nor a part or
+/// a pod set of its own. A ticked stage below one that is not ticked (a booster set whose
+/// sustainer is not to be printed) is printed all the same, its line and its parts, where the
+/// tree order has it and indented as in the report of every stage. An empty set prints the title
+/// alone.
 ///
 /// OpenRocket bug 235: Printing switches the application to the light theme and can leave it there;
 /// the parts detail's icons follow the theme. OpenRocket takes a part's icon from ComponentIcons,

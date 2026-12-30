@@ -77,6 +77,8 @@ OPENROCKET_DIR=/path/to/openrocket OPENROCKET_CLASSPATH=... tools/openrocket-pro
 The script compiles the probe with OpenRocket's `core/src/test/.../ServicesForTesting.java`, runs it with a
 fixed locale, time zone and encoding, a fresh `java.util.prefs` store and home directory, OpenRocket's log on
 standard error, and compares what it prints with `expected.txt`. A probe with `needs-display` runs on a virtual
-display of its own (`xvfb-run -a`, with `java.awt.headless=false`; never the desktop's), the others headless. A difference fails the run: review the tests
+display of its own (`xvfb-run -a`, with `java.awt.headless=false`; never the desktop's), the others headless. The
+script fixes the display at 96 dpi (`-dpi 96`): FlatLaf sizes OpenRocket's UI font by it, and Xvfb's own default
+differs from one system to another (Fedora's has 100). A difference fails the run: review the tests
 that pin the changed lines, then copy the new transcript (in the work directory, `PROBES_WORK`) over
 `expected.txt`.

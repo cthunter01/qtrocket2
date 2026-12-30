@@ -8,11 +8,11 @@
 // settled, as the tests load them; settling changes none of the guides, and the examples' calls
 // equal the scout's transcript), and the calls of the family print-templates' FixedFinMarkingGuide
 // (FinMarkingGuide.java edited by tools/openrocket-print/print-templates/fixes.py, the switches of
-// QtRocket's fixes of OpenRocket bugs 192 and 193 on; its drawing code is Java's unchanged): the
-// "Fixed" tables, for the designs where the fixes change what a guide holds. Each table holds one
-// guide's calls, from its outline to its last mark (the panel's white background, the first call,
-// depends on the size, which bug 193 changes). The full drawing of every example at full
-// precision is the print-templates golden family's.
+// QtRocket's fixes of OpenRocket bugs 192, 193 and 209 on; its drawing code is Java's but for the
+// cross of bug 209): the "Fixed" tables, for the designs where the fixes change what a guide holds.
+// Each table holds one guide's calls, from its outline to its last mark (the panel's white
+// background, the first call, depends on the size, which bug 193 changes). The full drawing of
+// every example at full precision is the print-templates golden family's.
 
 #include <array>
 #include <string_view>
@@ -55,8 +55,8 @@ inline constexpr auto kASimpleModelRocketGuide1 = std::to_array<std::string_view
     R"(text "Front" at 126,258 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0)",
 });
 
-/// Simulation extensions, guide 1 (OpenRocket).
-inline constexpr auto kSimulationExtensionsGuide1 = std::to_array<std::string_view>({
+/// Simulation extensions, guide 1 (bugs 192, 193 and 209 fixed).
+inline constexpr auto kSimulationExtensionsFixedGuide1 = std::to_array<std::string_view>({
     R"(draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,1267 L 18,1267 Z)",
     R"(line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26)",
     R"(line w=1 cap=2 join=0 color=0,0,0 : M 180,18 L 180,26)",
@@ -85,8 +85,8 @@ inline constexpr auto kSimulationExtensionsGuide1 = std::to_array<std::string_vi
     R"(text "CONTROL" at 90,952 rot=-3.982 font=sanserif/0/12 awtWidth=55 awtHeight=17 color=0,0,0)",
 });
 
-/// Simulation extensions, guide 2 (OpenRocket).
-inline constexpr auto kSimulationExtensionsGuide2 = std::to_array<std::string_view>({
+/// Simulation extensions, guide 2 (bugs 192, 193 and 209 fixed).
+inline constexpr auto kSimulationExtensionsFixedGuide2 = std::to_array<std::string_view>({
     R"(draw w=1 cap=2 join=0 color=0,0,0 : M 252,18 L 468,18 L 468,1267 L 252,1267 Z)",
     R"(line w=1 cap=2 join=0 color=0,0,0 : M 306,18 L 306,26)",
     R"(line w=1 cap=2 join=0 color=0,0,0 : M 414,18 L 414,26)",
@@ -101,22 +101,16 @@ inline constexpr auto kSimulationExtensionsGuide2 = std::to_array<std::string_vi
     R"(fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,218 L 458.0888,212.8262 L 457.9143,222.8247 L 468,218 Z)",
     R"(fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,214 L 262.0857,209.1753 L 261.9112,219.1738 L 252,214 Z)",
     R"(line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 468,214 L 252,214)",
-    R"(line w=1 cap=2 join=0 color=220,220,220 : M 951,223 L 957,229)",
-    R"(line w=1 cap=2 join=0 color=220,220,220 : M 951,229 L 957,223)",
     R"(text "Main fin set #1" at 324,213 rot=1 font=sanserif/0/12 awtWidth=83 awtHeight=17 color=0,0,0)",
     R"(line w=1 cap=2 join=0 color=0,0,0 : M 262,630 L 458,634)",
     R"(fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,634 L 458.0888,628.8262 L 457.9143,638.8247 L 468,634 Z)",
     R"(fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,630 L 262.0857,625.1753 L 261.9112,635.1738 L 252,630 Z)",
     R"(line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 468,630 L 252,630)",
-    R"(line w=1 cap=2 join=0 color=220,220,220 : M 951,639 L 957,645)",
-    R"(line w=1 cap=2 join=0 color=220,220,220 : M 951,645 L 957,639)",
     R"(text "Main fin set #2" at 324,629 rot=1 font=sanserif/0/12 awtWidth=83 awtHeight=17 color=0,0,0)",
     R"(line w=1 cap=2 join=0 color=0,0,0 : M 262,1046 L 458,1050)",
     R"(fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 468,1050 L 458.0888,1044.8262 L 457.9143,1054.8247 L 468,1050 Z)",
     R"(fillPolygon w=1 cap=2 join=0 color=0,0,0 : M 252,1046 L 262.0857,1041.1753 L 261.9112,1051.1738 L 252,1046 Z)",
     R"(line w=1 cap=2 join=0 dash=[10,10]@0 color=200,200,200 : M 468,1046 L 252,1046)",
-    R"(line w=1 cap=2 join=0 color=220,220,220 : M 951,1055 L 957,1061)",
-    R"(line w=1 cap=2 join=0 color=220,220,220 : M 951,1061 L 957,1055)",
     R"(text "Main fin set #3" at 324,1045 rot=1 font=sanserif/0/12 awtWidth=83 awtHeight=17 color=0,0,0)",
     R"(draw w=1 cap=2 join=2 color=0,0,0 : M 252,1267.5 L 468,1267.5 L 447,1287 L 273,1287 Z)",
     R"(fill w=1 cap=2 join=0 color=220,220,220 : M 252,1267.5 L 468,1267.5 L 447,1287 L 273,1287 Z)",
@@ -392,7 +386,7 @@ inline constexpr auto kFmgThreeTubesGuide3 = std::to_array<std::string_view>({
     R"(text "fins 3" at 90,954 rot=0 font=sanserif/0/12 awtWidth=30 awtHeight=17 color=0,0,0)",
 });
 
-/// Parallel booster staging, guide 1 (bugs 192 and 193 fixed).
+/// Parallel booster staging, guide 1 (bugs 192, 193 and 209 fixed).
 inline constexpr auto kParallelBoosterStagingFixedGuide1 = std::to_array<std::string_view>({
     R"(draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,531 L 18,531 Z)",
     R"(line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26)",
@@ -431,7 +425,7 @@ inline constexpr auto kParallelBoosterStagingFixedGuide1 = std::to_array<std::st
     R"(text "Front" at 126,546 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0)",
 });
 
-/// Parallel booster staging, guide 2 (bugs 192 and 193 fixed).
+/// Parallel booster staging, guide 2 (bugs 192, 193 and 209 fixed).
 inline constexpr auto kParallelBoosterStagingFixedGuide2 = std::to_array<std::string_view>({
     R"(draw w=1 cap=2 join=0 color=0,0,0 : M 252,18 L 468,18 L 468,320 L 252,320 Z)",
     R"(line w=1 cap=2 join=0 color=0,0,0 : M 306,18 L 306,26)",
@@ -458,7 +452,7 @@ inline constexpr auto kParallelBoosterStagingFixedGuide2 = std::to_array<std::st
     R"(text "Front" at 360,335 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0)",
 });
 
-/// Pods--airframes and winglets, guide 1 (bugs 192 and 193 fixed).
+/// Pods--airframes and winglets, guide 1 (bugs 192, 193 and 209 fixed).
 inline constexpr auto kPodsAirframesAndWingletsFixedGuide1 = std::to_array<std::string_view>({
     R"(draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,320 L 18,320 Z)",
     R"(line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26)",
@@ -501,7 +495,7 @@ inline constexpr auto kPodsAirframesAndWingletsFixedGuide1 = std::to_array<std::
     R"(text "Front" at 126,335 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0)",
 });
 
-/// Pods--airframes and winglets, guide 2 (bugs 192 and 193 fixed).
+/// Pods--airframes and winglets, guide 2 (bugs 192, 193 and 209 fixed).
 inline constexpr auto kPodsAirframesAndWingletsFixedGuide2 = std::to_array<std::string_view>({
     R"(draw w=1 cap=2 join=0 color=0,0,0 : M 252,18 L 468,18 L 468,20 L 252,20 Z)",
     R"(line w=1 cap=2 join=0 color=0,0,0 : M 306,18 L 306,26)",
@@ -523,7 +517,7 @@ inline constexpr auto kPodsAirframesAndWingletsFixedGuide2 = std::to_array<std::
     R"(text "Horizontal stabilizer" at 324,17 rot=0 font=sanserif/0/12 awtWidth=112 awtHeight=17 color=0,0,0)",
 });
 
-/// fmg-attachments, guide 1 (bugs 192 and 193 fixed).
+/// fmg-attachments, guide 1 (bugs 192, 193 and 209 fixed).
 inline constexpr auto kFmgAttachmentsFixedGuide1 = std::to_array<std::string_view>({
     R"(draw w=1 cap=2 join=0 color=0,0,0 : M 18,18 L 234,18 L 234,555 L 18,555 Z)",
     R"(line w=1 cap=2 join=0 color=0,0,0 : M 72,18 L 72,26)",
@@ -574,7 +568,7 @@ inline constexpr auto kFmgAttachmentsFixedGuide1 = std::to_array<std::string_vie
     R"(text "Front" at 126,570 rot=0 font=sanserif/0/12 awtWidth=29 awtHeight=17 color=0,0,0)",
 });
 
-/// fmg-attachments, guide 2 (bugs 192 and 193 fixed).
+/// fmg-attachments, guide 2 (bugs 192, 193 and 209 fixed).
 inline constexpr auto kFmgAttachmentsFixedGuide2 = std::to_array<std::string_view>({
     R"(draw w=1 cap=2 join=0 color=0,0,0 : M 252,18 L 468,18 L 468,198 L 252,198 Z)",
     R"(line w=1 cap=2 join=0 color=0,0,0 : M 306,18 L 306,26)",
@@ -596,7 +590,7 @@ inline constexpr auto kFmgAttachmentsFixedGuide2 = std::to_array<std::string_vie
 /// always 486), OpenRocket's height for the record (the expected difference of every example's
 /// size), and its guides as FinMarkingGuideTests.cpp describes them (each tube's guide, where it
 /// is drawn and the components it marks, or "not drawn" for a tube without fins; OpenRocket bug
-/// 192), from the probe's FIXED guide.
+/// 192), from the probe's FIXED guide (bugs 192, 193 and 209 fixed).
 struct FinMarkingGuideExampleRow
 {
     std::string_view example;

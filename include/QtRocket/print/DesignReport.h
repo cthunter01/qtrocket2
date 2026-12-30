@@ -51,7 +51,7 @@ namespace QtRocket
 /// that burn together.)
 ///
 /// The document is const and nothing is flown: whoever wants the simulations run first does
-/// that before (DesignReportSimulations::updateActionOf()).
+/// that before (DesignReportSimulations::updateActionOf()) and says so (simulationsUpdated).
 ///
 /// OpenRocket bug 231: Printing the design report changes the design: every simulation out of date,
 /// the active stages reset. OpenRocket makes every stage of the selected configuration active
@@ -160,7 +160,9 @@ public:
     /// @p rotation radians about the rocket's axis (the design view's rotation), with
     /// @p preferences' default Mach number, secondary stability switch and motor names, its
     /// texts measured by @p measurer (used only during the call) and its labels @p texts. The
-    /// numbers are in the process-wide default units.
+    /// numbers are in the process-wide default units. @p simulationsUpdated says that the caller
+    /// has brought the simulations up to date for this report: the data of one that cannot run is
+    /// then left out (DesignReportSimulations::flightDataOf()).
     ///
     /// Nothing of @p document changes, and no listener of it hears anything (the configurations'
     /// geometry caches aside).
@@ -171,7 +173,8 @@ public:
                                                      const PageSize& pageSize, double rotation,
                                                      const Preferences&        preferences,
                                                      const ReportTextMeasurer& measurer,
-                                                     const DesignReportTexts&  texts = {});
+                                                     const DesignReportTexts&  texts = {},
+                                                     bool simulationsUpdated         = false);
 
     /// The heading of a configuration named @p name: without the brackets around the whole name.
     /// A name whose first character is a '[' that its last character, a ']', closes loses the

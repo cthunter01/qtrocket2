@@ -107,7 +107,8 @@ for probe in "$@"; do
     }
     # A probe that makes a window (a JDialog, which headless Swing refuses) has the file needs-display beside its
     # probe/ directory: it runs on a virtual display (xvfb-run, never the desktop's), which merges the program's
-    # standard error into its standard output, so the standard error goes to the log first.
+    # standard error into its standard output, so the standard error goes to the log first. The display has 96 dpi on
+    # every machine: Xvfb's own default differs (Fedora's has 100), and FlatLaf sizes OpenRocket's UI font by it.
     launcher=()
     headless=true
     if [[ -f "${here}/${probe}/needs-display" ]]; then
@@ -115,7 +116,7 @@ for probe in "$@"; do
             echo "error: the probe ${probe} needs a display: install xvfb-run (Xvfb)" >&2
             exit 1
         fi
-        launcher=(xvfb-run -a bash -c 'exec "$@" 2>> "${PROBE_LOG}"' bash)
+        launcher=(xvfb-run -a -s "-screen 0 1280x1024x24 -dpi 96" bash -c 'exec "$@" 2>> "${PROBE_LOG}"' bash)
         headless=false
     fi
     for main in "${here}/${probe}"/probe/*Probe.java; do

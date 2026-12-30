@@ -342,10 +342,10 @@ fi
 # (SystemInfo.isKDE: XDG_CURRENT_DESKTOP holds "KDE", or KDE_FULL_SESSION is set) sizes OpenRocket's UI font by
 # the session: its UI scale divides the system font's size (13 for the probes, with their fresh home) by 13 in
 # KDE and by 15 elsewhere, so the 14 of OpenRocket's themes/FlatLaf.properties stays 14 in KDE and becomes 12
-# elsewhere. A few tables depend on it: rocket-info's RocketInfoPins.h was made outside KDE (Milestone 2: the
-# overlay's line 14.5 px, from the font of 10 the UI font of 12 gives; 17.4 px in KDE), simulation-table's widths
-# and plot-dialog's hand pins in KDE (Milestone 4). Every other family gives the same tables in both
-# (2026-11-25); they run outside KDE. README.md, "Reproducibility".
+# elsewhere, at 96 dpi (run_probe's virtual display). A few tables depend on it: rocket-info's RocketInfoPins.h
+# was made outside KDE (Milestone 2: the overlay's line 14.5 px, from the font of 10 the UI font of 12 gives; 17.4 px
+# in KDE), simulation-table's widths and plot-dialog's hand pins in KDE (Milestone 4). Every other family gives the
+# same tables in both (2026-11-25); they run outside KDE. README.md, "Reproducibility".
 kde_families=(simulation-table plot-dialog)
 
 # Java sources a family compiles with its probe besides shared/ and its own probe/ (figure3d-meshes and
@@ -378,8 +378,10 @@ run_probe() {
     mkdir -p "${work}/prefs" "${work}/tmp" "${work}/home"
     local -a launcher=() awt=(-Djava.awt.headless=true)
     if [[ "${display}" == xvfb ]]; then
-        # xvfb-run sends the command's standard error to its standard output: the probe's goes to its log.
-        launcher=(xvfb-run -a -s "-screen 0 1280x1024x24" bash -c 'exec "$@" 2>> "$0"' "${work}/${class}.log")
+        # xvfb-run sends the command's standard error to its standard output: the probe's goes to its log. The
+        # display has 96 dpi on every machine: Xvfb's own default differs (Fedora's has 100), and outside KDE
+        # FlatLaf sizes OpenRocket's UI font by it (12 at 96 dpi, 13 at 100).
+        launcher=(xvfb-run -a -s "-screen 0 1280x1024x24 -dpi 96" bash -c 'exec "$@" 2>> "$0"' "${work}/${class}.log")
         awt=(-Djava.awt.headless=false)
     fi
     local -a desktop=(-u XDG_CURRENT_DESKTOP -u KDE_FULL_SESSION -u GNOME_DESKTOP_SESSION_ID)

@@ -144,6 +144,12 @@ void addChunk(ReportParagraph& phrase, std::string text, const ReportTextStyle& 
     return cell;
 }
 
+/// True for a stage: an AxialStage, a ParallelStage (a booster set) among them.
+[[nodiscard]] bool isStage(const RocketComponent& component) noexcept
+{
+    return dynamic_cast<const AxialStage*>(&component) != nullptr;
+}
+
 /// The visitor: PartsDetailVisitorStrategy's goDeep(), handle(), close() and cell makers over a
 /// ReportFlow.
 class PartsDetailWriter
@@ -175,11 +181,12 @@ private:
     void handle(const RocketComponent& component)
     {
         // OpenRocket bug 232: The parts detail ignores the stage selection. A stage that is not
-        // ticked is skipped with everything below it, its line too.
+        // ticked prints neither its line nor its own parts; the ticked stages below it are printed.
         if (const auto* stage = dynamic_cast<const AxialStage*>(&component);
             stage != nullptr &&
             !AbstractPrintStrategy::shouldPrintStage(*m_stages, stage->getStageNumber()))
         {
+            goToStagesBelow(component);
             return;
         }
         if (dynamic_cast<const ComponentAssembly*>(&component) != nullptr)
@@ -193,6 +200,27 @@ private:
             return;
         }
         handleMassObject(component);
+    }
+
+    /// The stages below @p component, which is a stage that is not ticked or a part of one: every
+    /// stage strapped to it, whatever carries it, goes to handle(), and nothing else is printed.
+    /// The levels are counted as goDeep() counts them, so a stage has the indent it has in the
+    /// report of every stage.
+    void goToStagesBelow(const RocketComponent& component)
+    {
+        ++m_level;
+        for (const RocketComponent* child : component.getChildren())
+        {
+            if (isStage(*child))
+            {
+                handle(*child);
+            }
+            else
+            {
+                goToStagesBelow(*child);
+            }
+        }
+        --m_level;
     }
 
     /// An assembly's line (handle(), 157-171): the grid so far, a tab below level 1, the phrase

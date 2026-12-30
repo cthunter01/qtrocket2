@@ -140,9 +140,10 @@ FIXES = [
         "java": "The stages ticked in the print dialog are kept in a field that nothing reads: the parts of "
                 "every stage are printed whatever is ticked.",
         "qtrocket": "Only the ticked stages are printed.",
-        "rule": "A stage (an AxialStage, a ParallelStage among them) whose stage number is not in the set is "
-                "skipped with everything below it: neither its line nor a part or assembly under it is "
-                "printed, a ticked stage below it included.",
+        "rule": "Of a stage (an AxialStage, a ParallelStage among them) whose stage number is not in the set "
+                "neither the line nor a part or a pod set of its own is printed; a stage below it, whatever "
+                "carries it, goes by its own number: a ticked one prints its line and its parts in the tree's "
+                "order, at the level, and so at the indent, it has when every stage is ticked.",
     },
     {
         "id": "design-report-heading-with-table",
@@ -420,14 +421,31 @@ DESIGN_REPORT_EDITS = [
 STAGE = "info.openrocket.core.rocketcomponent.AxialStage"
 
 PARTS_DETAIL_EDITS = [
-    # parts-detail-stage-selection: a stage that is not chosen is left out with everything below it.
+    # parts-detail-stage-selection: of a stage that is not chosen nothing is printed; the stages below it go by their
+    # own numbers, each at the level it has in the report of every stage.
     (PARTS_DETAIL,
      "    private void handle (RocketComponent component) {\n",
      "    private void handle (RocketComponent component) {\n"
      "        if (" + ON.format("parts-detail-stage-selection") + " && component instanceof " + STAGE + "\n"
      "                && !stages.contains(((" + STAGE + ") component).getStageNumber())) {\n"
+     "            goToStagesBelow(component);\n"
      "            return;\n"
      "        }\n"),
+    (PARTS_DETAIL,
+     "    protected void goDeep (final List<RocketComponent> theRc) {\n",
+     "    private void goToStagesBelow (final RocketComponent component) {\n"
+     "        level++;\n"
+     "        for (RocketComponent child : component.getChildren()) {\n"
+     "            if (child instanceof " + STAGE + ") {\n"
+     "                handle(child);\n"
+     "            } else {\n"
+     "                goToStagesBelow(child);\n"
+     "            }\n"
+     "        }\n"
+     "        level--;\n"
+     "    }\n"
+     "\n"
+     "    protected void goDeep (final List<RocketComponent> theRc) {\n"),
     # Hook: the icon's component and its size in pixels.
     (PARTS_DETAIL,
      "                        im.scaleToFit(icon.getIconWidth() * 0.6f, icon.getIconHeight() * 0.6f);\n",

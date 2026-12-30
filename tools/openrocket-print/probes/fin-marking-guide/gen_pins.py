@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Makes tests/core/print/FinMarkingGuidePins.h from the probe fin-marking-guide's transcript (expected.txt beside
-this script): the drawing calls of eight guides (five designs' guides as OpenRocket draws them, three where
-QtRocket's fixes of OpenRocket bugs 192 and 193 change what a guide holds) and the table of every example's guides,
-places and heights.
+this script): the drawing calls of eight designs' guides (four designs' as OpenRocket draws them, four designs' where
+QtRocket's fixes of OpenRocket bugs 192, 193 and 209 change what a guide holds) and the table of every example's
+guides, places and heights.
 
 usage: gen_pins.py [--check]
 
@@ -23,7 +23,7 @@ COLUMNS = 100
 # The guides whose calls the tests compare: (design, JAVA for OpenRocket's guide or FIXED for the fixed one).
 GUIDES = [
     ("A simple model rocket", "JAVA"),
-    ("Simulation extensions", "JAVA"),
+    ("Simulation extensions", "FIXED"),
     ("Three stage low power rocket", "JAVA"),
     ("edge-fins", "JAVA"),
     ("fmg-three-tubes", "JAVA"),
@@ -42,11 +42,11 @@ HEAD = '''#pragma once
 // settled, as the tests load them; settling changes none of the guides, and the examples' calls
 // equal the scout's transcript), and the calls of the family print-templates' FixedFinMarkingGuide
 // (FinMarkingGuide.java edited by tools/openrocket-print/print-templates/fixes.py, the switches of
-// QtRocket's fixes of OpenRocket bugs 192 and 193 on; its drawing code is Java's unchanged): the
-// "Fixed" tables, for the designs where the fixes change what a guide holds. Each table holds one
-// guide's calls, from its outline to its last mark (the panel's white background, the first call,
-// depends on the size, which bug 193 changes). The full drawing of every example at full
-// precision is the print-templates golden family's.
+// QtRocket's fixes of OpenRocket bugs 192, 193 and 209 on; its drawing code is Java's but for the
+// cross of bug 209): the "Fixed" tables, for the designs where the fixes change what a guide holds.
+// Each table holds one guide's calls, from its outline to its last mark (the panel's white
+// background, the first call, depends on the size, which bug 193 changes). The full drawing of
+// every example at full precision is the print-templates golden family's.
 
 #include <array>
 #include <string_view>
@@ -60,7 +60,7 @@ TABLE_HEAD = '''/// An example's fin marking guide in QtRocket: its height (Open
 /// always 486), OpenRocket's height for the record (the expected difference of every example's
 /// size), and its guides as FinMarkingGuideTests.cpp describes them (each tube's guide, where it
 /// is drawn and the components it marks, or "not drawn" for a tube without fins; OpenRocket bug
-/// 192), from the probe's FIXED guide.
+/// 192), from the probe's FIXED guide (bugs 192, 193 and 209 fixed).
 struct FinMarkingGuideExampleRow
 {
     std::string_view example;
@@ -137,8 +137,8 @@ def arrays(designs):
     text = []
     for design, kind in GUIDES:
         for index, calls in enumerate(guides(designs[design][kind]["calls"])):
-            text.append("/// %s, guide %d (%s).\n" % (design, index + 1,
-                                                      "OpenRocket" if kind == "JAVA" else "bugs 192 and 193 fixed"))
+            text.append("/// %s, guide %d (%s).\n"
+                        % (design, index + 1, "OpenRocket" if kind == "JAVA" else "bugs 192, 193 and 209 fixed"))
             text.append("inline constexpr auto k%s%sGuide%d = std::to_array<std::string_view>({\n"
                         % (identifier(design), "Fixed" if kind == "FIXED" else "", index + 1))
             for call in calls:
