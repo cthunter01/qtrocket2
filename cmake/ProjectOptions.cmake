@@ -112,11 +112,14 @@ endfunction()
 #   to vtable"). No AUTOUIC (no .ui files) and no AUTORCC (resources go through qt_add_resources()).
 # - QT_NO_KEYWORDS: no signals/slots/emit/foreach macros (Q_SIGNALS, Q_EMIT); Qt's emit macro would break the core's
 #   Signal::emit() (util/Signal.h refuses to compile under it).
-# - QT_ENABLE_STRICT_MODE_UP_TO=0x060800: nothing that Qt 6.8 deprecates (QT_DISABLE_DEPRECATED_UP_TO), no
-#   contextless connect(), no narrowing in connect(), no implicit QString/QByteArray/QUrl conversions, ...
-# - QT_WARN_DEPRECATED_UP_TO=0x060800: Qt warns about every deprecation up to 7.0 by default, which with -Werror
-#   breaks the build on a newer Qt for APIs whose replacement Qt 6.8 (the oldest Qt supported, CI's on macOS and
-#   Windows) does not have yet.
+# - QT_ENABLE_STRICT_MODE_UP_TO=0x060C00 (Qt 6.12, the oldest Qt supported: cmake/Dependencies.cmake): nothing that
+#   Qt 6.12 deprecates (QT_DISABLE_DEPRECATED_UP_TO), no contextless connect(), no narrowing in connect(), no
+#   disconnect() of a const connection, no implicit QString/QByteArray/QUrl conversions, no container headers along
+#   with <QDebug> and <QVariant> (QT_LEAN_HEADERS), ...
+# - QT_WARN_DEPRECATED_UP_TO=0x060C00: Qt warns about every deprecation up to 7.0 by default, those announced for a
+#   later version too, which with -Werror breaks the build on a newer Qt (Arch Linux's, CI's on Linux) for APIs whose
+#   replacement Qt 6.12 does not have yet.
+#   Both are definitions of our targets alone: rocketplot sets its own, GoogleTest and the core get none.
 # - QT_NO_CAST_FROM_ASCII: every string literal is tr() (user-visible text) or QStringLiteral.
 # - GL_SILENCE_DEPRECATION on Apple: Qt's <qopengl.h> includes the SDK's <OpenGL/gl.h> and <OpenGL/gl3.h>, whose
 #   functions Apple deprecates (since macOS 10.14), so that a use of one warns (-Wdeprecated-declarations, an error
@@ -127,13 +130,14 @@ function(QtRocket_configure_qt_target target)
     set_target_properties(${target} PROPERTIES AUTOMOC ON)
     target_compile_definitions(${target} PRIVATE
         QT_NO_KEYWORDS
-        QT_ENABLE_STRICT_MODE_UP_TO=0x060800
-        QT_WARN_DEPRECATED_UP_TO=0x060800
+        QT_ENABLE_STRICT_MODE_UP_TO=0x060C00
+        QT_WARN_DEPRECATED_UP_TO=0x060C00
         QT_NO_CAST_FROM_ASCII
         $<$<PLATFORM_ID:Darwin>:GL_SILENCE_DEPRECATION>)
-    # MSVC reports C4702 (unreachable code) inside Qt's headers once a Release build inlines them: Qt 6.8's
-    # QtPrivate::lengthHelperContainerLoop() ends in a 'return' that a u"..." literal turned into a QStringView makes
-    # unreachable. /external:W0 does not silence a warning of the code generator, so it is off for Qt targets.
+    # MSVC reports C4702 (unreachable code) inside Qt's headers once a Release build inlines them:
+    # QtPrivate::lengthHelperContainerLoop() (the same in Qt 6.12.1 as in 6.8.3, with which CI met it) ends in a
+    # 'return' that a u"..." literal turned into a QStringView makes unreachable. /external:W0 does not silence a
+    # warning of the code generator, so it is off for Qt targets.
     if(MSVC)
         target_compile_options(${target} PRIVATE /wd4702)
     endif()

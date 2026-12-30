@@ -1779,8 +1779,6 @@ there are 192 to 198, 209, 230 to 254 and 263 (see Printing among the bugs above
 - The texts of the templates and of the Monte Carlo charts are in DejaVu Sans, which QtRocket brings along, so that a
   page looks the same on every computer. OpenRocket has Helvetica in the templates, and in the charts the sans-serif
   font of the computer it runs on. The reports' own texts are in DejaVu Serif in both (`print/PdfFonts.h`).
-- On Windows, the text of a PDF can be selected and searched only when QtRocket runs with Qt 6.9.1 or newer. An older Qt
-  draws the letters as shapes there, which look the same (`print/PdfFonts.h`). OpenRocket's reports always hold text.
 - "Update simulation data" first runs the simulations that are out of date or were never run, as in OpenRocket, when
   the design report is printed. When that run is cancelled, QtRocket ends the print: nothing is written, "Print or
   export" stays open, the simulations that had finished keep their new results, and the next try runs the rest.
@@ -1811,9 +1809,9 @@ there are 192 to 198, 209, 230 to 254 and 263 (see Printing among the bugs above
   plot is shortened with "..."; OpenRocket's can still run over the box (`print/MonteCarloReportChartPainter.h`). A
   metric whose values are too large to show (beyond about 10^305, which no flight gives) has the "No flight metric
   available" chart, where OpenRocket fails to print the report (`print/MonteCarloReportCharts.h` in the core).
-- The PDF names the design as its title and QtRocket as its creator; OpenRocket's names neither. On Windows its texts
-  are outlines: they look the same, but can be neither selected nor searched. On Linux and macOS they can, those of
-  the charts too (`print/PdfDocument.h`).
+- The PDF names the design as its title and QtRocket as its creator; OpenRocket's names neither (`print/PdfDocument.h`).
+  The texts of its Monte Carlo charts can be selected and searched as its other texts, where OpenRocket's charts are
+  pictures (`print/PdfText.h`).
 - Four things in the reports look like errors and are as OpenRocket prints them. In the design report, the "Total:" of
   the thrust-to-weight ratio is that of the last stage's motors alone, also for boosters that burn together with the
   stage that carries them, and the label is "Mass (with motor):" for every rocket of one stage that has motors,

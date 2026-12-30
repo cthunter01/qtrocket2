@@ -246,12 +246,12 @@ void drawOutline(QImage& image, const OutlineContext& outline, double scale)
     }
     // Java's mirrorHorizontally(), then rotateResult180(): exact moves of the pixels (Java's
     // translate and scale(-1, 1), and its rotate(PI), which AffineTransform makes an exact
-    // quadrant rotation). QImage::mirrored() is Qt 6.8's (flipped() comes with 6.9).
+    // quadrant rotation).
     if (options.mirror)
     {
-        result->image = std::move(result->image).mirrored(true, false);
+        result->image = std::move(result->image).flipped(Qt::Horizontal);
     }
-    result->image = std::move(result->image).mirrored(true, true);
+    result->image = std::move(result->image).flipped(Qt::Horizontal | Qt::Vertical);
     return result;
 }
 

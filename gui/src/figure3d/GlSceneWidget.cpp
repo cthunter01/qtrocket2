@@ -157,8 +157,7 @@ private:
     // rows as they come.
     gl->glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, image.bits());
     gl->glPixelStorei(GL_PACK_ALIGNMENT, packAlignment);
-    // QImage::mirrored() is Qt 6.8's (flipped() comes with 6.9): vertically.
-    return std::move(image).mirrored(false, true);
+    return std::move(image).flipped(Qt::Vertical);
 }
 
 /// A capture's failure for @p reason.

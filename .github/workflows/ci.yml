@@ -1,11 +1,17 @@
 # Builds and tests the CI presets on Linux, macOS and Windows, and checks formatting.
 # Linux runs in an Arch Linux container so CI has the same current GCC/Clang as the dev machine.
-# Qt: Linux takes Arch's packages (the newest Qt), macOS and Windows Qt 6.8.3, the oldest Qt the GUI supports, so CI
-# builds the GUI against both ends: nothing newer than Qt 6.8 and nothing it deprecates.
+# Qt: macOS and Windows take Qt 6.12.1, the oldest Qt the GUI supports (cmake/Dependencies.cmake), Linux Arch's
+# packages (the newest Qt), so the GUI may use nothing newer than Qt 6.12.1, and builds against what comes after it.
 name: CI
 
 on:
   push:
+    # Not the branches packaging/... (Milestone 9): there the packaging of QtRocket is tried on the three systems, push
+    # after push, by a workflow of its own, and each push would start all of CI as well (over four hours). What comes
+    # out of them runs CI when it reaches another branch, or as a pull request.
+    branches-ignore: ['packaging/**']
+    # Every tag, as before: with a filter for branches alone, a pushed tag would start no run.
+    tags: ['**']
   pull_request:
   workflow_call:   # the Release workflow runs all of CI before it tags
 
@@ -59,14 +65,13 @@ jobs:
     steps:
       - name: Install Ninja
         run: brew install ninja
-      # Puts Qt's bin on PATH, where CMake finds Qt and the tests its libraries and plugins. Qt 6.8.3 predates the
-      # macOS 26 SDK, which has no AGL framework: cmake/Dependencies.cmake works around Qt's link to it (before
-      # rocketplot, which the configure step clones, finds Qt again). OpenGL and OpenGLWidgets are in qtbase; the gl
-      # suites (gui.opengl: they skip without a context) use Apple's software renderer on cocoa (OpenGL 4.1 core).
+      # Puts Qt's bin on PATH, where CMake finds Qt and the tests its libraries and plugins. OpenGL and OpenGLWidgets
+      # are in qtbase; the gl suites (gui.opengl: they skip without a context) use Apple's software renderer on cocoa
+      # (OpenGL 4.1 core).
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
         with:
-          version: '6.8.3'
+          version: '6.12.1'
           archives: 'qtbase qtsvg'
           cache: true
       - uses: actions/checkout@v7
@@ -79,7 +84,8 @@ jobs:
 
   # MSVC from the runner's Visual Studio; msvc-dev-cmd sets up the Developer PowerShell environment.
   # QTROCKET_OPENGL_TESTS off: no gl suites (gui.opengl). Qt's software OpenGL, the runner's only one (no GPU), is
-  # opengl32sw.dll, whose Mesa in Qt 6.8.3 gives OpenGL 3.0 without the core profile: every suite skipped (M6 run 1).
+  # opengl32sw.dll, in Qt 6.12.1 the Mesa 11.2.2 it was in Qt 6.8.3, which gives OpenGL 3.0 without the core profile:
+  # every suite skipped (M6 run 1, with Qt 6.8.3).
   windows:
     name: windows / ci-msvc
     runs-on: windows-latest
@@ -90,12 +96,21 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@v1
       # After the MSVC environment. Puts Qt's bin on PATH: CMake finds Qt there, and the tests (also
       # gtest_discover_tests' listing run) load Qt's DLLs and its plugins from there.
+      # aqtsource and py7zrversion: from Qt 6.11 on, Qt's server has the Windows packages in a folder per compiler,
+      # where aqtinstall 3.3.0, the newest release (June 2025) and the action's default, does not find them ("Failed to
+      # locate XML data for Qt version '6.12.1'"; the macOS job's it finds). This commit of its development branch does.
+      # It asks for py7zr 1.1.3 or newer, the action's default is 1.1.0. Never 1.1.2 or 1.1.3: on Windows they fail now
+      # and then with "Bad7zFile: Specified path is bad" (jurplel/install-qt-action issue 344); 1.1.4 has the fix
+      # (miurahr/py7zr pull request 743). Remove both lines when a release of aqtinstall finds the packages and the
+      # action's default py7zr will do for it. Both are part of the cache's key, so a change of either installs Qt anew.
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
         with:
-          version: '6.8.3'
+          version: '6.12.1'
           arch: 'win64_msvc2022_64'
           archives: 'qtbase qtsvg'
+          aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4'
+          py7zrversion: '==1.1.5'
           cache: true
       - name: Configure, build and test
         run: cmake --workflow --preset ci-msvc

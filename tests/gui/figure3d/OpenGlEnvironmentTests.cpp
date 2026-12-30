@@ -136,8 +136,8 @@ TEST_F(OpenGlEnvironmentTest, MakesADesktopContextOfVersionThreePointTwoOrNewer)
                 QGuiApplication::platformName() == QStringLiteral("offscreen"))
         << contextInfo().version;
     // What the context says it is: the default format's core profile. On the offscreen platform
-    // Qt 6.11 reports the format asked for, whatever GLX gave, and Qt 6.12 the compatibility
-    // profile GLX gave.
+    // Qt 6.12 reports the compatibility profile GLX gave (older ones the format asked for,
+    // whatever GLX gave).
     const QSurfaceFormat::OpenGLContextProfile profile = context().format().profile();
     EXPECT_TRUE(profile == QSurfaceFormat::CoreProfile ||
                 (profile == QSurfaceFormat::CompatibilityProfile &&
