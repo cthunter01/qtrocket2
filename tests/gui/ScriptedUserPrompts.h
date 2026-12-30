@@ -344,7 +344,7 @@ public:
     {
         return m_exportDecalsQuestions;
     }
-    /// The requests of the Milestone 8 questions so far, each kind in order.
+    /// The requests of the Milestone 8 questions, each kind in order.
     [[nodiscard]] const std::vector<SvgExportOptionsQuestion>& svgExportOptionsQuestions()
         const noexcept
     {

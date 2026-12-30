@@ -109,6 +109,7 @@
 #include "QtRocket/simulation/montecarlo/MonteCarloResult.h"
 #include "QtRocket/simulation/montecarlo/MonteCarloSettings.h"
 #include "QtRocket/util/Error.h"
+#include "QtRocket/util/FileIo.h"
 #include "ScriptedUserPrompts.h"
 #include "TestTempDir.h"
 #include "exit/OpenDesignWindows.h"
@@ -925,15 +926,18 @@ TEST_F(PrintExitGolden, NoTemporaryFile)
 {
     const MainWindow* const window = openExample();
     ASSERT_NE(window, nullptr);
-    // The directory of QtRocket's temporary files is gone, removed by someone else.
+    // A file is where the directory of QtRocket's temporary files was.
     ASSERT_TRUE(services().temporaryFiles().createFile(QStringLiteral("x"), {}).has_value());
-    std::filesystem::remove_all(
-        services().temporaryFiles().directory().value_or(std::filesystem::path()));
+    const std::filesystem::path place =
+        services().temporaryFiles().directory().value_or(std::filesystem::path());
+    std::filesystem::remove_all(place);
+    ASSERT_TRUE(writeTextFile(place, "").has_value());
     expectAWayOut(*window, {PrintableKind::FIN_TEMPLATE}, clickPreview, clickSaveAsPdf, 1);
     EXPECT_EQ(asked(), (Kinds{"MESSAGE", "SAVE_FILE"}));
     EXPECT_EQ(messageAt(0),
               previewFailed({QStringLiteral("Cannot create temporary file QtRocket-.pdf")}));
     EXPECT_TRUE(services().launcher().launches().empty());
+    EXPECT_TRUE(std::filesystem::remove(place));
 }
 
 TEST_F(PrintExitGolden, TheWindowClosedUnderTheFileQuestion)

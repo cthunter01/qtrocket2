@@ -3,9 +3,12 @@
 #include <utility>
 
 #include <QAction>
+#include <QApplication>
 #include <QObject>
 #include <QString>
 #include <QTimer>
+#include <QWidget>
+#include <Qt>
 
 #include "QtRocket/gui/main/MainMenus.h"
 #include "QtRocket/gui/main/MainWindow.h"
@@ -65,16 +68,24 @@ void PrintRequests::showLater(MainWindow& window) const
     // timer's context, so that nothing runs once it went (and show() opens nothing over a window
     // closed meanwhile, hidden and still to be deleted). The call is given copies: the dialog's
     // event loop may outlive this object.
-    QTimer::singleShot(0, &window,
-                       guarded(
-                           [target = &window, services = window.services(),
-                            environment = m_paperEnvironment, observer = m_planObserver] {
-                               PrintDesignInfo::show(
-                                   *target, services,
-                                   PrintSettingsPreferences::defaultPaperSize(environment()),
-                                   observer);
-                           },
-                           context()));
+    QTimer::singleShot(
+        0, &window,
+        guarded(
+            [target = &window, services = window.services(), environment = m_paperEnvironment,
+             observer = m_planObserver] {
+                // Ctrl+P pressed again, or held, before the dialog of the first press
+                // came: Java's frame gets no key while a dialog is modal. A dialog
+                // modal to another window alone (Qt::WindowModal) holds up nothing.
+                const QWidget* const modal = QApplication::activeModalWidget();
+                if (modal != nullptr && modal->windowModality() == Qt::ApplicationModal)
+                {
+                    return;
+                }
+                PrintDesignInfo::show(*target, services,
+                                      PrintSettingsPreferences::defaultPaperSize(environment()),
+                                      observer);
+            },
+            context()));
 }
 
 }  // namespace QtRocket::Gui

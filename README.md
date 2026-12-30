@@ -20,12 +20,11 @@ their flight data and its CSV export. Milestone 5 completes the Design tab: the 
 their decal images, the scale of a design's parts, custom materials, the design view's calipers, view settings
 and capture, the preview image in saved designs, the choice of theme, About and License; Milestone 6 adds the
 design view's 3D views, drawn with OpenGL. Milestone 7 brings the analysis tools: the component analysis, the
-rocket optimizer, custom expressions, the simulation extensions' settings and Monte Carlo analysis. Milestone 8,
-the exchange with other programs and printing, is under way: the program imports RockSim designs, and exports a
-design as a RockSim file, with a warning for what such a file cannot hold, and its parts as an SVG drawing
-([The GUI](#the-gui)). The code also lays out the pages of "Print design info" (the full-size templates of the parts,
-the design report, the parts detail and the Monte Carlo report) and writes them into a PDF, checked, as the exported
-files are, against OpenRocket's own; the program does not offer printing yet.
+rocket optimizer, custom expressions, the simulation extensions' settings and Monte Carlo analysis. Milestone 8 adds
+the exchange with other programs and printing: the program imports RockSim designs, exports a design as a RockSim
+file, with a warning for what such a file cannot hold, and its parts as an SVG drawing, and prints a design into a PDF
+("Print design info": the full-size templates of the parts, the design report, the parts detail and the Monte Carlo
+report); the exported files and the printed pages are checked against OpenRocket's own ([The GUI](#the-gui)).
 
 <a id="requirements"></a>
 
@@ -109,13 +108,13 @@ API docs: `cmake --build --preset clang-debug --target docs`, then open `build/c
 
 ## The GUI
 `QtRocket` is the graphical program. It follows OpenRocket's GUI: its windows, dialogs, texts and rules.
-Milestones 2 to 6 give it what OpenRocket's "Rocket design", "Motors & Configuration" and "Flight simulations"
-tabs offer but the analysis tools, custom expressions and the configuration of simulation extensions; Milestone 7
-adds them: the component analysis, the rocket optimizer and custom expressions (the Tools menu), Monte Carlo
-analysis, and the simulation extensions' "Add extension" menu and configuration dialogs. Milestone 7's code is
-complete; the checks of these tools by hand, on Linux, macOS and Windows, are still to come. Milestone 8 adds to
-the File menu, so far, the import of RockSim designs, the export of a design as a RockSim file and the SVG export of
-its parts. What the GUI has ([docs/gui-differences.md](docs/gui-differences.md) lists what comes later):
+Milestones 2 to 6 give it what OpenRocket's "Rocket design", "Motors & Configuration" and "Flight simulations" tabs
+offer but the analysis tools, custom expressions and the configuration of simulation extensions; Milestone 7 adds
+them: the component analysis, the rocket optimizer and custom expressions (the Tools menu), Monte Carlo analysis, and
+the simulation extensions' "Add extension" menu and configuration dialogs. Milestone 7's code is complete; the checks
+of these tools by hand, on Linux, macOS and Windows, are still to come. Milestone 8, whose code is complete too, adds
+to the File menu the import of RockSim designs, the export of a design as a RockSim file, the SVG export of its parts
+and Print design info. What the GUI has ([docs/gui-differences.md](docs/gui-differences.md) lists what comes later):
 
 - A window per design: the component tree beside the buttons that add components, and below them the design view,
   the rocket from the side, the top or the back, with zoom, rotation, rulers, the CG and CP, the stage and flight
@@ -151,6 +150,11 @@ its parts. What the GUI has ([docs/gui-differences.md](docs/gui-differences.md) 
   or "Export as SVG" in the components' popup menu and the configuration dialog's menu for the selected ones; its
   options are the components to draw, the stroke's colour and width, crosshairs, labels and the spacing between
   the parts.
+- Print design info (the File menu): a PDF of what is ticked, of the whole rocket or stage by stage: the full-size
+  templates (nose cones, transitions, centering rings, fins and the fin marking guide), the design report, the parts
+  detail and the Monte Carlo analysis report, on the paper and in the template colours of its settings. "Preview &
+  Print" opens it in the system's PDF viewer, from which it is printed, and "Save as PDF" writes a file. Simulations
+  that are out of date and Monte Carlo analyses still missing can run first.
 - Component presets: the preset box and "Parts Library" of every component that takes one, with OpenRocket's
   5228 bundled parts and the user's own `.orc` files: a table to filter by text and by the neighbours'
   diameters, to sort, and to mark favourites, which the preset box lists.
@@ -195,8 +199,7 @@ its parts. What the GUI has ([docs/gui-differences.md](docs/gui-differences.md) 
   writes it as an `.ork` file), Save, Save as (with the design information; a saved design holds a preview image,
   as OpenRocket's do), Export as > RockSim (the design as a `.rkt` file: before it is written a warning that the
   format does not hold everything, which the preferences can turn off, and then what was left out), Export as > SVG,
-  Properties, Save decal images, Export simulation table as CSV file, Close design and Quit. Print design info is
-  shown but not served yet.
+  Save decal images, Print design info, Export simulation table as CSV file, Properties, Close design and Quit.
 - Preferences: the theme ("Auto (detect)", the platform's look, Light or Dark), the UI scale and font size, the
   units, the design options, the defaults of new simulations (their options, launch conditions and warning
   thresholds), the user's thrust curve and component preset files, "Open last design file on startup", the
@@ -467,7 +470,7 @@ the questions of the dialogs with what OpenRocket showed, and then the save; `An
 `QtRocket_core_tests`) checks its reference as the other reference suites check theirs. A Monte Carlo analysis and an
 optimization with a flight goal stay out of that scenario, as their flights are not the same in the two programs.
 
-Milestone 8's exits, so far: `RockSimImportExitGolden` imports OpenRocket's ten RockSim test files and an old
+Milestone 8's exits: `RockSimImportExitGolden` imports OpenRocket's ten RockSim test files and an old
 RockSim export of its own (`tests/data/rkt/`) through File > Import > RockSim and compares the warnings, the
 design and its tree, and the `.ork` file File > Save then writes, with OpenRocket's import of the same file;
 `SvgExportExitGolden` opens the 16 examples and two synthetic designs through File > Open and exports the sheets
@@ -478,16 +481,24 @@ examples' byte for byte); `SvgOptionsDialogGolden` compares that dialog with Ope
 `RockSimExportExitGolden` opens the 16 examples and four synthetic designs through File > Open, exports each through
 File > Export as > RockSim, twice, and compares the file with OpenRocket's (with QtRocket's fixes) and what the export
 warns of with what the format cannot hold; `RockSimExportExitGoldenCancelled` cancels the format's warning, which
-writes nothing. Printing has no exit yet, but its parts are compared with OpenRocket's: `PrintItemPaintGolden` and
-`PrintTemplatesPagesGolden` what is painted of the templates and of their pages, `PrintReportPagesGolden` and
-`MonteCarloReportPagesGolden` every painted page of the reports, the figure and the charts included, and
-`PrintTreeModelGolden`, `PrintDialogGolden`, `PrintSettingsDialogGolden` and `MonteCarloReportOptionsGolden` the print
-dialogs. In `QtRocket_core_tests`, `RockSimImportGolden` compares the imported designs' warnings, geometry, mass,
-aerodynamics and re-saves, `SvgExportGolden` the sheets, `RockSimExportGolden` the RockSim files of the 16 examples and
-of four synthetic designs, and `RockSimExportGoldenReimport` what an import makes of them; `PrintTemplatesGolden`
-compares the print templates, the page layouts and the rule, `DesignReportGolden` and `PartsDetailGolden` the texts,
-lines and pictures of every page of those reports, and `MonteCarloReportGolden` and `MonteCarloReportChartsGolden` the
-Monte Carlo report's pages and what its charts show.
+writes nothing. Printing's exits open designs through File > Open too and print them through File > Print design info:
+`PrintExitGoldenDesigns` every design of the print goldens (the 16 examples and the synthetic ones), with "Save as
+PDF" and with "Preview & Print", and compares what is printed on the pages with OpenRocket's and the PDF's pages with
+the printed ones; `PrintExitGolden` prints one with its figure turned, and on another paper, and leaves the print in
+every way there is (a question cancelled, a file that cannot be written, a viewer that does not start, the window
+closed); `PrintExitGoldenMonteCarlo` prints the Monte Carlo report of OpenRocket's own results of four analyses, and
+`PrintExitGoldenMonteCarloFlow` one whose analysis runs on the way (its structure only), and one that leaves out the
+simulations with Roll Control, which an analysis refuses. The parts of the pages are compared with OpenRocket's too:
+`PrintItemPaintGolden` and `PrintTemplatesPagesGolden` what is painted of the templates and of their pages,
+`PrintReportPagesGolden` and `MonteCarloReportPagesGolden` every painted page of the reports, the figure and the
+charts included, and `PrintTreeModelGolden`, `PrintDialogGolden`, `PrintSettingsDialogGolden` and
+`MonteCarloReportOptionsGolden` the print dialogs. In `QtRocket_core_tests`, `RockSimImportGolden` compares the
+imported designs' warnings, geometry, mass, aerodynamics and re-saves, `SvgExportGolden` the sheets,
+`RockSimExportGolden` the RockSim files of the 16 examples and of four synthetic designs, and
+`RockSimExportGoldenReimport` what an import makes of them; `PrintTemplatesGolden` compares the print templates, the
+page layouts and the rule, `DesignReportGolden` and `PartsDetailGolden` the texts, lines and pictures of every page of
+those reports, and `MonteCarloReportGolden` and `MonteCarloReportChartsGolden` the Monte Carlo report's pages and what
+its charts show.
 
 The tests that draw with OpenGL, the gl suites (each suite whose name contains `OpenGl`: the shaders, the
 framebuffers, the textures, every pass, the renderer, the 3D view's widget and the gl exit), run as one ctest test,

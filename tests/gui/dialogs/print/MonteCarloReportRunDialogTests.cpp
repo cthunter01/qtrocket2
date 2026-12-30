@@ -8,7 +8,6 @@
 #include <optional>
 #include <stop_token>
 #include <string>
-#include <utility>
 #include <vector>
 
 #include <QApplication>
@@ -40,13 +39,10 @@
 #include "QtRocket/gui/util/SimulationExecutor.h"
 #include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/simulation/Simulation.h"
-#include "QtRocket/simulation/SimulationConditions.h"
 #include "QtRocket/simulation/SimulationRun.h"
-#include "QtRocket/simulation/extension/AbstractSimulationExtension.h"
 #include "QtRocket/simulation/extension/SimulationExtension.h"
 #include "QtRocket/simulation/montecarlo/MonteCarloResult.h"
 #include "QtRocket/util/BugError.h"
-#include "QtRocket/util/Config.h"
 #include "RecordingGuardHook.h"
 #include "ScriptedUserPrompts.h"
 #include "SimulationRunTestSupport.h"
@@ -54,6 +50,7 @@
 #include "dialogs/print/MonteCarloReportOptionsPins.h"
 #include "dialogs/simulation/EndingExtension.h"
 #include "dialogs/simulation/FaultyExecutor.h"
+#include "dialogs/simulation/UnreadableExtension.h"
 
 // The run dialog of the printed Monte Carlo report (swing gui/dialogs/MonteCarloReportRunDialog):
 // what it shows, its analyses one after another into the cache, Cancel at every moment, its
@@ -537,46 +534,13 @@ TEST_F(MonteCarloReportRunDialogTest, ADefectBetweenTwoTrajectoriesEndsTheDialog
     EXPECT_FALSE(scene.isCached(scene.first()));
 }
 
-/// An extension, safe for an analysis, whose configuration cannot be read any more once @p broken
-/// is true: the cache reads it when it keeps a result.
-class UnreadableExtension final : public AbstractSimulationExtension
-{
-public:
-    explicit UnreadableExtension(std::shared_ptr<bool> broken)
-      : AbstractSimulationExtension("test.UnreadableExtension", "Unreadable extension"),
-        m_broken(std::move(broken))
-    {
-    }
-
-    [[nodiscard]] bool isMonteCarloSafe() const override { return true; }
-
-    void initialize(SimulationConditions& /*conditions*/) override { }
-
-    [[nodiscard]] Config getConfig() const override
-    {
-        if (*m_broken)
-        {
-            bug("the configuration cannot be read");
-        }
-        return AbstractSimulationExtension::getConfig();
-    }
-
-    [[nodiscard]] std::unique_ptr<SimulationExtension> clone() const override
-    {
-        return std::make_unique<UnreadableExtension>(*this);
-    }
-
-private:
-    std::shared_ptr<bool> m_broken;
-};
-
 TEST_F(MonteCarloReportRunDialogTest, AResultThatCannotBeKeptEndsTheDialog)
 {
     const Gui::Test::RecordingGuardHook hook;
     ReportRunScene                      scene;
     const auto                          broken = std::make_shared<bool>(false);
     scene.first().getSimulationExtensions().push_back(
-        std::make_shared<UnreadableExtension>(broken));
+        std::make_shared<Gui::Test::UnreadableExtension>(broken));
     scene.first().notifyExtensionsChanged();
     EXPECT_FALSE(scene.run([&](MonteCarloReportRunDialog& dialog) {
         // The runs read the configuration too: it breaks once the last trajectory of the first

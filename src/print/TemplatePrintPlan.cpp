@@ -328,8 +328,11 @@ private:
                 return {};
             case FinMarkingGuideStrategy::Layout::TILED:
                 // createImage(): getWidth() + 25 by getHeight() + 25, counted without Java's wrap.
+                // The height ends a margin below the last "Front" tab (OpenRocket bug 193), where
+                // Java's raster ends with the drawing.
                 return tile(part, std::int64_t{guide.getWidth()} + FinMarkingGuide::kImageMargin,
-                            std::int64_t{guide.getHeight()} + FinMarkingGuide::kImageMargin, pages);
+                            std::int64_t{guide.getHeight()} + FinMarkingGuide::kImageMargin,
+                            guide.getHeight() - FinMarkingGuide::kMargin, pages);
         }
         QTROCKET_UNREACHABLE();
     }
@@ -344,14 +347,16 @@ private:
             addToPageFit(part);
             return {};
         }
-        return tile(part, made.width, made.height, pages);
+        return tile(part, made.width, made.height, made.height, pages);
     }
 
     /// renderImageAcrossPages(): a page per crop of the part @p part's image of @p imageWidth x
-    /// @p imageHeight points; none when a side is not positive. An error when the tiles would
+    /// @p imageHeight points, but for those that start below @p drawnHeight, where nothing is
+    /// drawn; none when a side is not positive. An error when the tiles would
     /// take more than kMaxTiledPages pages in all.
     [[nodiscard]] Result<void> tile(std::size_t part, std::int64_t imageWidth,
-                                    std::int64_t imageHeight, std::vector<Page>& pages)
+                                    std::int64_t imageHeight, int drawnHeight,
+                                    std::vector<Page>& pages)
     {
         m_tiledPages += PageTiling::cropCount(imageWidth, imageHeight, m_plan.m_pageSize);
         if (m_tiledPages > kMaxTiledPages)
@@ -369,6 +374,10 @@ private:
         for (const IntRectangle& crop : PageTiling::crops(
                  static_cast<int>(imageWidth), static_cast<int>(imageHeight), m_plan.m_pageSize))
         {
+            if (crop.y > drawnHeight)
+            {
+                continue;
+            }
             pages.push_back(Page{
                 .kind       = PageKind::TILE,
                 .placements = {Placement{.part = part,

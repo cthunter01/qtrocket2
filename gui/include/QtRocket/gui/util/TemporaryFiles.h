@@ -62,8 +62,8 @@ public:
     [[nodiscard]] std::optional<std::filesystem::path> directory() const;
 
 private:
-    /// The directory, made now when it was not yet (or could not be made before); null when it
-    /// cannot be made.
+    /// The directory, made now when it was not yet (or could not be made before), and again when it
+    /// went meanwhile (a system may clean its temporary directory); null when it cannot be made.
     [[nodiscard]] QTemporaryDir* madeDirectory();
 
     std::unique_ptr<QTemporaryDir> m_directory;

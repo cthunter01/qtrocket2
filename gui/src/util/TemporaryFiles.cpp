@@ -5,6 +5,7 @@
 #include <optional>
 
 #include <QDir>
+#include <QFileInfo>
 #include <QString>
 #include <QTemporaryDir>
 #include <QTemporaryFile>
@@ -75,7 +76,10 @@ std::optional<std::filesystem::path> TemporaryFiles::directory() const
 
 QTemporaryDir* TemporaryFiles::madeDirectory()
 {
-    if (m_directory == nullptr || !m_directory->isValid())
+    // Made again when it went meanwhile: a system may clean its temporary directory while QtRocket
+    // runs (systemd-tmpfiles after 10 days), and isValid() says only whether it could be made.
+    if (m_directory == nullptr || !m_directory->isValid() ||
+        !QFileInfo::exists(m_directory->path()))
     {
         m_directory = std::make_unique<QTemporaryDir>(
             QDir(QDir::tempPath()).filePath(QString::fromLatin1(kDirectoryTemplate)));

@@ -301,17 +301,6 @@
                   "crop": [0,750,511,750]
                 }
               ]
-            },
-            {
-              "kind": "TILE",
-              "placements": [
-                {
-                  "part": 2,
-                  "x": 21,
-                  "y": -1479,
-                  "crop": [0,1500,511,8]
-                }
-              ]
             }
           ]
         },
@@ -328,7 +317,7 @@
           ]
         }
       ],
-      "pageCount": 10,
+      "pageCount": 9,
       "java": {
         "paper": "LETTER",
         "orientation": "PORTRAIT",

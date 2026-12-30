@@ -117,6 +117,9 @@ class MainWindow;
 /// - "Preview & Print", the temporary file or the viewer: the same, and below it the advice 'Please
 ///   use the "Save as PDF" option instead.'; the reason only where one is known (a launcher gives
 ///   none).
+/// A read-only file is replaced and stays read-only, and a warning tells it once the PDF is
+/// written, as a design's save does (GeneralRocketSaver::fileWasReadOnly()); OpenRocket fails to
+/// open such a file.
 ///
 /// The OpenRocket bugs fixed here:
 /// OpenRocket bug 244: One simulation that cannot be analysed aborts the whole print.

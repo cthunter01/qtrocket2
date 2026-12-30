@@ -17,8 +17,10 @@ namespace QtRocket
 ///
 /// Its size is 176 x 176 ((int) INCHES.toPoints(2) + 32) but it draws below that, to y = 204, and
 /// its labels reach right of it, as in OpenRocket: the 21-point margins of the page-fit layout
-/// hold the overflow. The tick positions are Java's double loops, each tick at the int cast of the
-/// running sum. Only Orientation::BOTTOM is printed (PrintController); TOP is ported with it.
+/// hold all but the last 7 points of that, so that on a page filled to its foot the lower "in" and
+/// the inch ticks run off the paper ("ARC payload rocket" on A5 landscape). The tick positions are
+/// Java's double loops, each tick at the int cast of the running sum. Only Orientation::BOTTOM is
+/// printed (PrintController); TOP is ported with it.
 ///
 /// Java's rule draws in the colour and the font its Graphics has (a JPanel's foreground and font
 /// minus 2 points, black and 12 points in the light look and feel); here its lines and texts are

@@ -58,11 +58,13 @@ FIXES = [
                 "(int) toPoints(R * 2 pi) + 18 per row, without the paper allowance, the rounding up and the tab, "
                 "and counts tubes without fins.",
         "qtrocket": "A row is as tall as its tallest guide with its 20-point 'Front' tab, the next row 18 points "
-                    "below it; the height is the last row's bottom plus 18, or 0 when no guide is drawn.",
+                    "below it; the height is the last row's bottom plus 18, or 0 when no guide is drawn. A tiled "
+                    "guide gets no pages for a last row of tiles below its last tab.",
         "rule": "Per drawn guide (a tube whose list has a fin set or tube fin set): rowHeight = max(rowHeight, "
                 "length + 20), length = (int) ceil(toPoints((R + 0.1 mm) * 2 pi)); every second guide y += "
                 "rowHeight + 18 and rowHeight = 0; height = 0 without a drawn guide, else y after an even count, "
-                "else y + rowHeight + 18 (y starting at 18).",
+                "else y + rowHeight + 18 (y starting at 18). Tiled: no crop whose y is above height - 18 "
+                "(TemplateLayoutDriver.renderFinMarkingGuide()).",
     },
     {
         "id": "194",

@@ -120,7 +120,8 @@ class LandingDispersionParameterModel;
 /// - EXCEPTION (a BugError of the program, an extension or a listener): the jobs still out
 ///   abandoned, the setup card comes back (restoreSetupAfterFailure()) and the exception is
 ///   reported through Guard (Guard::failureOf(), the internal error dialog), where Java shows its
-///   message under "Monte Carlo analysis failed";
+///   message under "Monte Carlo analysis failed"; so does an exception that keeps a SUCCEEDED
+///   result out of the cache;
 /// - FAILED by a trajectory that cancelled itself (a listener's or an extension's
 ///   SimulationCancelledException, not the user's Cancel): as EXCEPTION, but the message is the
 ///   cancellation's under "Monte Carlo analysis failed" (Java's ExecutionException of its

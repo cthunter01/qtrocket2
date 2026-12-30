@@ -54,6 +54,7 @@
 #include "NextModalDialog.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/figure/FigureView.h"
+#include "QtRocket/file/GeneralRocketSaver.h"
 #include "QtRocket/file/LoadedDocument.h"
 #include "QtRocket/gui/configdialog/ComponentConfigDialog.h"
 #include "QtRocket/gui/configdialog/RocketComponentConfig.h"
@@ -2077,6 +2078,24 @@ TEST_F(PrintDesignInfoTest, AnExistingFileIsReplacedOnlyWhenTheUserSaysSo)
     EXPECT_TRUE(isPdfOf(file, *plan, kRocketName));
 }
 
+TEST_F(PrintDesignInfoTest, AReadOnlyFileIsReplacedWithAWarning)
+{
+    // As by a design's save (GeneralRocketSaver); OpenRocket cannot open such a file to write it.
+    MainWindow&                 window = open();
+    const std::filesystem::path file   = directory().write("design.pdf", "kept");
+    ASSERT_TRUE(QtRocket::Test::makeReadOnly(file));
+    chooseFile(file);
+    prompts().answerOverwrite(true);
+    EXPECT_EQ(saveAsPdf(window), DialogAfter::CLOSED);
+    ASSERT_EQ(promptKinds(prompts()), (Kinds{"SAVE_FILE", "OVERWRITE", "MESSAGE"}));
+    EXPECT_EQ(messageOf(prompts().prompts().back()),
+              (QStringList{QStringLiteral("Warnings while saving file"), QStringLiteral("WARNING"),
+                           QtStrings::fromUtf8(GeneralRocketSaver::fileWasReadOnly(file))}));
+    const TemplatePrintPlan* const plan = thePlan();
+    ASSERT_NE(plan, nullptr);
+    EXPECT_TRUE(isPdfOf(file, *plan, kRocketName));
+}
+
 TEST_F(PrintDesignInfoTest, ACancelledFileQuestionLeavesTheDialogAsItIs)
 {
     MainWindow& window = open();
@@ -2222,15 +2241,23 @@ TEST_F(PrintDesignInfoTest, APreviewWithoutATemporaryFileIsTold)
     ASSERT_EQ(promptKinds(prompts()), (Kinds{"MESSAGE"}));
     EXPECT_EQ(messageOf(prompts().prompts().back()), failure);
 
-    // Their directory is gone, removed by someone else.
+    // A file is where their directory was.
     usedServices().setTemporaryFiles(&testServices().temporaryFiles());
     ASSERT_TRUE(testServices().temporaryFiles().createFile(QStringLiteral("x"), {}).has_value());
-    std::filesystem::remove_all(
-        testServices().temporaryFiles().directory().value_or(std::filesystem::path()));
+    const std::filesystem::path place =
+        testServices().temporaryFiles().directory().value_or(std::filesystem::path());
+    std::filesystem::remove_all(place);
+    ASSERT_TRUE(writeTextFile(place, "").has_value());
     EXPECT_EQ(preview(window), DialogAfter::OPEN);
     ASSERT_EQ(promptKinds(prompts()), (Kinds{"MESSAGE", "MESSAGE"}));
     EXPECT_EQ(messageOf(prompts().prompts().back()), failure);
     EXPECT_TRUE(testServices().externalLauncher().launches().empty());
+
+    // Their directory is gone, removed by someone else: they get a new one.
+    EXPECT_TRUE(std::filesystem::remove(place));
+    EXPECT_EQ(preview(window), DialogAfter::CLOSED);
+    EXPECT_EQ(prompts().prompts().size(), 2U);
+    EXPECT_EQ(testServices().externalLauncher().openedUrls().size(), 1U);
 }
 
 TEST_F(PrintDesignInfoTest, APreviewWhosePagesCannotBeMadeIsToldWithoutTheAdvice)

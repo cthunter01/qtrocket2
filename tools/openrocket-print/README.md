@@ -162,7 +162,7 @@ files):
 - **193** (`FinMarkingGuide.java:474-479`, `:137-156`): rows advance by the row's second guide and the size
   understates the drawing; QtRocket's rows are as tall as their tallest guide with its 20-point tab, 18 points apart,
   and the size is the drawing's (0 without a drawn guide). It changes every guide's height, and so the guide's
-  tiles and the pages after them.
+  tiles and the pages after them; a last row of tiles that starts below the last tab gets no pages.
 - **194** (`FinMarkingGuideStrategy.java:66-82`, `:107-114`): a guide that draws nothing still gets a blank page;
   QtRocket gives it none (`edge-nosecones`, `edge-transitions`, `edge-rings`).
 - **195** (`PrintableNoseCone.java:44-48`, `:74-80`): a nose cone whose shoulder is wider than the cone is drawn at

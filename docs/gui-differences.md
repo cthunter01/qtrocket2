@@ -1744,12 +1744,20 @@ is in the design ("Transition templates" alone for a design without a transition
 this is as in OpenRocket (`dialogs/print/PrintDialog.h`, `print/PdfDocument.h`). The OpenRocket bugs QtRocket fixes
 there are 192 to 198, 209, 230 to 254 and 263 (see Printing among the bugs above).
 
-- When a preview or a PDF cannot be made, a message gives the reason, and "Print or export" stays open with its ticks
-  (see bug 250). The reason is QtRocket's, where OpenRocket shows the Java exception's or none. Whenever OpenRocket
-  tells of a preview that failed, it advises 'Please use the "Save as PDF" option instead.'; QtRocket does so only
-  where that would help: not when the pages themselves could not be made (`main/PrintDesignInfo.h`).
+- When a preview or a PDF cannot be made, a message says so, and "Print or export" stays open with its ticks (see bug
+  250). The message gives QtRocket's reason, where OpenRocket's gives the Java exception's or none; when no PDF viewer
+  starts, there is none to give. On Linux QtRocket learns only whether the system's opener (xdg-open) could be
+  started: when that finds no program for PDF files, no message comes and "Print or export" closes, where OpenRocket
+  shows its message (`util/ExternalLauncher.h`). Whenever OpenRocket tells of a preview that failed, it advises
+  'Please use the "Save as PDF" option instead.'; QtRocket does so only where that would help: not when the pages
+  themselves could not be made (`main/PrintDesignInfo.h`).
 - The file dialog of "Save as PDF" is the platform's, with its title; OpenRocket's is titled "Save"
   (`main/PrintDesignInfo.h`).
+- "Save as PDF" writes the PDF beside the chosen file and gives it the file's name once it is whole (see bug 250);
+  OpenRocket writes into the file itself. So a file in a folder that takes no new file is refused, although the file
+  itself could be written, and a link is replaced by the PDF, while the file it leads to stays as it was. A file marked
+  read-only is replaced too and stays read-only, and a warning says so, as when a design is saved; OpenRocket cannot
+  write it (`print/PdfDocument.h`, `main/PrintDesignInfo.h`).
 - In the tree of what to print, a click of the left button on a row's box ticks or unticks it; OpenRocket takes any
   button, and the strip above and below the box too. One row is highlighted at a time, where Shift+click in OpenRocket
   highlights several. A Ctrl+click on a row's text highlights the row, as a click does; in OpenRocket it ticks the row
@@ -1761,21 +1769,23 @@ there are 192 to 198, 209, 230 to 254 and 263 (see Printing among the bugs above
   (`settings/PrintSettingsPreferences.h`).
 - A template colour in "Print settings" changes when its colour dialog is closed with OK. OpenRocket's changes with
   every colour tried in the dialog, and Cancel puts the first one back (`dialogs/print/PrintSettingsDialog.h`).
-- A template or a marking guide larger than a page is cut into the same pages as in OpenRocket, but drawn on each of
-  them as lines and texts, sharp at any size, where OpenRocket prints pieces of a picture of 72 dots per inch (the
-  user's decision U-M8-4). A design whose templates would need more than 10,000 such pages (its parts are kilometres
-  long) is refused with the message "The templates are too large to print: they would need more than 10000 pages.";
-  OpenRocket runs out of memory, or prints nothing (`print/TemplatePrintPlan.h` in the core).
+- A template or a marking guide larger than a page is cut into the same pages as in OpenRocket (a marking guide by its
+  own height, see bug 193), but drawn on each of them as lines and texts, sharp at any size, where OpenRocket prints
+  pieces of a picture of 72 dots per inch (the user's decision U-M8-4). A design whose templates would need more than
+  10,000 such pages (its parts are kilometres long) is refused with the message "The templates are too large to print:
+  they would need more than 10000 pages."; OpenRocket runs out of memory, or prints nothing
+  (`print/TemplatePrintPlan.h` in the core).
 - The texts of the templates and of the Monte Carlo charts are in DejaVu Sans, which QtRocket brings along, so that a
   page looks the same on every computer. OpenRocket has Helvetica in the templates, and in the charts the sans-serif
   font of the computer it runs on. The reports' own texts are in DejaVu Serif in both (`print/PdfFonts.h`).
-- "Update simulation data" first runs the simulations that are out of date, as in OpenRocket, when the design report
-  is printed. When that run is cancelled, QtRocket ends the print: nothing is written, "Print or export" stays open,
-  the simulations that had finished keep their new results, and the next try runs the rest. The print ends in the same
-  way when a simulation could not be brought up to date; the error is shown first. Without the tick, the report is
-  printed with the results there are. OpenRocket goes on after the Cancel and prints whatever data there is:
-  for the simulation that was running, the part of the flight flown so far, which it keeps as the simulation's results
-  (see bug 40; `main/PrintDesignInfo.h`).
+- "Update simulation data" first runs the simulations that are out of date or were never run, as in OpenRocket, when
+  the design report is printed. When that run is cancelled, QtRocket ends the print: nothing is written, "Print or
+  export" stays open, the simulations that had finished keep their new results, and the next try runs the rest.
+  OpenRocket goes on after the Cancel and prints whatever data there is: for the simulation that was running, the part
+  of the flight flown so far, which it keeps as the simulation's results (see bug 40). After a flight that fails, both
+  programs print the report with what there is, once the run dialog has shown the error; only when an internal error
+  leaves a simulation out of date does QtRocket's print end as after the Cancel. Without the tick, the report is
+  printed with the results there are (`main/PrintDesignInfo.h`).
 - "Update simulation data" also runs an aborted simulation again, in place, as the "Flight simulations" tab does (the
   user's decision U-M8-4). OpenRocket runs a copy of it for the report, and the design keeps the earlier run
   (`main/PrintDesignInfo.h`; `print/DesignReportSimulations.h` in the core).
@@ -1783,7 +1793,7 @@ there are 192 to 198, 209, 230 to 254 and 263 (see Printing among the bugs above
   of the "Flight simulations" tab's list, that has data. With "Update simulation data" ticked, OpenRocket prefers one
   that was up to date before the print to one it has just run (`print/DesignReportSimulations.h` in the core).
 - The labels of the design report and of the parts detail can be translated as QtRocket's other texts; OpenRocket's
-  are English in every language (`print/DesignReportTexts.h`, `PartsDetailTexts.h` in the core).
+  are English in every language (`dialogs/print/PrintedReportTexts.h`).
 - "Monte Carlo report simulations", which asks for the simulations of the Monte Carlo analysis report, can be resized.
   A Ctrl+click on the tick of the selected row leaves the row selected; in OpenRocket it is then no longer selected,
   and "Configure..." is disabled (`dialogs/print/MonteCarloReportOptionsDialog.h`).
@@ -1833,10 +1843,10 @@ there are 192 to 198, 209, 230 to 254 and 263 (see Printing among the bugs above
   of the pan mode's hint there.
 - When the selected flight configuration has several simulations, the flight estimate is always the first
   one's. OpenRocket's can be another of them, the last whose results changed (`figure/BackgroundSimulation.h`).
-- While the window's simulation settings dialog or run dialog is open, the flight estimate waits: it starts no
-  run and takes in no result until the dialog closes, and a run it had started is dropped and starts again
-  then. In OpenRocket the estimate can change the simulation the settings dialog edits, and so what its Cancel
-  undoes (`figure/BackgroundSimulation.h`).
+- While a simulation settings dialog, a Monte Carlo dialog or a run dialog of the window is open, also one that a
+  print opened, the flight estimate waits: it starts no run and takes in no result until the dialog closes, and a run
+  it had started is dropped and starts again then. In OpenRocket the estimate can change the simulation the settings
+  dialog edits, and so what its Cancel undoes (`figure/BackgroundSimulation.h`).
 - The simulations a run dialog runs leave the flight estimate: it does not run them again, and the run dialog's
   results are the ones kept. In OpenRocket the estimate and the run dialog can run the same simulation at once,
   and the run that ends last gives the results, which can be the estimate's flight, cut off where it hits the

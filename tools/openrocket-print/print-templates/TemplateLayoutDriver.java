@@ -320,7 +320,17 @@ public final class TemplateLayoutDriver {
 			g2.dispose();
 			document.newPage();
 		} else {
-			BufferedImage image = rec.tiled(part, (BufferedImage) pfs.createImage());
+			BufferedImage raster = (BufferedImage) pfs.createImage();
+			if (PrintFixes.on("193")) {
+				// QtRocket's fix of OpenRocket bug 193: the height ends a margin (18) below the last tab, so that the
+				// raster's last row of tiles may start below the drawing: such a row gets no pages.
+				final int step = (int) (pageHeight - 2 * 21);
+				final int lastRow = (raster.getHeight() - 1) / step * step;
+				if (lastRow > pfs.getHeight() - 18) {
+					raster = raster.getSubimage(0, 0, raster.getWidth(), lastRow);
+				}
+			}
+			BufferedImage image = rec.tiled(part, raster);
 			ITextHelper.renderImageAcrossPages(new Rectangle(pageWidth, pageHeight), document, writer, image);
 		}
 	}

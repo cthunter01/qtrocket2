@@ -73,6 +73,7 @@
 #include "TestGuiServices.h"
 #include "dialogs/simulation/EndingExtension.h"
 #include "dialogs/simulation/FaultyExecutor.h"
+#include "dialogs/simulation/UnreadableExtension.h"
 #include "rocket/TestRockets.h"
 #include "widgets/WidgetTestSupport.h"
 
@@ -1046,6 +1047,50 @@ TEST_F(LandingDispersionDialogTest, AnAnalysisThatCannotStartBringsTheSetupBack)
     deleteClosedDialogs();
     EXPECT_EQ(scene.openDialogs(), 0);
     EXPECT_EQ(hook.failures().size(), 1U);
+    EXPECT_EQ(scene.pauses, (std::vector<bool>{true, false}));
+}
+
+/// Makes an UnreadableExtension's configuration unreadable once the progress bar is full.
+struct BreakAtTheEnd
+{
+    std::shared_ptr<bool> broken;
+
+    void operator()(int percent) const { *broken = percent == 100; }
+};
+
+TEST_F(LandingDispersionDialogTest, AResultThatCannotBeKeptBringsTheSetupBack)
+{
+    const Gui::Test::RecordingGuardHook hook;
+    SetupScene                          scene;
+    const auto                          broken = std::make_shared<bool>(false);
+    scene.simulation->getSimulationExtensions().push_back(
+        std::make_shared<Gui::Test::UnreadableExtension>(broken));
+    scene.simulation->notifyExtensionsChanged();
+    scene.executor().setMode(Executor::Mode::STEPPED);
+    const LandingDispersionDialog& dialog = scene.open();
+    setRunsAndSeed(dialog, 2, 99);
+    // The runs read the configuration too: it breaks once the last trajectory has come back well.
+    QObject::connect(&dialog.progressBar(), &QProgressBar::valueChanged, &dialog,
+                     BreakAtTheEnd{broken});
+    dialog.runButton().click();
+    EXPECT_EQ(scene.executor().runAll(), 3U);
+    EXPECT_EQ(dialog.progressBar().value(), 100);
+    *broken = false;
+    // The defect is reported once, the setup card is back and nothing is kept or opened.
+    ASSERT_EQ(hook.failures().size(), 1U);
+    EXPECT_EQ(hook.failures().front().kind, Guard::Failure::Kind::BUG);
+    EXPECT_EQ(hook.failures().front().context, QStringLiteral("Monte Carlo analysis"));
+    EXPECT_TRUE(hook.failures().front().message.contains(
+        QStringLiteral("the configuration cannot be read")));
+    EXPECT_FALSE(dialog.isRunning());
+    EXPECT_TRUE(dialog.isVisible());
+    EXPECT_TRUE(showsTheSetupCard(dialog, false));
+    EXPECT_EQ(scene.cache.get(*scene.simulation), nullptr);
+    QCoreApplication::processEvents();
+    EXPECT_EQ(scene.results(), nullptr);
+    dialog.closeButton().click();
+    deleteClosedDialogs();
+    EXPECT_EQ(scene.openDialogs(), 0);
     EXPECT_EQ(scene.pauses, (std::vector<bool>{true, false}));
 }
 

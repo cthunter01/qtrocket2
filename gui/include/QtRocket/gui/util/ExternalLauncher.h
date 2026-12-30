@@ -29,7 +29,8 @@ public:
     ExternalLauncher& operator=(ExternalLauncher&&)      = delete;
 
     /// Opens @p url with the desktop's program for its scheme (QDesktopServices::openUrl(): a
-    /// file: URL with the file's default program): whether that program was started.
+    /// file: URL with the file's default program): whether it was started. On Linux that is the
+    /// desktop's opener (xdg-open): that it finds no program for the file is not seen here.
     [[nodiscard]] virtual bool openUrl(const QUrl& url) = 0;
 
     /// Starts @p program with @p arguments (each one argument, unquoted), detached from QtRocket

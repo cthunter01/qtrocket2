@@ -19,6 +19,7 @@
 #include <QtContainerFwd>
 
 #include "QtRocket/document/OpenRocketDocument.h"
+#include "QtRocket/file/GeneralRocketSaver.h"
 #include "QtRocket/gui/configdialog/ComponentConfigDialog.h"
 #include "QtRocket/gui/dialogs/print/MonteCarloReportOptionsDialog.h"
 #include "QtRocket/gui/dialogs/print/MonteCarloReportRunDialog.h"
@@ -483,11 +484,21 @@ private:
             showMessage(writingMessage(pdf.error()));
             return false;
         }
-        if (const Result<FileReplacement> written = PdfDocument::writeFile(file, *pdf);
-            !written.has_value())
+        const Result<FileReplacement> written = PdfDocument::writeFile(file, *pdf);
+        if (!written.has_value())
         {
             showMessage(writingMessage(written.error()));
             return false;
+        }
+        if (written->wasReadOnly)
+        {
+            // As a design's save tells it (GeneralRocketSaver); OpenRocket cannot write such a
+            // file.
+            showMessage(
+                {.severity = UserPrompts::Severity::WARNING,
+                 //: BasicFrame.WarningDialog.saving.title
+                 .title = PrintDesignInfo::tr("Warnings while saving file"),
+                 .lines = {QtStrings::fromUtf8(GeneralRocketSaver::fileWasReadOnly(file))}});
         }
         return true;
     }

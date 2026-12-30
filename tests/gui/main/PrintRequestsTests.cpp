@@ -14,16 +14,20 @@
 #include <vector>
 
 #include <QAction>
+#include <QApplication>
 #include <QCoreApplication>
+#include <QDialog>
 #include <QEvent>
 #include <QObject>
 #include <QPointer>
 #include <QPushButton>
 #include <QUrl>
 #include <QWidget>
+#include <Qt>
 
 #include <gtest/gtest.h>
 
+#include "ExpectedQtMessage.h"
 #include "GuiTestSupport.h"
 #include "NextModalDialog.h"
 #include "QtRocket/document/OpenRocketDocument.h"
@@ -177,6 +181,44 @@ TEST_F(PrintRequestsTest, TheItemOpensTheDialogOneTurnLater)
     // Once: another turn opens no other.
     QCoreApplication::processEvents();
     EXPECT_EQ(watch.windows().size(), 1U);
+}
+
+TEST_F(PrintRequestsTest, TwoRequestsInOneTurnOpenOneDialog)
+{
+    // Ctrl+P pressed twice, or held, while the program is busy: the presses are handled in one turn
+    // of the event loop, before the first one's dialog is there. OpenRocket's frame gets no key
+    // once its dialog is open.
+    const MainWindow& window = open();
+    makeRequests();
+    const PrintDialogWatch watch;
+    window.menus().printAction()->trigger();
+    window.menus().printAction()->trigger();
+    QCoreApplication::processEvents();
+    QCoreApplication::processEvents();
+    EXPECT_EQ(watch.windows().size(), 1U);
+    // Once it is closed, the next request opens one.
+    window.menus().printAction()->trigger();
+    QCoreApplication::processEvents();
+    EXPECT_EQ(watch.windows().size(), 2U);
+}
+
+TEST_F(PrintRequestsTest, ADialogModalToAnotherWindowHoldsUpNoRequest)
+{
+    // As the simulation settings and the plots of another design are (Qt::WindowModal).
+    MainWindow&       other  = open("Mars");
+    const MainWindow& window = open("Venus");
+    makeRequests();
+    QDialog settings(&other);
+    settings.setWindowModality(Qt::WindowModal);
+    const Gui::Test::ExpectedQtMessage hints(
+        QStringLiteral("This plugin does not support propagateSizeHints()"));
+    settings.show();
+    ASSERT_EQ(QApplication::activeModalWidget(), &settings);
+    const PrintDialogWatch watch;
+    window.menus().printAction()->trigger();
+    QCoreApplication::processEvents();
+    ASSERT_EQ(watch.windows().size(), 1U);
+    EXPECT_EQ(watch.windows().front(), &window);
 }
 
 TEST_F(PrintRequestsTest, EachWindowPrintsItsOwnDesign)

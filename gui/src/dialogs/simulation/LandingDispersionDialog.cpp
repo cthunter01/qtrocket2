@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <exception>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -897,7 +898,19 @@ void LandingDispersionDialog::analysisEnded(const MonteCarloAnalysisDriver::End&
     switch (end.kind)
     {
         case MonteCarloAnalysisDriver::End::Kind::SUCCEEDED:
-            m_cache->put(m_simulation, end.result);
+            try
+            {
+                m_cache->put(m_simulation, end.result);
+            }
+            catch (...)
+            {
+                // A result that cannot be kept: a defect too, and nothing else would bring the
+                // setup back.
+                const std::exception_ptr defect = std::current_exception();
+                restoreSetupAfterFailure();
+                Guard::report(Guard::failureOf(defect, QStringLiteral("Monte Carlo analysis")));
+                return;
+            }
             showResultsLater(end.result);
             return;
         case MonteCarloAnalysisDriver::End::Kind::CANCELLED:

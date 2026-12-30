@@ -60,6 +60,8 @@ class Rocket;
 /// below that, and the height is the bottom of the last row plus 18 (0 without a drawn guide), as
 /// the width holds the margins on both sides; the rows are summed without Java's int wrap, and a
 /// height past Integer.MAX_VALUE (a guide of a tube about 120 km in radius) stays the largest int.
+/// Tiled across pages, the guide gets none for a last row of tiles that would start below its last
+/// tab (TemplatePrintPlan): Java's raster ends with the drawing.
 ///
 /// OpenRocket bug 209: Java draws a canted fin's cross half the root chord right of the strip's
 /// left edge (which the fin's aft end is flush with), however long the chord

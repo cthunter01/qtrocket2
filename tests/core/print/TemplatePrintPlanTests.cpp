@@ -347,6 +347,37 @@ TEST(TemplatePrintPlan, AGuideTallerThanThePageIsTiled)
     EXPECT_EQ(examplePlanLines("Two stage high power rocket.ork", PaperSize::LETTER), expected);
 }
 
+TEST(TemplatePrintPlan, ATiledGuideGetsNoRowOfPagesBelowItsLastTab)
+{
+    // "Clustered motors" on A5, 420 x 595: the guide, 548 points tall with the margin below its
+    // last tab (OpenRocket bug 193), is drawn down to 530, within the 553 points of a tile. Its
+    // raster of 511 x 573 points would take a second row of pages with nothing on them; that of
+    // OpenRocket's guide, 532 points tall, takes one row too.
+    const std::vector<std::string> expected{
+        "[NOSE_CONE_TEMPLATE]",
+        "[TRANSITION_TEMPLATE]",
+        "[CENTERING_RING_TEMPLATE]",
+        "[FIN_TEMPLATE]",
+        "[FIN_MARKING_GUIDE]",
+        "TILE",
+        "  FIN_MARKING_GUIDE 21,21 crop 0,0 378x553",
+        "TILE",
+        "  FIN_MARKING_GUIDE -357,21 crop 378,0 133x553",
+        "[PAGE_FIT]",
+        "PAGE_FIT",
+        "  RULE 21,21",
+        "  FIN_SET Elliptical fin set 218,21",
+        "  CENTERING_RING Centering ring 21,239",
+        "  CENTERING_RING Centering ring 192,239",
+        "PAGE_FIT",
+        "  NOSE_CONE Nose cone 21,21",
+        "  CENTERING_RING Centering ring 201,21",
+        "PAGE_FIT",
+        "  CENTERING_RING Centering ring 21,21",
+    };
+    EXPECT_EQ(examplePlanLines("Clustered motors.ork", PaperSize::A5), expected);
+}
+
 TEST(TemplatePrintPlan, ALandscapePageIsLaidOutOnItsTurnedSides)
 {
     // "ARC payload rocket" on Letter landscape, 792 x 612.

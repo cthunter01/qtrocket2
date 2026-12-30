@@ -23,7 +23,9 @@ class WindowManager;
 /// PrintDesignInfo::show(): the Print design info dialog of that window's design with the rotation
 /// of its design view's figure, "Preview & Print" and "Save as PDF". The dialog opens one turn of
 /// the event loop later, once the menu that held the item has closed: it is modal. A window closed
-/// before that turn opens none (MainWindow::isClosed()), nor does one that went.
+/// before that turn opens none (MainWindow::isClosed()), nor does one that went, nor a request
+/// whose turn comes while a dialog modal to the application is open (the keys pressed twice before
+/// the first dialog was there).
 ///
 /// The paper of print settings that are not stored is decided at each request
 /// (PrintSettingsPreferences::defaultPaperSize() of the environment asked for then), never when
