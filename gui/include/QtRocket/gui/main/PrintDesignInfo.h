@@ -50,10 +50,12 @@ class MainWindow;
 ///    (monteCarloDataOf()).
 /// c. "Save as PDF" asks for the file (UserPrompts::askSaveFile(), :460-480): "PDF files (*.pdf)"
 ///    or all files, in the directory of the design's file, else in the preferences' default
-///    directory. No name is proposed, as in Java; a name with an illegal character is refused
-///    (Java's SaveFileChooser); the directory chosen does not become the default one (Java stores
-///    none here). The extension "pdf" is forced (FileNames::forceExtension()), and an existing file
-///    is replaced only when the user says so (DesignSaveFlow::confirmWrite()).
+///    directory. The design's name with ".pdf" is proposed (the rocket's; "rocket.pdf" when that
+///    holds a character no file name may have: SaveFileNames::isProposableName()); a name
+///    with an illegal character is refused (Java's SaveFileChooser); the directory chosen does not
+///    become the default one (Java stores none here). The extension "pdf" is forced
+///    (FileNames::forceExtension()), and an existing file is replaced only when the user says so
+///    (DesignSaveFlow::confirmWrite()).
 /// d. "Update simulation data", ticked, with the design report among what is printed: the
 ///    simulations that need it are run first. In Java that is done inside the report's making
 ///    (DesignReport.getSimulations(), DesignReport.java:626-683), so after the file question and
@@ -147,6 +149,8 @@ class MainWindow;
 /// others go with the folder when QtRocket ends, not earlier, as a viewer may still show them.
 ///
 /// Deviations from OpenRocket:
+/// - "Save as PDF" proposes the design's name for the file (the user's decision of 2026-12-30);
+///   OpenRocket proposes none.
 /// - The edits still being typed are committed first (above); OpenRocket prints without them.
 /// - A simulation whose extensions an analysis refuses is told before the question about the
 ///   missing results, so that the question counts only what will be run (OpenRocket bug 244).

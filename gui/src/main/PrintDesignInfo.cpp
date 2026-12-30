@@ -7,6 +7,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <string>
 #include <system_error>
 #include <utility>
 #include <vector>
@@ -29,6 +30,7 @@
 #include "QtRocket/gui/figure/RocketPanel.h"
 #include "QtRocket/gui/main/DesignSaveFlow.h"
 #include "QtRocket/gui/main/MainWindow.h"
+#include "QtRocket/gui/main/SaveFileNames.h"
 #include "QtRocket/gui/main/WindowEstimate.h"
 #include "QtRocket/gui/print/PdfDocument.h"
 #include "QtRocket/gui/print/PdfFonts.h"
@@ -89,6 +91,20 @@ using UpdateAction = DesignReportSimulations::UpdateAction;
 [[nodiscard]] QString pdfExtension()
 {
     return QStringLiteral("pdf");
+}
+
+/// The name "Save as PDF" proposes in @p directory (empty: the user's home directory): @p rocket's
+/// with the extension, or "rocket.pdf" when that can be no file's, as the SVG export's
+/// (SvgExport::proposedFileName()).
+[[nodiscard]] QString proposedFileName(const Rocket& rocket, const std::filesystem::path& directory)
+{
+    const QString     suffix = QStringLiteral(".") + pdfExtension();
+    const std::string name   = rocket.getName();
+    return (SaveFileNames::isProposableName(name, suffix,
+                                            SaveFileNames::chooserDirectory(directory))
+                ? QtStrings::fromUtf8(name)
+                : QStringLiteral("rocket")) +
+           suffix;
 }
 
 /// The first line of every message about a preview.
@@ -332,10 +348,11 @@ private:
     {
         UserPrompts& prompts = m_services.prompts();
         // new SaveFileChooser(), setFileFilter(FileHelper.PDF_FILTER): chosen, beside its
-        // accept-all filter; no title and no name of its own.
+        // accept-all filter; no title of its own.
         UserPrompts::SaveFileRequest request;
         request.nameFilters        = {FileNames::pdfFilter(), FileNames::allFilesFilter()};
         request.directory          = fileDirectory();
+        request.fileName           = proposedFileName(document().getRocket(), request.directory);
         request.refuseIllegalNames = true;
         const std::optional<UserPrompts::SaveFileAnswer> answer =
             prompts.askSaveFile(m_dialog.data(), request);

@@ -25,7 +25,6 @@
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/util/Error.h"
-#include "QtRocket/util/Strings.h"
 #include "QtRocket/util/Uuid.h"
 
 namespace QtRocket::Gui
@@ -57,21 +56,13 @@ namespace
 
 /// Whether the file dialog may be given @p name with the export's suffix to propose in
 /// @p directory: not when it is blank (Java's fallbacks, BasicFrame.java:2062-2064 and
-/// 2071-2073), nor when a save chooser would not propose its file: the file's name holds one of
-/// the characters no chooser proposes, or the chooser's rule refuses the file.
+/// 2071-2073), nor when a save chooser would not propose its file
+/// (SaveFileNames::isProposableName()).
 /// OpenRocket bug 228: The proposed SVG file name is the component's or rocket's name as it is
 /// (Java proposes it whatever it holds).
 [[nodiscard]] bool isProposableName(std::string_view name, const std::filesystem::path& directory)
 {
-    if (Strings::javaIsBlank(name))
-    {
-        return false;
-    }
-    // The name itself is asked first: a path made of it loses a separator at its start ("/Fins"
-    // would be the file "Fins-profile.svg" of the directory, or of the root).
-    const QString fileName = QtStrings::fromUtf8(name) + SvgExport::fileSuffix();
-    return !SaveFileNames::illegalCharacter(fileName).has_value() &&
-           SaveFileNames::isProposable(directory / QtStrings::toPath(fileName), directory);
+    return SaveFileNames::isProposableName(name, SvgExport::fileSuffix(), directory);
 }
 
 /// The components of @p rocket that @p componentIds name, in their order; an id whose component

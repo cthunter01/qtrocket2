@@ -11,6 +11,7 @@
 #include <QtTypes>
 
 #include "QtRocket/gui/util/QtStrings.h"
+#include "QtRocket/util/Strings.h"
 
 namespace QtRocket::Gui::SaveFileNames
 {
@@ -151,6 +152,20 @@ QString filenameInput(const std::filesystem::path& file, const std::filesystem::
 bool isProposable(const std::filesystem::path& file, const std::filesystem::path& directory)
 {
     return !illegalCharacter(filenameInput(file, directory)).has_value();
+}
+
+bool isProposableName(std::string_view name, const QString& suffix,
+                      const std::filesystem::path& directory)
+{
+    if (Strings::javaIsBlank(name))
+    {
+        return false;
+    }
+    // The name itself is asked first: a path made of it loses a separator at its start ("/Fins"
+    // would be the file "Fins.pdf" of the directory, or of the root).
+    const QString fileName = QtStrings::fromUtf8(name) + suffix;
+    return !illegalCharacter(fileName).has_value() &&
+           isProposable(directory / QtStrings::toPath(fileName), directory);
 }
 
 }  // namespace QtRocket::Gui::SaveFileNames

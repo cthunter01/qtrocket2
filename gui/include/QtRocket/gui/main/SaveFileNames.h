@@ -2,6 +2,7 @@
 
 #include <filesystem>
 #include <optional>
+#include <string_view>
 
 #include <QChar>
 #include <QString>
@@ -46,5 +47,13 @@ namespace QtRocket::Gui::SaveFileNames
 /// that is whether filenameInput() holds no illegal character.
 [[nodiscard]] bool isProposable(const std::filesystem::path& file,
                                 const std::filesystem::path& directory);
+
+/// Whether @p name (a rocket's or a component's) followed by @p suffix (as ".pdf") can be proposed
+/// for a file of @p directory: not when it is blank (Strings::javaIsBlank()), nor when a save
+/// chooser there would not propose that file (isProposable()), nor when the name itself holds an
+/// illegal character (illegalCharacter(): a separator at its start would be lost in the path).
+/// Whoever asks has a name of its own for these.
+[[nodiscard]] bool isProposableName(std::string_view name, const QString& suffix,
+                                    const std::filesystem::path& directory);
 
 }  // namespace QtRocket::Gui::SaveFileNames

@@ -2,6 +2,7 @@
 
 #include <filesystem>
 #include <optional>
+#include <string_view>
 
 #include <QChar>
 #include <QDir>
@@ -128,6 +129,22 @@ TEST_F(SaveFileNamesTest, ADirectoryOfAnotherSpellingIsComparedCanonically)
     EXPECT_EQ(
         SaveFileNames::filenameInput(defaultDirectory / "x.ork", defaultDirectory / "sub" / ".."),
         QStringLiteral("x.ork"));
+}
+
+TEST_F(SaveFileNamesTest, ANameIsProposableWhenItsFileInTheDirectoryIs)
+{
+    const QtRocket::Test::TempDir work;
+    const QString                 suffix = QStringLiteral(".pdf");
+    for (const std::string_view name : {"A simple model rocket", "Mk 2.5", " x ", "Prob\303\251"})
+    {
+        EXPECT_TRUE(SaveFileNames::isProposableName(name, suffix, work.path())) << name;
+    }
+    for (const std::string_view name : {"", " \t", "Scale 1/4", "/Mars", "a\\b", "Why?", "a:b"})
+    {
+        EXPECT_FALSE(SaveFileNames::isProposableName(name, suffix, work.path())) << name;
+    }
+    // The suffix counts too.
+    EXPECT_FALSE(SaveFileNames::isProposableName("Mars", QStringLiteral("/x.pdf"), work.path()));
 }
 
 TEST_F(SaveFileNamesTest, TheChoosersDirectoryWithoutOneIsTheHomeDirectory)

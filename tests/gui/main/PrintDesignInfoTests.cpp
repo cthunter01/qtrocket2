@@ -13,6 +13,7 @@
 #include "QtRocket/gui/main/PrintDesignInfo.h"
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <filesystem>
 #include <functional>
@@ -1998,7 +1999,8 @@ TEST_F(PrintDesignInfoTest, SaveAsPdfWritesTheWholePdfAndCloses)
 TEST_F(PrintDesignInfoTest, TheFileQuestionIsJavasSaveChooserOfThePdfFiles)
 {
     // PrintDialog.java:460-473: new SaveFileChooser() with FileHelper.PDF_FILTER beside "All
-    // Files", in the directory of the design's file, no title and no name of its own.
+    // Files", in the directory of the design's file, no title of its own. The design's name is
+    // QtRocket's addition.
     preferences().setDefaultDirectory(directory().resolve("default"));
     MainWindow& window = open(directory().resolve("designs") / "rocket.ork");
     prompts().answerSaveFile(std::nullopt);
@@ -2008,7 +2010,7 @@ TEST_F(PrintDesignInfoTest, TheFileQuestionIsJavasSaveChooserOfThePdfFiles)
     EXPECT_EQ(request.nameFilters,
               (QStringList{QStringLiteral("PDF files (*.pdf)"), QStringLiteral("All Files (*)")}));
     EXPECT_EQ(request.directory, directory().resolve("designs"));
-    EXPECT_TRUE(request.fileName.isEmpty());
+    EXPECT_EQ(request.fileName, QtStrings::fromUtf8(kRocketName) + QStringLiteral(".pdf"));
     EXPECT_TRUE(request.refuseIllegalNames);
     EXPECT_FALSE(request.saveSimulationData.has_value());
     EXPECT_FALSE(request.csvOptions.has_value());
@@ -2021,7 +2023,38 @@ TEST_F(PrintDesignInfoTest, WithoutADesignFileTheQuestionStartsInTheDefaultDirec
     prompts().answerSaveFile(std::nullopt);
     EXPECT_EQ(saveAsPdf(window), DialogAfter::OPEN);
     EXPECT_EQ(theFileQuestion().directory, directory().resolve("default"));
-    EXPECT_TRUE(theFileQuestion().fileName.isEmpty());
+    EXPECT_EQ(theFileQuestion().fileName,
+              QtStrings::fromUtf8(kRocketName) + QStringLiteral(".pdf"));
+}
+
+TEST_F(PrintDesignInfoTest, TheDesignsNameIsProposedForTheFileWhenItCanBeAFiles)
+{
+    // The user's decision; OpenRocket proposes no name. A name that can be no file's gives
+    // "rocket.pdf", as the SVG export's "rocket-profile.svg"; a rocket named with nothing is
+    // called "Rocket" (RocketComponent.setName()).
+    struct NameCase
+    {
+        std::string_view name;
+        std::string_view proposed;
+    };
+    constexpr std::array kCases{
+        NameCase{.name = "A simple model rocket", .proposed = "A simple model rocket.pdf"},
+        NameCase{.name = "Mk 2.5", .proposed = "Mk 2.5.pdf"},
+        NameCase{.name = "Scale 1/4", .proposed = "rocket.pdf"},
+        NameCase{.name = "/Mars", .proposed = "rocket.pdf"},
+        NameCase{.name = "Why?", .proposed = "rocket.pdf"},
+        NameCase{.name = "  ", .proposed = "Rocket.pdf"},
+        NameCase{.name = "", .proposed = "Rocket.pdf"}};
+    MainWindow& window = open();
+    for (const NameCase& nameCase : kCases)
+    {
+        window.document().getRocket().setName(nameCase.name);
+        prompts().answerSaveFile(std::nullopt);
+        EXPECT_EQ(saveAsPdf(window), DialogAfter::OPEN);
+        ASSERT_FALSE(prompts().saveFileRequests().empty());
+        EXPECT_EQ(QtStrings::toUtf8(prompts().saveFileRequests().back().fileName),
+                  nameCase.proposed);
+    }
 }
 
 TEST_F(PrintDesignInfoTest, WithoutADesignFileAndADefaultDirectoryTheQuestionStartsAnywhere)

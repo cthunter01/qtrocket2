@@ -1751,8 +1751,9 @@ there are 192 to 198, 209, 230 to 254 and 263 (see Printing among the bugs above
   shows its message (`util/ExternalLauncher.h`). Whenever OpenRocket tells of a preview that failed, it advises
   'Please use the "Save as PDF" option instead.'; QtRocket does so only where that would help: not when the pages
   themselves could not be made (`main/PrintDesignInfo.h`).
-- The file dialog of "Save as PDF" is the platform's, with its title; OpenRocket's is titled "Save"
-  (`main/PrintDesignInfo.h`).
+- The file dialog of "Save as PDF" is the platform's, with its title; OpenRocket's is titled "Save". It proposes the
+  design's name for the file ("A simple model rocket.pdf"), or "rocket.pdf" when the name holds one of
+  `/ \ : * ? " < > |`; OpenRocket proposes no name (the user's decision; `main/PrintDesignInfo.h`).
 - "Save as PDF" writes the PDF beside the chosen file and gives it the file's name once it is whole (see bug 250);
   OpenRocket writes into the file itself. So a file in a folder that takes no new file is refused, although the file
   itself could be written, and a link is replaced by the PDF, while the file it leads to stays as it was. A file marked
