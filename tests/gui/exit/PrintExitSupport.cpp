@@ -524,7 +524,8 @@ std::string pdfDifference(const std::filesystem::path& file, const TemplatePrint
         return std::format("{} pages, not {}", pdf->pageCount(), pages);
     }
     const PageSize&        size = plan.getPageSize();
-    const PdfReadback::Box expected{0.0, 0.0, double{size.width}, double{size.height}};
+    const PdfReadback::Box expected{0.0, 0.0, static_cast<double>(size.width),
+                                    static_cast<double>(size.height)};
     for (int page = 0; page < pdf->pageCount(); ++page)
     {
         if (pdf->mediaBox(page) != expected)

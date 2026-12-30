@@ -48,9 +48,9 @@ namespace QtRocket::Gui
 /// print that fails leaves the file that was there.
 ///
 /// QPdfWriter writes a picture as a JPEG of the quality 94 unless the painter has the hint
-/// QPainter::LosslessImageRendering. On Windows the program's texts are outlines in the file, as
-/// PdfFonts says: they look the same, but can be neither selected nor searched. The file holds
-/// the time and a random id, so two of one plan differ.
+/// QPainter::LosslessImageRendering. On Windows, before Qt 6.9.1, the program's texts are outlines
+/// in the file, as PdfFonts says: they look the same, but can be neither selected nor searched. The
+/// file holds the time and a random id, so two of one plan differ.
 ///
 /// Not ported: iText's writer, and OpenRocket's PDFPrintStreamDoc, which nothing in it uses (a
 /// javax.print Doc for a printer service: QtRocket makes PDFs only, the user's decision for

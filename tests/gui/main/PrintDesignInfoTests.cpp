@@ -246,7 +246,8 @@ constexpr std::string_view kRocketName = "Prob\303\251 \342\200\231s";
         return ::testing::AssertionFailure() << pdf->pageCount() << " pages, not " << pages;
     }
     const PageSize&        size = plan.getPageSize();
-    const PdfReadback::Box expected{0.0, 0.0, double{size.width}, double{size.height}};
+    const PdfReadback::Box expected{0.0, 0.0, static_cast<double>(size.width),
+                                    static_cast<double>(size.height)};
     for (int page = 0; page < pdf->pageCount(); ++page)
     {
         if (pdf->mediaBox(page) != expected)

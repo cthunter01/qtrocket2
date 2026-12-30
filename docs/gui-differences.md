@@ -1779,6 +1779,8 @@ there are 192 to 198, 209, 230 to 254 and 263 (see Printing among the bugs above
 - The texts of the templates and of the Monte Carlo charts are in DejaVu Sans, which QtRocket brings along, so that a
   page looks the same on every computer. OpenRocket has Helvetica in the templates, and in the charts the sans-serif
   font of the computer it runs on. The reports' own texts are in DejaVu Serif in both (`print/PdfFonts.h`).
+- On Windows, the text of a PDF can be selected and searched only when QtRocket runs with Qt 6.9.1 or newer. An older Qt
+  draws the letters as shapes there, which look the same (`print/PdfFonts.h`). OpenRocket's reports always hold text.
 - "Update simulation data" first runs the simulations that are out of date or were never run, as in OpenRocket, when
   the design report is printed. When that run is cancelled, QtRocket ends the print: nothing is written, "Print or
   export" stays open, the simulations that had finished keep their new results, and the next try runs the rest.

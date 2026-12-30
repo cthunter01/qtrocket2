@@ -48,11 +48,13 @@ namespace QtRocket::Gui
 /// bundled version of it from then on, with the same family and size; every other font stays. So
 /// nothing registers the fonts when the program starts.
 ///
-/// On Windows Qt draws the program's texts with DirectWrite, which gives a font registered from
-/// memory no file name, and without one QPdfWriter writes a text as filled outlines: the page
-/// looks the same, but its text can be neither selected nor searched, and the file lists no font.
-/// The tests run on Qt's offscreen platform, whose fonts are FreeType's on Windows too, so they do
-/// not show it (read in Qt 6.8.3's source, not seen).
+/// On Windows the PDF holds the text as text only with Qt 6.9.1 or newer. Qt draws the program's
+/// texts with DirectWrite there, and before 6.9.1 its loader gives a font registered from memory
+/// no file name; without one QPdfWriter writes a text as filled outlines: the page looks the same,
+/// but its text can be neither selected nor searched, and the file lists no font. (Read in the
+/// sources of Qt 6.8.3 to 6.12.1; that the text can be selected was seen on Windows on 2026-12-30,
+/// the outlines were not.) The tests run on Qt's offscreen platform, whose fonts are FreeType's on
+/// Windows too, so they show neither.
 ///
 /// Everything here needs a QGuiApplication and is called on the GUI thread.
 class PdfFonts

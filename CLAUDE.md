@@ -1277,6 +1277,8 @@ branch for each platform (as `src/cli/DataDirectory.cpp` does). Traps CI has cau
   `stride`/`cartesian_product`/`join_with`/`concat`/`adjacent`, `std::generator`, `<stacktrace>`, `flat_map`,
   `move_only_function`, chrono time zones and floating-point `std::from_chars` (parse with
   `Strings::javaParseDouble` or fast_float)
+- Apple Clang's `-Wdouble-promotion` refuses a float in braces, `double{size.width}`, which Clang and GCC on Linux
+  accept: `static_cast<double>(size.width)`
 - macOS: two functions of one namespace that differ only in their return type are one symbol there (Linux links
   them); give every test helper a distinct name
 - GCC's `-O3 -Wnull-dereference` (ci-gcc) gives false positives without a line: on `QPointer::operator->` into an

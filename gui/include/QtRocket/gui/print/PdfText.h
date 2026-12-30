@@ -19,7 +19,7 @@ namespace QtRocket::Gui
 ///
 /// A text of s points is drawn with the em font of its face in a coordinate system scaled by
 /// s / PdfFonts::kEmPixels, never with a font of s points (PdfFonts says why). So a PDF holds the
-/// text as text, one embedded font per face (on Windows: PdfFonts).
+/// text as text, one embedded font per face (on Windows from Qt 6.9.1: PdfFonts).
 ///
 /// A bold text is the text and, over it, its outlines stroked with a line of
 /// PrintItem::reportBoldStrokeWidth() in the same colour, as iText draws the bold of a font
