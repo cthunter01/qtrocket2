@@ -7,9 +7,11 @@ if(packaged_program STREQUAL "QtRocket")
         set_target_properties(QtRocket PROPERTIES INSTALL_RPATH_USE_LINK_PATH ON)
     endif()
     # The entry of the desktop's menu and its icon. An AppImage names itself with them too (make-appimage.sh).
-    set(application_id io.github.cthunter01.echorocket)
-    install(FILES ${QTROCKET_PACKAGING_DIR}/${application_id}.desktop
+    configure_file(${QTROCKET_PACKAGING_DIR}/QtRocket.desktop.in
+                   ${CMAKE_CURRENT_BINARY_DIR}/${QTROCKET_APPLICATION_ID}.desktop @ONLY)
+    install(FILES ${CMAKE_CURRENT_BINARY_DIR}/${QTROCKET_APPLICATION_ID}.desktop
             DESTINATION ${CMAKE_INSTALL_DATADIR}/applications COMPONENT gui)
     install(FILES ${PROJECT_SOURCE_DIR}/gui/resources/icons/app/icon-256.png
-            DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps RENAME ${application_id}.png COMPONENT gui)
+            DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps
+            RENAME ${QTROCKET_APPLICATION_ID}.png COMPONENT gui)
 endif()

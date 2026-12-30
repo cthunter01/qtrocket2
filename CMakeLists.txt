@@ -98,6 +98,9 @@ elseif(APPLE)
 else()
     set(QTROCKET_PACKAGING_DIR ${PROJECT_SOURCE_DIR}/packaging/linux)
 endif()
+# The name by which macOS (the bundle) and Linux (the desktop entry and its icon) know the program. It is written here only,
+# and it stays as it is once a release has it, whatever else is renamed: to the systems another name is another program.
+set(QTROCKET_APPLICATION_ID io.github.cthunter01.talaria)
 
 add_subdirectory(src)
 

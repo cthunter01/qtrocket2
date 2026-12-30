@@ -1,20 +1,20 @@
 #!/bin/bash
 # Makes the AppImage of an installed QtRocket; cpack runs it (PackAppImage.cmake).
 #
-#   make-appimage.sh <directory with usr/> <the .AppImage to write> <directory of setup.sh's appimagetool>
+#   make-appimage.sh <directory with usr/> <the .AppImage to write> <the program's identifier> <setup.sh's tools>
 #
-# The directory holds the installed components below usr/, Qt among them. The script adds the libraries of
+# The directory holds the installed components below usr/, Qt among them, with a desktop entry and an icon named after the
+# identifier (QTROCKET_APPLICATION_ID of the top-level CMakeLists.txt). The script adds the libraries of
 # bundled-libraries.txt from this machine, checks that every library which any file in there needs is in there too or is
 # named in host-libraries.txt, and calls appimagetool. The AppImage runs on systems with this machine's glibc or a newer
 # one: the packages are built on AlmaLinux 9 (glibc 2.34).
 set -euo pipefail
-if [ $# -ne 3 ]; then
+if [ $# -ne 4 ]; then
     sed -n '4p' "$0" >&2
     exit 2
 fi
-app=$1 output=$2 tools=$3
+app=$1 output=$2 application_id=$3 tools=$4
 here=$(cd "$(dirname "$0")" && pwd)
-application_id=io.github.cthunter01.echorocket
 
 for tool in "$tools/appimagetool-x86_64.AppImage" "$tools/runtime-x86_64"; do
     if [ ! -f "$tool" ]; then

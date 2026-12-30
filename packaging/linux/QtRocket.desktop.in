@@ -4,6 +4,6 @@ Name=QtRocket
 GenericName=Model Rocket Simulator
 Comment=Design model rockets and simulate their flights
 Exec=QtRocket %F
-Icon=io.github.cthunter01.echorocket
+Icon=@QTROCKET_APPLICATION_ID@
 Terminal=false
 Categories=Science;Engineering;Education;

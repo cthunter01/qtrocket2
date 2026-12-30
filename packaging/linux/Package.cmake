@@ -24,6 +24,7 @@ endif()
 # appimagetool and the AppImage's start program, both of a fixed version (setup.sh downloads them).
 set(QTROCKET_APPIMAGE_TOOLS "/opt/appimage-tools" CACHE PATH "Where packaging/linux/setup.sh put the AppImage's tools")
 set(CPACK_QTROCKET_APPIMAGE_TOOLS ${QTROCKET_APPIMAGE_TOOLS})
+set(CPACK_QTROCKET_APPLICATION_ID ${QTROCKET_APPLICATION_ID})
 set(CPACK_EXTERNAL_PACKAGE_SCRIPT ${CMAKE_CURRENT_LIST_DIR}/PackAppImage.cmake)
 set(CPACK_EXTERNAL_ENABLE_STAGING ON)
 set(CPACK_GENERATOR TGZ)   # for a cpack without a preset, which makes a plain archive

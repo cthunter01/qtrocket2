@@ -3,7 +3,7 @@
 set(appimage ${CPACK_TOPLEVEL_DIRECTORY}/${CPACK_PACKAGE_FILE_NAME}.AppImage)
 execute_process(
     COMMAND bash ${CMAKE_CURRENT_LIST_DIR}/make-appimage.sh
-            ${CPACK_TEMPORARY_DIRECTORY} ${appimage} ${CPACK_QTROCKET_APPIMAGE_TOOLS}
+            ${CPACK_TEMPORARY_DIRECTORY} ${appimage} ${CPACK_QTROCKET_APPLICATION_ID} ${CPACK_QTROCKET_APPIMAGE_TOOLS}
     RESULT_VARIABLE result)
 if(NOT result EQUAL 0)
     message(FATAL_ERROR "make-appimage.sh failed (${result})")
