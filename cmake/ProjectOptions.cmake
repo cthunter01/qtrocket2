@@ -44,6 +44,17 @@ function(QtRocket_configure_target target)
             /w14242 /w14254 /w14263 /w14265 /w14287 /w14296 /w14311 /w14545 /w14546 /w14547 /w14549
             /w14555 /w14640 /w14826 /w14905 /w14906 /w14928
             $<$<BOOL:${QTROCKET_WARNINGS_AS_ERRORS}>:/WX>)
+        # A Qt built with the feature static_compiler_runtime (packaging/windows/build-qt.ps1) links the C++ part of
+        # Microsoft's runtime in and takes the C part, with its memory manager, from Windows' own ucrtbase.dll ("Hybrid
+        # CRT"). A program that links the static runtime (the preset dist-windows) must do the same, or it would have a
+        # memory manager of its own beside Qt's. qt_add_executable() adds these options too; the command-line tool and
+        # the test programs come from add_executable().
+        get_target_property(target_type ${target} TYPE)
+        if(target_type STREQUAL "EXECUTABLE" AND QT_FEATURE_static_compiler_runtime
+           AND CMAKE_MSVC_RUNTIME_LIBRARY AND NOT CMAKE_MSVC_RUNTIME_LIBRARY MATCHES "DLL")
+            target_link_options(${target} PRIVATE
+                LINKER:/DEFAULTLIB:ucrt$<$<CONFIG:Debug>:d>.lib LINKER:/NODEFAULTLIB:libucrt$<$<CONFIG:Debug>:d>.lib)
+        endif()
     elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
         target_compile_options(${target} PRIVATE
             -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wsign-conversion -Wnon-virtual-dtor
