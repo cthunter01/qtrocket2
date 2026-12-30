@@ -71,7 +71,8 @@ Where the system's Qt is too old or missing, install Qt 6.12.1 beside it in one 
 - Qt's [online installer](https://www.qt.io/download-qt-installer-oss), which asks for a free Qt account: under
   Qt 6.12.1 choose "Desktop" on Linux, "macOS" on a Mac and "MSVC 2022 64-bit" on Windows.
 - [aqtinstall](https://github.com/miurahr/aqtinstall), a Python program that fetches the same files without an account.
-  On Linux (on a Mac the last line is
+  On Debian and Ubuntu it first needs `sudo apt install python3-venv`, and on Fedora 45 `sudo dnf install python3-devel`
+  (its Python is so new that pip compiles one of the packages). Then, on Linux (on a Mac the last line is
   `~/aqt/bin/aqt install-qt mac desktop 6.12.1 clang_64 --archives qtbase qtsvg --outputdir ~/Qt`):
 
   ```sh
@@ -92,8 +93,7 @@ Where the system's Qt is too old or missing, install Qt 6.12.1 beside it in one 
 On Linux, Qt's own build needs OpenGL's headers and some libraries of the system, most of which a desktop has already:
 
 - Fedora: `sudo dnf install mesa-libGL-devel mesa-libEGL fontconfig glib2 dbus-libs libxkbcommon-x11 libwayland-cursor
-  libwayland-egl xcb-util-cursor xcb-util-wm xcb-util-keysyms` (and `python3-devel` on Fedora 45, for aqtinstall: its
-  Python is so new that pip compiles one of the packages)
+  libwayland-egl xcb-util-cursor xcb-util-wm xcb-util-keysyms`
 - Debian and Ubuntu: `sudo apt install libgl-dev libegl1 libdbus-1-3 libfontconfig1 libglib2.0-0 libxkbcommon-x11-0
   libwayland-cursor0 libwayland-egl1 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0`
 
