@@ -118,35 +118,56 @@ endif()
 # presets until Milestone 9).
 if(QTROCKET_BUILD_GUI)
     # Qt is required when the GUI is on, never just used when found, so that a build without Qt cannot silently lose
-    # the GUI. Qt 6.8 is the oldest Qt supported (CI builds it on macOS and Windows, the newest on Linux). OpenGL and
-    # OpenGLWidgets (both in qtbase) are the 3D view's (Milestone 6): QOpenGLWidget, QOpenGLContext and the versioned
+    # the GUI. The oldest Qt supported is 6.12.1, on every platform (the user's decision for Milestone 9): CI builds
+    # against it on macOS and Windows, and against Arch Linux's newest on Linux. OpenGL and OpenGLWidgets (both in
+    # qtbase) are the 3D view's (Milestone 6): QOpenGLWidget, QOpenGLContext and the versioned
     # QOpenGLFunctions_3_2_Core, the only way QtRocket reaches OpenGL (CLAUDE.md, lint.layers).
+    set(qtrocket_qt_minimum 6.12.1)
     set(qtrocket_qt_components Core Gui Widgets Svg OpenGL OpenGLWidgets)
     if(QTROCKET_BUILD_TESTS)
         list(APPEND qtrocket_qt_components Test)
     endif()
-    # A work-around for Qt before 6.8.4 and 6.9.2 on macOS 26: Qt's FindWrapOpenGL.cmake links the AGL framework on
-    # every Apple build ('-framework AGL' when it finds none), and the macOS 26 SDK no longer has it ('ld: framework
-    # AGL not found'; Qt commit cdb33c3d5621 removed the linkage, which nothing of Qt needs). Its
-    # find_library(WrapOpenGL_AGL NAMES AGL) keeps a value found before, so that variable names the OpenGL framework,
-    # which Qt links anyway. On every Apple build: a search for AGL itself can find the run-time framework under
-    # /System/Library/Frameworks although the SDK lacks it (CI's first macOS run). CI's macOS job builds against Qt
-    # 6.8.3 on macOS 26. Remove this once the oldest Qt supported is 6.9.2 or newer. It comes before every
-    # find_package(Qt6), rocketplot's own below included, and also settles the WrapOpenGL lookup of Qt's OpenGL and
-    # OpenGLWidgets modules. (rocketplot 0.8.0 carries the same work-around, but only while Qt's OpenGL target does not
-    # exist yet: after our find_package(Qt6), this one has settled the link.)
-    if(APPLE)
-        find_library(WrapOpenGL_AGL NAMES OpenGL)
+    # Many distributions have an older Qt, so a first, quiet search asks for the version alone and says what to do
+    # about a Qt that is missing or too old. The search after it reports everything else, such as a missing module.
+    find_package(Qt6 ${qtrocket_qt_minimum} QUIET COMPONENTS Core)
+    if(NOT Qt6_FOUND)
+        set(qtrocket_qt_too_old "")
+        set(qtrocket_qt_new_enough OFF)
+        foreach(qt_config qt_version IN ZIP_LISTS Qt6_CONSIDERED_CONFIGS Qt6_CONSIDERED_VERSIONS)
+            if(qt_version VERSION_LESS qtrocket_qt_minimum)
+                file(REAL_PATH "${qt_config}" qt_config)   # /lib64 is often a link to /usr/lib64: one Qt, named once
+                list(APPEND qtrocket_qt_too_old "  Qt ${qt_version}: ${qt_config}\n")
+            else()
+                set(qtrocket_qt_new_enough ON)
+            endif()
+        endforeach()
+        if(NOT qtrocket_qt_new_enough)
+            list(REMOVE_DUPLICATES qtrocket_qt_too_old)
+            if(qtrocket_qt_too_old STREQUAL "")
+                set(qtrocket_qt_problem "CMake found no Qt 6.\n")
+            else()
+                list(JOIN qtrocket_qt_too_old "" qtrocket_qt_problem)
+                string(PREPEND qtrocket_qt_problem "CMake found only an older one:\n")
+            endif()
+            message(FATAL_ERROR
+                "QtRocket's GUI needs Qt ${qtrocket_qt_minimum} or newer. ${qtrocket_qt_problem}"
+                "Many Linux distributions have an older Qt. Install Qt ${qtrocket_qt_minimum} with Qt's online "
+                "installer (https://www.qt.io/download-qt-installer-oss) or with aqtinstall. Then name its directory, "
+                "the one that holds lib/cmake/Qt6, in the environment variable CMAKE_PREFIX_PATH and configure again:\n"
+                "  cmake --fresh --preset <preset>\n"
+                "README.md, section Installing Qt, has the steps for each system. The core and the command-line tool "
+                "alone need no Qt: configure with -DQTROCKET_BUILD_GUI=OFF.")
+        endif()
     endif()
-    find_package(Qt6 6.8 REQUIRED COMPONENTS ${qtrocket_qt_components})
+    find_package(Qt6 ${qtrocket_qt_minimum} REQUIRED COMPONENTS ${qtrocket_qt_components})
     message(STATUS "QtRocket GUI: Qt ${Qt6_VERSION}")
 
     # Plots (from Milestone 3): rocketplot 0.8.0 (https://github.com/cthunter01/rocketplot, MIT; the tag is commit
     # 61b9318), a Qt 6 Widgets library, linked by QtRocket_gui (gui/CMakeLists.txt) and used only in gui/'s area
-    # plot/ (CLAUDE.md, lint.layers). It runs its own find_package(Qt6 6.8 REQUIRED COMPONENTS Widgets Svg): after
-    # ours, so that the AGL work-around above has run first. As a subproject it builds only its library: no tests,
-    # demo, Designer plugin, docs or install rules of the library, but the install rule of its licence
-    # (share/doc/rocketplot/LICENSE, component rocketplot_licenses).
+    # plot/ (CLAUDE.md, lint.layers). It runs its own find_package(Qt6 6.8 REQUIRED COMPONENTS Widgets Svg) after ours,
+    # which has settled the Qt by then: rocketplot takes older ones, too old for QtRocket. As a subproject it builds
+    # only its library: no tests, demo, Designer plugin, docs or install rules of the library, but the install rule of
+    # its licence (share/doc/rocketplot/LICENSE, component rocketplot_licenses).
     # - ROCKETPLOT_SANITIZERS = ours: libstdc++ annotates std::vector for AddressSanitizer only where
     #   _GLIBCXX_SANITIZE_VECTOR is defined, and a program keeps one copy of each inline vector member, so rocketplot's
     #   code is instrumented as ours is (an unsanitized one makes our asan build report a false container-overflow,

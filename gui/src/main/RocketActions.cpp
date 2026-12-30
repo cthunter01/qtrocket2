@@ -246,7 +246,7 @@ RocketActions::~RocketActions() = default;
 
 void RocketActions::setSimulationPanel(SimulationPanel* panel, std::function<bool()> isCurrentTab)
 {
-    for (const QMetaObject::Connection& connection : m_simulationConnections)
+    for (QMetaObject::Connection& connection : m_simulationConnections)
     {
         disconnect(connection);
     }

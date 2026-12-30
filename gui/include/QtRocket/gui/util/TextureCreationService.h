@@ -32,7 +32,7 @@ namespace QtRocket::Gui
 ///   points (FinSet::getFinPoints()) wide and high, with the outline when asked (see Options), the
 ///   image mirrored left to right when asked (Java's mirrorHorizontally(), for the right side, the
 ///   inside), then turned by 180 degrees (rotateResult180()); every pixel moved exactly (QImage::
-///   mirrored(): a mirrored image is the exact reflection of the other, as Java's);
+///   flipped(): a mirrored image is the exact reflection of the other, as Java's);
 /// - a SymmetricComponent (the body tube, the transition, the nose cone): 2 pi times its largest
 ///   radius among 129 samples along its length (getRadius(x), the inside's getInnerRadius(x)) wide
 ///   and its length high;
