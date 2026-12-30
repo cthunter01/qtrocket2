@@ -1,5 +1,5 @@
-# Script mode (cmake -P): proves that the finished packages of this system are complete and start. Meant for a machine that
-# never had Qt or a compiler (the jobs "prove" of .github/workflows/package.yml): where the packages were built, a part
+# Script mode (cmake -P): proves that the finished packages of this system hold what they need and start. Meant for a machine
+# that never had Qt or a compiler (the jobs "prove" of .github/workflows/package.yml): where the packages were built, a part
 # that is missing in them would be found in the Qt beside them.
 #
 #   cmake -DPACKAGE_DIR=<directory> -DWORK_DIR=<directory> -P packaging/ProvePackage.cmake
@@ -8,8 +8,10 @@
 # WORK_DIR     emptied; the packages are unpacked and the programs started in it.
 #
 # The packages must come from this source tree: their data is compared with data/ file by file, as a program without its
-# examples, component presets or fonts starts all the same and says nothing. packaging/<system>/prove.cmake unpacks the
-# packages and calls the functions below; every failed check is reported, not only the first one.
+# examples, component presets or fonts starts all the same and says nothing. So does one without Qt's plugins for OpenGL,
+# pictures or the look of the system: each system's list names those the package must hold. No check opens the 3D view yet.
+# packaging/<system>/prove.cmake unpacks the packages and calls the functions below; every failed check is reported, not
+# only the first one.
 cmake_minimum_required(VERSION 3.22)   # Ubuntu 22.04's, one of the systems the AppImage is proved on
 
 foreach(var PACKAGE_DIR WORK_DIR)
@@ -100,6 +102,23 @@ function(prove_files what directory)
     else()
         list(JOIN missing ", " missing)
         proof_failed("${what}: ${directory} lacks ${missing}")
+    endif()
+endfunction()
+
+# prove_absent(<what> <directory> <pattern>...)
+# No file below the directory has a name that matches one of the patterns.
+function(prove_absent what directory)
+    set(found "")
+    foreach(pattern IN LISTS ARGN)
+        file(GLOB_RECURSE files LIST_DIRECTORIES false RELATIVE "${directory}" "${directory}/${pattern}")
+        list(APPEND found ${files})
+    endforeach()
+    list(JOIN ARGN ", " patterns)
+    if(found STREQUAL "")
+        proof_passed("${what}: no ${patterns}")
+    else()
+        list(JOIN found ", " found)
+        proof_failed("${what}: ${directory} holds ${found}, which is not to ship")
     endif()
 endfunction()
 
@@ -207,4 +226,4 @@ get_property(failures GLOBAL PROPERTY proof_failures)
 if(NOT failures EQUAL 0)
     message(FATAL_ERROR "${failures} checks failed: the packages are not to be published")
 endif()
-message(NOTICE "The packages are complete and start on this machine")
+message(NOTICE "The packages hold what they need and start on this machine. Not tried: the 3D view")

@@ -75,11 +75,16 @@ set(bundled_data "${app}/Contents/share/QtRocket")
 prove_data("app" "${bundled_data}")
 prove_files("app" "${app}/Contents" Info.plist Resources/licenses/LICENSE Resources/licenses/NOTICE
     Resources/licenses/README.md Resources/licenses/rocketplot-LICENSE)
+# Qt starts without most of its plugins and says nothing: the look of macOS, JPEG and GIF pictures (textures, decals). qsvg
+# is there too, as macdeployqt cannot leave it out (Package.cmake).
+prove_files("app: Qt's plugins" "${app}/Contents/PlugIns" platforms/libqcocoa.dylib styles/libqmacstyle.dylib
+    imageformats/libqgif.dylib imageformats/libqjpeg.dylib)
 # macdeployqt says nothing when the signing failed, and macOS then calls the program damaged.
 prove_command("app: the signature" /usr/bin/codesign --verify --deep --strict --verbose=2 "${app}")
 prove_binaries("app" "${app}")
 prove_data("tool" "${tool}/share/QtRocket")
 prove_files("tool" "${tool}" share/doc/QtRocket/LICENSE share/doc/QtRocket/NOTICE share/doc/QtRocket/README.md)
+# Both halves, for either processor: codesign looks at all that are there.
 prove_command("tool: the signature" /usr/bin/codesign --verify --strict --verbose=2 "${tool}/bin/QtRocket_cli")
 prove_binaries("tool" "${tool}/bin")
 

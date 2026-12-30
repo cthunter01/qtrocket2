@@ -45,6 +45,19 @@ set(licences share/doc/QtRocket/LICENSE share/doc/QtRocket/NOTICE share/doc/QtRo
 prove_data("AppImage" "${root}/usr/share/QtRocket")
 prove_files("AppImage" "${root}/usr" ${licences} share/doc/rocketplot/LICENSE)
 prove_libraries("AppImage" "${root}/usr")
+# Qt starts without most of its plugins and says nothing. The lines: the platforms; the 3D view's OpenGL on X11 and on
+# Wayland; a window and its frame on Wayland; JPEG and GIF pictures (textures, decals); the desktop's file dialogs; dead
+# keys and input methods. Not qsvg: Package.cmake.
+prove_files("AppImage: Qt's plugins" "${root}/usr/plugins"
+    platforms/libqoffscreen.so platforms/libqwayland.so platforms/libqxcb.so
+    xcbglintegrations/libqxcb-egl-integration.so xcbglintegrations/libqxcb-glx-integration.so
+    wayland-graphics-integration-client/libqt-plugin-wayland-egl.so
+    wayland-shell-integration/libxdg-shell.so wayland-decoration-client/libbradient.so
+    imageformats/libqgif.so imageformats/libqjpeg.so
+    platformthemes/libqxdgdesktopportal.so
+    platforminputcontexts/libcomposeplatforminputcontextplugin.so
+    platforminputcontexts/libibusplatforminputcontextplugin.so)
+prove_absent("AppImage" "${root}/usr" "*qsvg.*")
 prove_data("tool" "${tool}/share/QtRocket")
 prove_files("tool" "${tool}" ${licences})
 prove_libraries("tool" "${tool}")

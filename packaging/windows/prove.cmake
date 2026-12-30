@@ -11,6 +11,16 @@ file(ARCHIVE_EXTRACT INPUT "${zip}" DESTINATION "${root}")
 prove_data("zip" "${root}/share/QtRocket")
 prove_files("zip" "${root}" bin/QtRocket.exe bin/QtRocket_cli.exe
     share/doc/QtRocket/LICENSE share/doc/QtRocket/NOTICE share/doc/QtRocket/README.md share/doc/rocketplot/LICENSE)
+# Qt starts without most of its plugins and says nothing: the look of Windows, JPEG and GIF pictures (textures, decals). Not
+# qsvg: Package.cmake. A Qt without Qt6Core.dll is linked into the program, its plugins too (build-qt.ps1 -Mode static); if
+# the DLL is only missing, the next check says so.
+if(EXISTS "${root}/bin/Qt6Core.dll")
+    prove_files("zip: Qt's plugins" "${root}/plugins" platforms/qoffscreen.dll platforms/qwindows.dll
+        styles/qmodernwindowsstyle.dll imageformats/qgif.dll imageformats/qjpeg.dll)
+else()
+    message(NOTICE "        no Qt6Core.dll: Qt's plugins cannot be looked for")
+endif()
+prove_absent("zip" "${root}" "*qsvg.*")
 find_program(POWERSHELL NAMES pwsh powershell REQUIRED)
 prove_command("zip: the DLLs its programs and DLLs need" "${POWERSHELL}" -NoProfile -ExecutionPolicy Bypass
     -File "${CMAKE_CURRENT_LIST_DIR}/check-imports.ps1" -Folder "${root}")
