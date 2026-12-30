@@ -175,9 +175,10 @@ private:
         {
             return {};
         }
-        Result<DesignReport> report = DesignReport::create(
-            m_reports->document, m_plan.m_pageSize, m_reports->figureRotation,
-            m_reports->preferences, m_reports->measurer, m_reports->designReportTexts);
+        Result<DesignReport> report =
+            DesignReport::create(m_reports->document, m_plan.m_pageSize, m_reports->figureRotation,
+                                 m_reports->preferences, m_reports->measurer,
+                                 m_reports->designReportTexts, m_reports->simulationsUpdated);
         if (!report)
         {
             return std::unexpected(std::move(report.error()));

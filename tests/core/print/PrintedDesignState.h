@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -15,6 +16,8 @@
 #include "QtRocket/document/events/DocumentChangeEvent.h"
 #include "QtRocket/rocket/ComponentChangeEvent.h"
 #include "QtRocket/rocket/FlightConfiguration.h"
+#include "QtRocket/rocket/FlightConfigurationId.h"
+#include "QtRocket/rocket/MotorMount.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/simulation/Simulation.h"
@@ -141,6 +144,19 @@ inline void editAPart(OpenRocketDocument& document)
 {
     RocketComponent& part = document.getRocket().getChild(0).getChild(0);
     part.setMassOverridden(true);
+}
+
+/// Takes every motor of the flight configuration @p id out of @p rocket: a simulation of that
+/// configuration cannot run any more, whatever data it holds.
+inline void removeMotorsOf(Rocket& rocket, const FlightConfigurationId& id)
+{
+    for (RocketComponent* const component : rocket.getAllChildren())
+    {
+        if (auto* const mount = dynamic_cast<MotorMount*>(component); mount != nullptr)
+        {
+            mount->setMotorConfig(std::nullopt, id);
+        }
+    }
 }
 
 /// True when at least one of the simulations of @p document has stored that its data is up to

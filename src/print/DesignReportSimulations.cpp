@@ -39,11 +39,16 @@ DesignReportSimulations::UpdateAction DesignReportSimulations::updateActionOf(
 }
 
 std::shared_ptr<const FlightData> DesignReportSimulations::flightDataOf(
-    const OpenRocketDocument& document, const FlightConfigurationId& fcid)
+    const OpenRocketDocument& document, const FlightConfigurationId& fcid, bool simulationsUpdated)
 {
     for (const std::shared_ptr<Simulation>& simulation : document.getSimulations())
     {
         const Simulation& candidate = *simulation;
+        if (simulationsUpdated && updateActionOf(candidate) == UpdateAction::SKIP)
+        {
+            // "Continue so we don't simulate": it is in neither of Java's lists.
+            continue;
+        }
         if (candidate.getId() == fcid && candidate.getSimulatedData() != nullptr)
         {
             return candidate.getSimulatedData();

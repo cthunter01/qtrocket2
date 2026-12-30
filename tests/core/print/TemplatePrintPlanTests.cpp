@@ -1,5 +1,6 @@
 #include "QtRocket/print/TemplatePrintPlan.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <filesystem>
 #include <format>
@@ -43,8 +44,10 @@
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/Transition.h"
 #include "QtRocket/rocket/TransitionShape.h"
+#include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/util/Error.h"
 #include "TestPaths.h"
+#include "print/DesignReportTestSupport.h"
 #include "print/MonteCarloReportTestSupport.h"
 #include "print/PrintTemplateDesigns.h"
 #include "print/PrintedDesignState.h"
@@ -580,12 +583,15 @@ using QtRocket::MonteCarloReportModel;
 using QtRocket::PageSize;
 using QtRocket::PartsDetail;
 using QtRocket::ReportInputs;
+using QtRocket::Simulation;
 using QtRocket::Test::bundledReportMeasurer;
+using QtRocket::Test::designReportTextsOf;
 using QtRocket::Test::editAPart;
 using QtRocket::Test::handMadeLandingAt;
 using QtRocket::Test::handMadeReportData;
 using QtRocket::Test::handMadeResult;
 using QtRocket::Test::leavesTheDesignAsItWas;
+using QtRocket::Test::removeMotorsOf;
 using QtRocket::Test::storesAnOldStatus;
 
 using PlanPages = std::vector<std::vector<PrintItem>>;
@@ -769,6 +775,34 @@ static_assert(std::is_copy_assignable_v<TemplatePrintPlan::Page>);
     return selection;
 }
 
+/// The texts of the design report in the plan of @p inputs; none after a failure of the current
+/// test.
+[[nodiscard]] std::vector<std::string> designReportTextsIn(const ReportInputs& inputs)
+{
+    const std::unique_ptr<TemplatePrintPlan> plan =
+        reportPlan(inputs, only(PrintableKind::DESIGN_REPORT));
+    if (plan == nullptr)
+    {
+        return {};
+    }
+    return designReportTextsOf(itemsOfItem(*plan, PrintableKind::DESIGN_REPORT));
+}
+
+/// The names of the simulations of @p document that cannot run. Asks every simulation for its
+/// status, which stores it.
+[[nodiscard]] std::vector<std::string> simulationsThatCannotRun(const OpenRocketDocument& document)
+{
+    std::vector<std::string> names;
+    for (const std::shared_ptr<Simulation>& simulation : document.getSimulations())
+    {
+        if (simulation->getStatus() == Simulation::Status::CANT_RUN)
+        {
+            names.push_back(simulation->getName());
+        }
+    }
+    return names;
+}
+
 TEST(TemplatePrintPlan, TheReportsPagesComeInOrderBeforeTheTemplatesPages)
 {
     // "ARC payload rocket" on Letter: the design report's page and the parts detail's, then the
@@ -912,6 +946,33 @@ TEST(TemplatePrintPlan, ThePlanOfTheReportsChangesNothingOfTheDesign)
 {
     EXPECT_TRUE(aPlanChangesNothingOf("A simple model rocket.ork"));
     EXPECT_TRUE(aPlanChangesNothingOf("Three stage low power rocket.ork"));
+}
+
+// "Update simulation data" (ReportInputs::simulationsUpdated) reaches the design report:
+// "A simple model rocket", whose first simulation flew before its configuration lost its motors.
+// OpenRocket (a probe over its DesignReport) prints "Altitude 50.6 m" for that configuration
+// without the update, and no flight data with it.
+TEST(TemplatePrintPlan, AnUpdatedDesignReportLeavesOutASimulationThatCannotRun)
+{
+    const std::unique_ptr<OpenRocketDocument> design = loadExample("A simple model rocket.ork");
+    ASSERT_NE(design, nullptr);
+    removeMotorsOf(design->getRocket(), design->getSimulation(0)->getId());
+    // What "Update simulation data" asks each simulation first.
+    ASSERT_EQ(simulationsThatCannotRun(*design), std::vector<std::string>{"Simulation 1"});
+    const InMemoryPreferences preferences;
+    ReportInputs              inputs = reportInputsOf(*design, preferences);
+
+    const std::vector<std::string> before = designReportTextsIn(inputs);
+    EXPECT_EQ(std::ranges::count(before, "No motors"), 1);
+    EXPECT_EQ(std::ranges::count(before, "50.6 m"), 1);
+
+    inputs.simulationsUpdated              = true;
+    const std::vector<std::string> updated = designReportTextsIn(inputs);
+    EXPECT_EQ(std::ranges::count(updated, "No motors"), 1);
+    EXPECT_EQ(std::ranges::count(updated, "50.6 m"), 0);
+    // The other configurations' flight data stays.
+    EXPECT_EQ(std::ranges::count(updated, "Altitude"), std::ranges::count(before, "Altitude") - 1);
+    EXPECT_GT(std::ranges::count(updated, "Altitude"), 0);
 }
 
 TEST(TemplatePrintPlan, TheReportsAreLaidOutOnThePlansPage)

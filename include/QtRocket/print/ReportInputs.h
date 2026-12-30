@@ -31,6 +31,12 @@ struct ReportInputs
     /// design view's rotation).
     double figureRotation{0.0};
 
+    /// Whether the caller has brought the design's simulations up to date for this report ("Update
+    /// simulation data"; DesignReportSimulations::updateActionOf(), of each simulation's
+    /// getStatus()). The design report then leaves out a simulation that cannot run, with the data
+    /// it still holds (DesignReport.java:640-643); without it that data is printed.
+    bool simulationsUpdated{false};
+
     /// The application's preferences, of which the design report reads three: the default Mach
     /// number (of the stability's CP), the stability's second unit and how motors are named in a
     /// configuration's name.

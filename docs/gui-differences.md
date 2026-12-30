@@ -1368,11 +1368,11 @@ Found while porting, and numbered later:
      are on the white paper. QtRocket prints the figure and the icons in the light theme's colours whatever theme it
      shows, and changes no theme; a colour the user gave a component is printed as it is (`print/PrintPagePainter.h`,
      `DesignReportFigurePainter.h`).
-236. **An empty design's figure is scaled by its width, which can be zero.** A design without parts has nothing to
-     draw. OpenRocket sizes the report's figure all the same, by dividing by its width, and prints "Stability: 0 cal /
-     NaN %" below it. QtRocket prints the report of such a design without a figure and never divides by a width of
-     zero. The line with "NaN %" stays as OpenRocket prints it: a stability of 0 is no percentage of a length of 0
-     (`print/DesignReportFigure.h`, `DesignReportPhysics.h` in the core).
+236. **An empty design's report has a figure that shows nothing.** A design without parts has nothing to draw.
+     OpenRocket scales the report's figure all the same, as if the rocket were 1 m long, and puts an empty picture on
+     the page. It also divides by the figure's width unchecked, although no design gives it a width of zero. QtRocket
+     leaves the figure out in both cases. Both programs print "Stability: 0 cal / NaN %" for such a design: a stability
+     of 0 is no percentage of a length of 0 (`print/DesignReportFigure.h`, `DesignReportPhysics.h` in the core).
 237. **The first simulation of a configuration is taken even when it has no data.** When the first simulation of a
      flight configuration was never run, OpenRocket's design report has no flight data for the configuration, although
      a later simulation of it has some. QtRocket prints the data of the first simulation that has any
@@ -1756,7 +1756,8 @@ there are 192 to 198, 209, 230 to 254 and 263 (see Printing among the bugs above
   (`dialogs/print/PrintTreeView.h`).
 - While no paper size was chosen in "Print settings", it follows from the system's own paper setting or its country,
   which QtRocket looks up at each Print design info; OpenRocket does so once and keeps the answer until it ends. On
-  Linux in the locale C or POSIX, or with no locale set, it is A4, where OpenRocket takes Letter
+  Linux in the locale C or POSIX, or with no locale set, it is A4, where OpenRocket takes Letter; and a language
+  chosen with the variable LANGUAGE gives the country too, where OpenRocket does not read that variable
   (`settings/PrintSettingsPreferences.h`).
 - A template colour in "Print settings" changes when its colour dialog is closed with OK. OpenRocket's changes with
   every colour tried in the dialog, and Cancel puts the first one back (`dialogs/print/PrintSettingsDialog.h`).
@@ -1770,8 +1771,9 @@ there are 192 to 198, 209, 230 to 254 and 263 (see Printing among the bugs above
   font of the computer it runs on. The reports' own texts are in DejaVu Serif in both (`print/PdfFonts.h`).
 - "Update simulation data" first runs the simulations that are out of date, as in OpenRocket, when the design report
   is printed. When that run is cancelled, QtRocket ends the print: nothing is written, "Print or export" stays open,
-  the simulations that had finished keep their new results, and the next try runs the rest. Without the tick, the
-  report is printed with the results there are. OpenRocket goes on after the Cancel and prints whatever data there is:
+  the simulations that had finished keep their new results, and the next try runs the rest. The print ends in the same
+  way when a simulation could not be brought up to date; the error is shown first. Without the tick, the report is
+  printed with the results there are. OpenRocket goes on after the Cancel and prints whatever data there is:
   for the simulation that was running, the part of the flight flown so far, which it keeps as the simulation's results
   (see bug 40; `main/PrintDesignInfo.h`).
 - "Update simulation data" also runs an aborted simulation again, in place, as the "Flight simulations" tab does (the
