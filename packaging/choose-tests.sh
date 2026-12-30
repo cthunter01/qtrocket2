@@ -2,7 +2,7 @@
 # What .github/workflows/package.yml is to do, by what started it:
 #   all       build everything, run all tests against the Qt that ships, make the packages and prove them
 #   programs  build the programs only, make the packages and prove them
-#   nothing   the change touches nothing that the packages are made of
+#   nothing   the change is not about packaging: it reaches the packages with the next weekly run
 #
 #   packaging/choose-tests.sh <event> <branch> <commit before, or empty> <all, programs or empty>
 #
@@ -23,15 +23,26 @@ case "$event" in
         ;;
 esac
 
-# What decides how the packages are made and whether they start.
+# What decides how the packages are made and whether they start: these files, whatever changes in them.
 packaging_files='^(packaging/|cmake/|\.github/workflows/package\.yml$|CMakePresets\.json$|CMakeLists\.txt$)'
 packaging_files+='|^(gui|src|src/cli)/CMakeLists\.txt$|^src/cli/DataDirectory\.cpp$|^gui/src/app/DataPaths\.cpp$'
 packaging_files+='|^gui/main\.cpp$|^tests/core/cli/RunCli\.cmake$'
+# And what the install() rules take from the source tree as it is, when a file comes or goes: another text in one of them
+# is packed like the old one.
+shipped_files='^(data/|gui/resources/icons/app/|(LICENSE|NOTICE|README\.md)$)'
+# --no-renames: a file that moves away counts under its old name too.
+changed_files() { git diff --name-only --no-renames "$@" "$before" HEAD; }
+
 if [ -z "$before" ] || ! git cat-file -e "$before^{commit}" 2> /dev/null; then
     echo "The commit before ('$before') is not here to compare with" >&2
     echo programs
-elif changed=$(git diff --name-only "$before" HEAD | grep -E "$packaging_files"); then
-    echo "$changed" >&2
+    exit
+fi
+all=$(changed_files)
+come_or_gone=$(changed_files --diff-filter=AD)
+decisive=$(grep -E "$packaging_files" <<< "$all" || true; grep -E "$shipped_files" <<< "$come_or_gone" || true)
+if [ -n "$decisive" ]; then
+    echo "$decisive" >&2
     echo programs
 else
     echo nothing
