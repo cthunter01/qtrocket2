@@ -150,8 +150,7 @@ public:
 
         if (!statistics.has_value())
         {
-            //: LandingDispersionResultsDlg.msg.noSuccessfulLandings
-            m_text += tr("No dispersed run produced a landing for this body.");
+            m_text += LandingDispersionResultsDialog::noSuccessfulLandingsText();
             return m_text;
         }
 
@@ -291,6 +290,12 @@ QString LandingDispersionResultsDialog::summaryText(const LandingDispersionPlotM
     }
     SummaryText summary(distanceUnit);
     return summary.of(model, result);
+}
+
+QString LandingDispersionResultsDialog::noSuccessfulLandingsText()
+{
+    //: LandingDispersionResultsDlg.msg.noSuccessfulLandings
+    return tr("No dispersed run produced a landing for this body.");
 }
 
 const LandingBody* LandingDispersionResultsDialog::selectedBody() const

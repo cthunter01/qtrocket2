@@ -5,7 +5,8 @@
 // services of the suite (MonteCarloServices): the example designs' environment, scripted
 // questions, the tests' executor in its STEPPED mode (a job runs when the test says), the design
 // view's estimate off, and the application's Monte Carlo setup dialog behind the Simulations tab's
-// button (MonteCarloSimulationDialogs, as app/ApplicationContext's ApplicationSimulationDialogs).
+// button (exit/AnalysisExitSupport.h's MonteCarloSimulationDialogs, as app/ApplicationContext's
+// ApplicationSimulationDialogs).
 //
 // - MonteCarloExitGoldenExamples, per example design: the tab's Monte Carlo button and popup item
 //   enabled as the simulation-table pins have OpenRocket's action for no row, the first row and
@@ -80,7 +81,6 @@
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/LandingDispersionAnalysisCache.h"
 #include "QtRocket/gui/util/QtStrings.h"
-#include "QtRocket/gui/util/SimulationDialogs.h"
 #include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/gui/widgets/HeaderToolTipTable.h"
 #include "QtRocket/gui/widgets/IconButton.h"
@@ -90,7 +90,6 @@
 #include "QtRocket/plot/HistogramBins.h"
 #include "QtRocket/plot/LandingDispersionPlotModel.h"
 #include "QtRocket/plot/MonteCarloMetricPlotModel.h"
-#include "QtRocket/plot/SimulationPlotConfiguration.h"
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/simulation/montecarlo/DispersionStatistics.h"
 #include "QtRocket/simulation/montecarlo/LandingBody.h"
@@ -107,6 +106,7 @@
 #include "ScriptedUserPrompts.h"
 #include "TestTempDir.h"
 #include "dialogs/simulation/LandingDispersionPinChecks.h"
+#include "exit/AnalysisExitSupport.h"
 #include "exit/OpenDesignWindows.h"
 #include "exit/ScenarioInput.h"
 #include "file/DesignFileEnvironment.h"
@@ -126,7 +126,6 @@ using QtRocket::MonteCarloFlightBranch;
 using QtRocket::MonteCarloMetric;
 using QtRocket::MonteCarloMetricPlotModel;
 using QtRocket::MonteCarloResult;
-using QtRocket::OpenRocketDocument;
 using QtRocket::Result;
 using QtRocket::Simulation;
 using QtRocket::Gui::GuiServices;
@@ -135,10 +134,10 @@ using QtRocket::Gui::LandingDispersionParameterModel;
 using QtRocket::Gui::LandingDispersionResultsDialog;
 using QtRocket::Gui::MainWindow;
 using QtRocket::Gui::MonteCarloMetricsPanel;
-using QtRocket::Gui::SimulationDialogs;
 using QtRocket::Gui::SimulationPanel;
 using QtRocket::Gui::UserPrompts;
 using QtRocket::Gui::Test::ManualSimulationExecutor;
+using QtRocket::Gui::Test::MonteCarloSimulationDialogs;
 using QtRocket::Gui::Test::ScriptedUserPrompts;
 using QtRocket::Gui::Test::ScenarioInput::click;
 using QtRocket::Gui::Test::ScenarioInput::settleAndDelete;
@@ -148,43 +147,6 @@ using QtRocket::Gui::Test::ScenarioInput::typeText;
 using QtRocket::Test::GoldenExample;
 using QtRocket::Test::GoldenMonteCarloCase;
 using QtRocket::Test::LandingDispersionPins;
-
-/// The simulation dialogs of the windows: the application's Monte Carlo setup dialog
-/// (LandingDispersionDialog::showDialog() over the windows' services: a child of the window, shown,
-/// the call returning at once, as app/ApplicationContext's ApplicationSimulationDialogs opens it);
-/// no test of the suite edits or plots a simulation (a test failure).
-class MonteCarloSimulationDialogs final : public SimulationDialogs
-{
-public:
-    /// The dialogs over @p services, which outlive them.
-    explicit MonteCarloSimulationDialogs(const GuiServices& services) : m_services(&services) { }
-
-    void editSimulations(QWidget* /*parent*/, OpenRocketDocument& /*document*/,
-                         const EditRequest& /*request*/) override
-    {
-        ADD_FAILURE() << "no test of the suite edits a simulation";
-    }
-
-    void plotSimulation(QWidget* /*parent*/, std::shared_ptr<Simulation> /*simulation*/,
-                        const QtRocket::SimulationPlotConfiguration& /*configuration*/) override
-    {
-        ADD_FAILURE() << "no test of the suite plots a simulation";
-    }
-
-    void showLandingDispersion(QWidget* parent, const LandingDispersionRequest& request) override
-    {
-        if (parent == nullptr || request.cache == nullptr)
-        {
-            QtRocket::bug("MonteCarloSimulationDialogs: no window or no cache");
-        }
-        static_cast<void>(
-            LandingDispersionDialog::showDialog(*m_services, request.simulation, *request.cache,
-                                                request.pauseBackgroundRuns, *parent->window()));
-    }
-
-private:
-    const GuiServices* m_services;
-};
 
 /// The services of the windows (see the top of the file): a DesignFileEnvironment with the six
 /// component presets of the example designs over the bundled motors, OpenRocket's built-in

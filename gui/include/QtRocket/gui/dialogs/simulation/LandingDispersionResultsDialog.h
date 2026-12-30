@@ -177,6 +177,11 @@ public:
                                              const MonteCarloResult&           result,
                                              const Unit&                       distanceUnit);
 
+    /// "No dispersed run produced a landing for this body." (msg.noSuccessfulLandings), in the
+    /// GUI's language: the summary's of a body without statistics, and the printed Monte Carlo
+    /// report's (dialogs/print/PrintedReportTexts::monteCarloReport()).
+    [[nodiscard]] static QString noSuccessfulLandingsText();
+
     /// The results shown.
     [[nodiscard]] const MonteCarloResult& monteCarloResult() const noexcept { return *m_result; }
     [[nodiscard]] const QString& simulationName() const noexcept { return m_simulationName; }

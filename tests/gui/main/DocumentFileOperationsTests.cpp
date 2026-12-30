@@ -1681,7 +1681,12 @@ public:
     {
         return std::nullopt;
     }
-    [[nodiscard]] RockSimExportAnswer askRockSimExport(QWidget* /*parent*/) override { return {}; }
+    [[nodiscard]] RockSimExportAnswer  askRockSimExport(QWidget* /*parent*/) override { return {}; }
+    [[nodiscard]] MonteCarloRunsChoice askMonteCarloRuns(
+        QWidget* /*parent*/, const MonteCarloRunsRequest& /*request*/) override
+    {
+        return MonteCarloRunsChoice::CANCEL;
+    }
     void showMessage(QWidget* /*parent*/, const Message& /*message*/) override { }
     void showWarnings(QWidget* /*parent*/, const WarningsMessage& /*message*/) override { }
     void showErrorsAndWarnings(QWidget* /*parent*/,

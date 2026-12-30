@@ -13,19 +13,15 @@ namespace
 
 using F = ChecklistField;
 
-// The rows' reasons name the plan's milestones still to come (Milestone 8: printing; 9: the
-// releases and the bug report) and docs/gui-differences.md
-// ("Not in QtRocket yet" lists what is not planned: "out"). Milestone 6's rows are gone: QtRocket
-// has its 3D views, whose surfaces DesignTabChecklistGolden walks in a window switched to "3D
-// Figure" (design_tab_checklist_exit_tests.cpp, run 4's E3). So are Milestone 7's: QtRocket has
-// its analysis tools, and the Tools menu's Component analysis, Rocket optimization and Custom
-// expressions are served. Of Milestone 8 the File menu has every item (Import with its RockSim
-// item, Export as > RockSim and Export as > SVG, which are served; Print design info), so its
-// three absences are gone: the one item not yet served, Print design info, is shown disabled, a
-// row of kChanged that the part which serves the item deletes (the request file's class comment
-// says so: main/PrintRequests.h). The components' popup and the
-// configuration dialog's menu have their Export as SVG with its separator (their four "M8" rows
-// are gone, and no row is labelled "M8" any more): only Export as OBJ stays out.
+// The rows' reasons name the plan's milestone still to come (Milestone 9: the releases and the bug
+// report) and docs/gui-differences.md ("Not in QtRocket yet" lists what is not planned: "out").
+// The rows of the milestones done are gone. Milestone 6's: QtRocket has its 3D views, whose
+// surfaces DesignTabChecklistGolden walks in a window switched to "3D Figure"
+// (design_tab_checklist_exit_tests.cpp, run 4's E3). Milestone 7's: it has its analysis tools, and
+// the Tools menu's Component analysis, Rocket optimization and Custom expressions are served.
+// Milestone 8's: the File menu has every item, and each is served, Import > RockSim, Export as >
+// RockSim, Export as > SVG and Print design info; the components' popup and the configuration
+// dialog's menu have their Export as SVG with its separator, and only Export as OBJ stays out.
 
 // What QtRocket does not have: until a later milestone, or for good ("out"). A row's entry takes
 // the entries inside it along (a menu's items, a tab's widgets), unless they have rows of their
@@ -112,16 +108,6 @@ constexpr std::array kAbsent{
 
 // What QtRocket shows otherwise.
 constexpr std::array kChanged{
-    // The File menu's item of Milestone 8 that is not served yet: shown, disabled. The row is
-    // deleted by the part that serves the item (it fails once the item is enabled). Export as >
-    // RockSim and SVG are served (main/RockSimExportRequests, SvgExportRequests): their rows are
-    // gone.
-    // Deleted by Milestone 8 run 4 (main/PrintRequests serves the item).
-    ChecklistChange{.pattern = "*/menubar/menu:main.menu.file/item:main.menu.file.print",
-                    .field   = F::ENABLED,
-                    .shown   = "false",
-                    .reason  = "printing comes with Milestone 8's run 4: Print design info is "
-                               "shown disabled until then (main/PrintRequests.h)"},
     // The configuration dialog's header menu: Export as SVG is enabled by the window's selection
     // (RocketActions' rule, as OpenRocket's ExportSVGAction), not by the dialog's component. The
     // pins' probe opened every dialog with the stage selected, whose subtree draws parts, so its

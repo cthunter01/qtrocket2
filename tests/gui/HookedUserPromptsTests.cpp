@@ -191,6 +191,22 @@ TEST_F(HookedUserPromptsTest, AsksTheRockSimExportsWarningWithoutTheHook)
     EXPECT_EQ(recordedKinds(prompts.scripted()), std::vector<Kind>{Kind::ROCKSIM_EXPORT});
 }
 
+TEST_F(HookedUserPromptsTest, AsksForTheMonteCarloRunsWithoutTheHook)
+{
+    HookedUserPrompts prompts;
+    int               hooked   = 0;
+    std::size_t       recorded = 0;
+    prompts.beforeNextMessage(
+        CountingHook{.prompts = &prompts, .calls = &hooked, .recorded = &recorded});
+    prompts.scripted().answerMonteCarloRuns(UserPrompts::MonteCarloRunsChoice::RUN);
+    const UserPrompts::MonteCarloRunsRequest request{.simulations   = {QStringLiteral("One")},
+                                                     .dispersedRuns = 500};
+    EXPECT_EQ(prompts.askMonteCarloRuns(nullptr, request), UserPrompts::MonteCarloRunsChoice::RUN);
+    EXPECT_EQ(hooked, 0);
+    EXPECT_EQ(recordedKinds(prompts.scripted()), std::vector<Kind>{Kind::MONTE_CARLO_RUNS});
+    EXPECT_EQ(prompts.scripted().monteCarloRunsRequests(), std::vector{request});
+}
+
 }  // namespace
 
 }  // namespace QtRocket::Gui::Test

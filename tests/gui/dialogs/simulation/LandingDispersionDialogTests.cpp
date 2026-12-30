@@ -1,6 +1,5 @@
 #include "QtRocket/gui/dialogs/simulation/LandingDispersionDialog.h"
 
-#include <atomic>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -8,7 +7,6 @@
 #include <memory>
 #include <optional>
 #include <string>
-#include <utility>
 #include <vector>
 
 #include <QAbstractItemView>
@@ -57,10 +55,6 @@
 #include "QtRocket/gui/util/SimulationExecutor.h"
 #include "QtRocket/simulation/FlightData.h"
 #include "QtRocket/simulation/Simulation.h"
-#include "QtRocket/simulation/SimulationConditions.h"
-#include "QtRocket/simulation/exception/SimulationCancelledException.h"
-#include "QtRocket/simulation/exception/SimulationException.h"
-#include "QtRocket/simulation/extension/AbstractSimulationExtension.h"
 #include "QtRocket/simulation/extension/SimulationExtension.h"
 #include "QtRocket/simulation/montecarlo/MonteCarloDistribution.h"
 #include "QtRocket/simulation/montecarlo/MonteCarloParameter.h"
@@ -77,6 +71,8 @@
 #include "ScriptedUserPrompts.h"
 #include "SimulationRunTestSupport.h"
 #include "TestGuiServices.h"
+#include "dialogs/simulation/EndingExtension.h"
+#include "dialogs/simulation/FaultyExecutor.h"
 #include "rocket/TestRockets.h"
 #include "widgets/WidgetTestSupport.h"
 
@@ -100,6 +96,8 @@ using LandingDispersionDialogThreadsTest = Gui::Test::GuiTest;
 using Executor                           = Gui::Test::ManualSimulationExecutor;
 using Model                              = LandingDispersionParameterModel;
 using Kind                               = Gui::Test::ScriptedUserPrompts::Kind;
+using Gui::Test::Ending;
+using Gui::Test::EndingExtension;
 
 /// Settings of @p runs runs, the seed @p seed and AXIAL_DRAG NORMAL with @p spread (the Java
 /// test's settings(seed, threadCount, spread) without the thread count).
@@ -129,60 +127,6 @@ using Kind                               = Gui::Test::ScriptedUserPrompts::Kind;
     return std::make_shared<const MonteCarloResult>(settings, nominal,
                                                     std::vector<MonteCarloRunResult>{}, 0);
 }
-
-/// How an EndingExtension ends a trajectory.
-enum class Ending
-{
-    FAILURE,  ///< a SimulationException: the trajectory's failure
-    CANCEL,   ///< a SimulationCancelledException of its own
-    BUG,      ///< a BugError: a defect of the extension
-};
-
-/// An extension of the tests, safe for an analysis, that ends the trajectory of its initialization
-/// number @p failingCall (counted over its clones: 1 is the first trajectory run) as @p ending
-/// says, with @p message. The tests' executor runs the trajectories in their order (the nominal
-/// one first), so 2 is run 1.
-class EndingExtension final : public AbstractSimulationExtension
-{
-public:
-    EndingExtension(int failingCall, Ending ending, std::string message)
-      : AbstractSimulationExtension("test.EndingExtension", "Ending extension"),
-        m_failingCall(failingCall),
-        m_ending(ending),
-        m_message(std::move(message))
-    {
-    }
-
-    [[nodiscard]] bool isMonteCarloSafe() const override { return true; }
-
-    void initialize(SimulationConditions& /*conditions*/) override
-    {
-        if (m_calls->fetch_add(1) + 1 != m_failingCall)
-        {
-            return;
-        }
-        switch (m_ending)
-        {
-            case Ending::FAILURE:
-                throw SimulationException(m_message);
-            case Ending::CANCEL:
-                throw SimulationCancelledException(m_message);
-            case Ending::BUG:
-                bug(m_message);
-        }
-    }
-
-    [[nodiscard]] std::unique_ptr<SimulationExtension> clone() const override
-    {
-        return std::make_unique<EndingExtension>(*this);
-    }
-
-private:
-    std::shared_ptr<std::atomic<int>> m_calls = std::make_shared<std::atomic<int>>(0);
-    int                               m_failingCall;
-    Ending                            m_ending;
-    std::string                       m_message;
-};
 
 /// What a setup dialog needs: an example's design (declared first: its preference store outlives
 /// every trajectory), the simulation, the test services, the application's executor when the test
@@ -1072,6 +1016,36 @@ TEST_F(LandingDispersionDialogTest, AnExceptionIsReportedAndTheSetupComesBack)
     EXPECT_EQ(scene.results(), nullptr);
     dialog.closeButton().click();
     deleteClosedDialogs();
+    EXPECT_EQ(scene.pauses, (std::vector<bool>{true, false}));
+}
+
+TEST_F(LandingDispersionDialogTest, AnAnalysisThatCannotStartBringsTheSetupBack)
+{
+    // The executor refuses the third trajectory: the analysis could never end.
+    const Gui::Test::RecordingGuardHook hook;
+    SetupScene                          scene;
+    Gui::Test::FaultyExecutor faulty(scene.executor(), Gui::Test::FaultyExecutor::Fault::REFUSES,
+                                     3);
+    scene.dialogServices.setSimulationExecutor(&faulty);
+    scene.executor().setMode(Executor::Mode::STEPPED);
+    const LandingDispersionDialog& dialog = scene.open();
+    setRunsAndSeed(dialog, 5, 99);
+    dialog.runButton().click();
+    EXPECT_FALSE(dialog.isRunning());
+    EXPECT_TRUE(showsTheSetupCard(dialog, false));
+    // The two that were submitted are abandoned, and the defect is reported.
+    EXPECT_EQ(scene.executor().abandonedJobs().size(), 2U);
+    EXPECT_EQ(scene.executor().runAll(), 0U);
+    EXPECT_EQ(hook.failures().size(), 1U);
+    // Run works again, with an executor that takes the trajectories.
+    dialog.runButton().click();
+    EXPECT_TRUE(showsTheProgress(dialog, QStringLiteral("Completed trajectory 0 of 6"), 0));
+    EXPECT_EQ(dialog.jobsInFlight(), 6U);
+    dialog.cancelButton().click();
+    QCoreApplication::processEvents();
+    deleteClosedDialogs();
+    EXPECT_EQ(scene.openDialogs(), 0);
+    EXPECT_EQ(hook.failures().size(), 1U);
     EXPECT_EQ(scene.pauses, (std::vector<bool>{true, false}));
 }
 

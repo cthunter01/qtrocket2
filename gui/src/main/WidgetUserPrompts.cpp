@@ -75,6 +75,7 @@
 #include "QtRocket/gui/widgets/StyledLabel.h"
 #include "QtRocket/preferences/Preferences.h"
 #include "QtRocket/util/BugError.h"
+#include "QtRocket/util/DecimalFormat.h"
 
 namespace QtRocket::Gui
 {
@@ -1086,6 +1087,53 @@ UserPrompts::RockSimExportAnswer WidgetUserPrompts::askRockSimExport(QWidget* pa
         return {};
     }
     return {.exportDesign = answered->chosenOption() == ok, .doNotAskAgain = check->isChecked()};
+}
+
+UserPrompts::MonteCarloRunsChoice WidgetUserPrompts::askMonteCarloRuns(
+    QWidget* parent, const MonteCarloRunsRequest& request)
+{
+    // PrintDialog.showMissingResultsPrompt(): JOptionPane.showOptionDialog(DEFAULT_OPTION,
+    // QUESTION_MESSAGE) with the options Run analyses, Skip missing and Cancel, Run initial. The
+    // names are joined by "\n" and a bullet, the number is Java's %,d.
+    const QString names =
+        QStringLiteral("\u2022 ") + request.simulations.join(QStringLiteral("\n\u2022 "));
+    const QString runs = QtStrings::fromUtf8(DecimalFormat("#,##0").format(request.dispersedRuns));
+    ModalDialog<OptionDialog> dialog(parent, OptionDialog::MessageType::QUESTION,
+                                     //: printdlg.monteCarlo.missing.title
+                                     tr("Monte Carlo results required"));
+    OptionDialog&             asking = *dialog.get();
+    asking.setObjectName(QStringLiteral("monteCarloRunsQuestion"));
+    // One call of arg(): a name may hold a "%2".
+    asking.addMessageLine(
+        //: printdlg.monteCarlo.missing
+        tr("No valid cached Monte Carlo results were found for:\n\n%1\n\nRunning these analyses "
+           "requires %2 dispersed runs. Would you like to run them now?")
+            .arg(names, runs));
+    QPushButton* const run =
+        //: printdlg.monteCarlo.missing.run
+        asking.addOption(tr("Run analyses"), QDialogButtonBox::AcceptRole);
+    const QPushButton* const skip =
+        //: printdlg.monteCarlo.missing.skip
+        asking.addOption(tr("Skip missing"), QDialogButtonBox::AcceptRole);
+    //: button.cancel
+    asking.addOption(tr("Cancel"), QDialogButtonBox::RejectRole);
+    asking.setInitialOption(run);
+    dialog.exec();
+
+    const OptionDialog* const answered = dialog.get();
+    if (answered == nullptr)
+    {
+        return MonteCarloRunsChoice::CANCEL;
+    }
+    if (answered->chosenOption() == run)
+    {
+        return MonteCarloRunsChoice::RUN;
+    }
+    if (answered->chosenOption() == skip)
+    {
+        return MonteCarloRunsChoice::SKIP;
+    }
+    return MonteCarloRunsChoice::CANCEL;
 }
 
 UserPrompts::OverwriteChoice WidgetUserPrompts::askOverwriteAll(QWidget*       parent,

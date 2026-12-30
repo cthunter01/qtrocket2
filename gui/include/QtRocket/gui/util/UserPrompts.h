@@ -243,9 +243,14 @@ class SimulationExecutor;
 ///   (BasicFrame.exportSvgProfilesAction()): the options of the sheet and the components to draw.
 ///   As before, the answer is a value that the caller applies: it stores the eight SVG
 ///   preferences and exports (Java's dialog stores two of them itself at OK), and the components
-///   are given and given back by id, so that no component outlives the question.
-/// Its message goes through showMessage(): OK with no component selected (SvgOptionsDialog's OK,
-/// from inside that dialog, through the same prompts): WARNING, title
+///   are given and given back by id, so that no component outlives the question;
+/// - askMonteCarloRuns(): PrintDialog.showMissingResultsPrompt() of File > Print design info with
+///   the Monte Carlo report ticked: which of the simulations chosen for it have no valid cached
+///   results, how many dispersed runs their analyses take, and whether to run them now, to print
+///   the report without them, or neither. The runs are the caller's (main/PrintDesignInfo, through
+///   dialogs/print/MonteCarloReportRunDialog).
+/// The SVG export's message goes through showMessage(): OK with no component selected
+/// (SvgOptionsDialog's OK, from inside that dialog, through the same prompts): WARNING, title
 /// SVGOptionPanel.noSelection.title ("No Components Selected"), the line
 /// SVGOptionPanel.noSelection.message ("Please select at least one component to export.").
 class UserPrompts
@@ -317,6 +322,31 @@ public:
         bool doNotAskAgain{false};
 
         [[nodiscard]] bool operator==(const RockSimExportAnswer&) const = default;
+    };
+
+    /// What askMonteCarloRuns() tells of the Monte Carlo analyses a printed report lacks
+    /// (PrintDialog.showMissingResultsPrompt()).
+    struct MonteCarloRunsRequest
+    {
+        /// The names of the simulations without valid cached results, in their order.
+        QStringList simulations;
+        /// The dispersed runs of their analyses together (the sum of their settings' run counts:
+        /// without the nominal run each flies too).
+        int dispersedRuns{0};
+
+        [[nodiscard]] bool operator==(const MonteCarloRunsRequest&) const = default;
+    };
+
+    /// The answer to "No valid cached Monte Carlo results were found for: ... Would you like to run
+    /// them now?" (printdlg.monteCarlo.missing).
+    enum class MonteCarloRunsChoice
+    {
+        /// "Run analyses" (the initial option).
+        RUN,
+        /// "Skip missing": the report without them.
+        SKIP,
+        /// "Cancel", Escape or the close button: nothing is printed.
+        CANCEL,
     };
 
     /// The answer to "Design '<name>' has not been saved. Do you want to save it?"
@@ -1249,6 +1279,13 @@ public:
     /// QtRocket (BasicFrame.saveAsRockSim(): a warning without a title, OK, the initial option,
     /// and Cancel), with "Do not show this dialog again".
     [[nodiscard]] virtual RockSimExportAnswer askRockSimExport(QWidget* parent) = 0;
+
+    /// Whether to run the Monte Carlo analyses that @p request names, which the printed Monte Carlo
+    /// report lacks (PrintDialog.showMissingResultsPrompt(): "Monte Carlo results required", a
+    /// question with "Run analyses", the initial option, "Skip missing" and "Cancel"); closing the
+    /// dialog is CANCEL.
+    [[nodiscard]] virtual MonteCarloRunsChoice askMonteCarloRuns(
+        QWidget* parent, const MonteCarloRunsRequest& request) = 0;
 
     /// Whether to overwrite the existing file named @p fileName of a multi-decal export, or every
     /// later one too (OverwritePrompter.defaultPrompt(): "File exists", WARNING, Overwrite,

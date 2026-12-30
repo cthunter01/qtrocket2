@@ -445,6 +445,8 @@ std::string_view ScriptedUserPrompts::kindName(Kind kind)
             return "SVG_EXPORT_OPTIONS";
         case Kind::ROCKSIM_EXPORT:
             return "ROCKSIM_EXPORT";
+        case Kind::MONTE_CARLO_RUNS:
+            return "MONTE_CARLO_RUNS";
     }
     QTROCKET_UNREACHABLE();
 }
@@ -706,6 +708,11 @@ void ScriptedUserPrompts::answerRockSimExport(bool exportDesign, bool doNotAskAg
     script(Kind::ROCKSIM_EXPORT, Answer(std::in_place_type<RockSimExportAnswer>,
                                         RockSimExportAnswer{.exportDesign  = exportDesign,
                                                             .doNotAskAgain = doNotAskAgain}));
+}
+
+void ScriptedUserPrompts::answerMonteCarloRuns(MonteCarloRunsChoice answer)
+{
+    script(Kind::MONTE_CARLO_RUNS, Answer(answer));
 }
 
 UserPrompts::InsertPositionAnswer ScriptedUserPrompts::askInsertPosition(
@@ -1096,6 +1103,16 @@ std::optional<UserPrompts::SvgExportChoice> ScriptedUserPrompts::askSvgExportOpt
 UserPrompts::RockSimExportAnswer ScriptedUserPrompts::askRockSimExport(QWidget* /*parent*/)
 {
     return next(makePrompt(Kind::ROCKSIM_EXPORT, {}, {}), RockSimExportAnswer{});
+}
+
+UserPrompts::MonteCarloRunsChoice ScriptedUserPrompts::askMonteCarloRuns(
+    QWidget* /*parent*/, const MonteCarloRunsRequest& request)
+{
+    m_monteCarloRunsRequests.push_back(request);
+    return next(
+        makePrompt(Kind::MONTE_CARLO_RUNS, {},
+                   request.simulations + QStringList{QString::number(request.dispersedRuns)}),
+        MonteCarloRunsChoice::CANCEL);
 }
 
 void ScriptedUserPrompts::showMessage(QWidget* /*parent*/, const Message& message)

@@ -66,6 +66,12 @@
 # exported as RockSim (RockSimImportInteropSave and RockSimExportInteropSave, rocksim_interop_tests.cpp), each in an
 # application of its own (InteropApplication), and an enabled twin of each, which does the same into a temporary
 # directory.
+# Milestone 8: Print design info through File > Print design info over the designs of the print goldens, each opened
+# through File > Open and printed as it opens, with "Save as PDF" and with "Preview & Print", against OpenRocket's own
+# pages with QtRocket's fixes (PrintExitGoldenDesigns, a test per design; PrintExitGoldenList checks the list);
+# the Monte Carlo report of OpenRocket's own results through the window's cache (PrintExitGoldenMonteCarlo) and of an
+# analysis run on the way, and every way out of the flow (PrintExitGoldenMonteCarloFlow, PrintExitGolden):
+# print_exit_tests.cpp, whose windows' items the application's PrintRequests answers, with PrintExitSupport.
 target_sources(QtRocket_gui_tests PRIVATE
     analysis_interop_tests.cpp
     analysis_tools_exit_tests.cpp
@@ -109,6 +115,8 @@ target_sources(QtRocket_gui_tests PRIVATE
     OpenDesignWindows.cpp
     optimizer_exit_tests.cpp
     pasted_motor_mount_tests.cpp
+    print_exit_tests.cpp
+    PrintExitSupport.cpp
     rocket_panel_3d_stress_tests.cpp
     rocksim_export_exit_tests.cpp
     rocksim_import_exit_tests.cpp

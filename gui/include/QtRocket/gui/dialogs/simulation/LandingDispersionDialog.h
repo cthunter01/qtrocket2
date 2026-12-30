@@ -2,7 +2,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <exception>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -13,6 +12,7 @@
 #include <QString>
 #include <QTableView>
 
+#include "QtRocket/gui/dialogs/simulation/MonteCarloAnalysisDriver.h"
 #include "QtRocket/gui/dialogs/simulation/MonteCarloTableView.h"
 #include "QtRocket/simulation/montecarlo/MonteCarloSettings.h"
 
@@ -28,7 +28,6 @@ class QWidget;
 namespace QtRocket
 {
 class MonteCarloResult;
-class SimulationRun;
 class Simulation;
 }  // namespace QtRocket
 
@@ -108,32 +107,28 @@ class LandingDispersionParameterModel;
 ///   safe for an analysis is refused with the analysis' text under "Monte Carlo analysis failed"
 ///   (an ERROR message), and the setup card stays;
 /// - the progress card shows, "Completed trajectory 0 of <runs + 1>", and the analysis runs on the
-///   services' SimulationExecutor: the dialog keeps at most MonteCarloAnalysis::maxJobsInFlight(
-///   threadCount()) trajectories submitted (decision O-M7-22), each its job's SimulationRun with
-///   the job's extra listeners (its fresh variation listener), as a job of the window, never
-///   adopted, outside UserPrompts::runSimulations(), and submits the next as one comes back; every
-///   job that comes back is handed to MonteCarloAnalysis::complete() (also after the analysis has
-///   ended: it is only counted back then), and each that counts moves the bar
-///   (MathUtil::javaRound(100 * completed / total)) and the label.
-/// The end, handled once, in the callback whose complete() ended the analysis (Java's done()):
-/// - SUCCEEDED: the result (MonteCarloAnalysis::takeResult(), its elapsed time measured from Run
-///   with std::chrono::steady_clock) goes into the window's cache
+///   services' SimulationExecutor, its trajectories jobs of the window: a MonteCarloAnalysisDriver
+///   (whose class comment says how), which this dialog's Run makes and its end or the dialog's
+///   takes away; each trajectory that counts moves the bar (MathUtil::javaRound(100 * completed /
+///   total)) and the label.
+/// The end, handled once (MonteCarloAnalysisDriver::End, Java's done()):
+/// - SUCCEEDED: the result (its elapsed time measured from Run) goes into the window's cache
 ///   (LandingDispersionAnalysisCache::put()), the dialog closes (accepted), and the results dialog
 ///   of the result opens (LandingDispersionResultsDialog::showResults(), a child of the window) in
 ///   a turn of the event loop of its own (a zero-time QTimer whose context is the window: never
 ///   inside the executor's callback);
-/// - FAILED (an exception: a BugError of the program, an extension or a listener): the jobs still
-///   out are abandoned, the setup card comes back (restoreSetupAfterFailure()) and the exception is
+/// - EXCEPTION (a BugError of the program, an extension or a listener): the jobs still out
+///   abandoned, the setup card comes back (restoreSetupAfterFailure()) and the exception is
 ///   reported through Guard (Guard::failureOf(), the internal error dialog), where Java shows its
 ///   message under "Monte Carlo analysis failed";
-/// - CANCELLED by a trajectory (a listener's or an extension's SimulationCancelledException, not
-///   the user's Cancel): as FAILED, but the message is the cancellation's under "Monte Carlo
-///   analysis failed" (Java's ExecutionException of its CancellationException).
+/// - FAILED by a trajectory that cancelled itself (a listener's or an extension's
+///   SimulationCancelledException, not the user's Cancel): as EXCEPTION, but the message is the
+///   cancellation's under "Monte Carlo analysis failed" (Java's ExecutionException of its
+///   CancellationException).
 /// Cancel (and Close, Escape or the window's close button while the analysis runs: Java's
-/// closeDialog()) cancels the analysis (MonteCarloAnalysis::cancel()) and every job still out
-/// (SimulationExecutor::cancel()), disables itself and shows "Cancelling after the current
-/// simulation step..."; the dialog closes once every job has come back (each counted back), with
-/// nothing cached (the settings were saved at Run).
+/// closeDialog()) cancels the analysis (MonteCarloAnalysisDriver::cancel()), disables itself and
+/// shows "Cancelling after the current simulation step..."; the dialog closes once every job has
+/// come back (CANCELLED), with nothing cached (the settings were saved at Run).
 ///
 /// "Plot cached analysis" (Java's plotCachedAnalysis()): the cached result of the settings shown
 /// (refused as Run refuses, and the button renewed, when they cannot be read or have none), the
@@ -147,9 +142,9 @@ class LandingDispersionParameterModel;
 ///
 /// Threads: everything happens on the GUI thread; the trajectories run on the executor's threads
 /// (a duplicate each, owned by its job), and their results come back in the executor's callbacks.
-/// The dialog abandons the jobs it still has out when it is destroyed (with its window: the
-/// window abandons them first, MainWindow's destructor). Neither the destructor nor anything
-/// after the window's members are gone touches the cache.
+/// The jobs still out are abandoned when the dialog is destroyed (its driver goes with it; with its
+/// window: the window abandons them first, MainWindow's destructor). Neither the destructor nor
+/// anything after the window's members are gone touches the cache.
 ///
 /// Deviations from OpenRocket:
 /// - showDialog() shows the dialog and returns at once, the dialog deleted once it is closed
@@ -162,7 +157,8 @@ class LandingDispersionParameterModel;
 ///   points than OpenRocket's.
 /// - Cancel closes the dialog once the trajectories that were out have come back (Java closes it
 ///   at once, its trajectories still running): the "Cancelling..." label shows meanwhile.
-/// - A failure of the analysis that is an exception (a defect) is reported as an internal error;
+/// - A failure of the analysis that is an exception (a defect) is reported as an internal error,
+///   also when it comes from starting the analysis (the setup card comes back first);
 ///   the refusal of an unsafe extension comes at Run, before the progress card shows (Java shows
 ///   the progress card first and the message when the worker fails).
 /// - The table's columns start at Java's preferred widths, the last stretched (a JTable with
@@ -267,7 +263,7 @@ public:
     }
 
     /// Whether an analysis runs (its trajectories out, or coming back after a Cancel).
-    [[nodiscard]] bool isRunning() const noexcept { return m_session != nullptr; }
+    [[nodiscard]] bool isRunning() const noexcept { return m_driver != nullptr; }
     /// How many trajectories are out (submitted and not come back); 0 while nothing runs.
     [[nodiscard]] std::size_t jobsInFlight() const noexcept;
 
@@ -306,9 +302,6 @@ public:
     void reject() override;
 
 private:
-    /// One run of the analysis: the analysis, its jobs out by trajectory index, its start.
-    struct Session;
-
     /// The setup card.
     [[nodiscard]] QWidget* makeSetupPanel();
     /// The run count, seed and spread controls.
@@ -353,22 +346,11 @@ private:
     /// Close, Escape, the window's close button (Java's closeDialog()).
     void closeDialog();
 
-    /// Submits the next jobs of @p session up to the cap (the header's submitMore()).
-    void submitMore(const std::shared_ptr<Session>& session);
-    /// The job @p index of @p session came back with @p run and @p exception.
-    void trajectoryEnded(const std::shared_ptr<Session>& session, int index,
-                         const SimulationRun& run, const std::exception_ptr& exception);
-    /// Shows how many trajectories have completed.
-    void updateProgress(const Session& session);
-    /// The analysis of @p session succeeded: cached, closed, the results opened.
-    void analysisSucceeded(Session& session);
-    /// The analysis of @p session ended otherwise than by the user: the jobs out abandoned, the
-    /// setup card back, the failure shown.
-    void analysisFailed(Session& session);
-    /// The jobs of the user's Cancel have all come back: the dialog closes.
-    void cancellationDone();
-    /// Abandons every job of @p session still out.
-    void abandonJobs(Session& session);
+    /// Shows how many trajectories have completed (the driver's progressed()).
+    void updateProgress(int completed, int total);
+    /// The analysis has ended (the driver's ended(), Java's done()): cached, closed and the results
+    /// opened; closed after the user's Cancel; or the setup card back and the failure shown.
+    void analysisEnded(const MonteCarloAnalysisDriver::End& end);
     /// Java's restoreSetupAfterFailure().
     void restoreSetupAfterFailure();
     /// Opens the results dialog of @p result in the next turn of the event loop and closes this
@@ -387,7 +369,7 @@ private:
     /// The settings saved last (Java's settingsAtLastSave).
     std::optional<MonteCarloSettings> m_settingsAtLastSave;
     /// The analysis running, or null (Java's worker).
-    std::shared_ptr<Session> m_session;
+    std::unique_ptr<MonteCarloAnalysisDriver> m_driver;
     /// Whether the results dialog follows this one (the pause ends with it).
     bool m_resultsFollow{false};
     /// Whether the pause has begun and not ended.

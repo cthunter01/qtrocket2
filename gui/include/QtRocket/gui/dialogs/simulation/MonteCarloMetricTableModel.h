@@ -85,6 +85,11 @@ public:
     /// null row, as for no selection, -1).
     [[nodiscard]] const MonteCarloMetricPlotModel* row(int row) const noexcept;
 
+    /// The header text of @p column (getColumnName()), in the GUI's language; empty for a column
+    /// outside the table. The printed Monte Carlo report heads its metric tables with these texts
+    /// too (dialogs/print/PrintedReportTexts::monteCarloReport()).
+    [[nodiscard]] static QString columnName(int column);
+
     /// The tool tip of the column @p column's header (getColumnToolTip()); empty for a column
     /// outside the table.
     [[nodiscard]] static QString columnToolTip(int column);
@@ -107,8 +112,6 @@ private:
 
     /// The text of the column @p column of @p row (getValueAt()).
     [[nodiscard]] QString textOf(const MetricRow& row, int column) const;
-    /// The header text of @p column.
-    [[nodiscard]] static QString columnName(int column);
 
     std::shared_ptr<const MonteCarloResult> m_result;
     std::string                             m_simulationName;

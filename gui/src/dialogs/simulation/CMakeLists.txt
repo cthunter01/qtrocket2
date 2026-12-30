@@ -11,6 +11,7 @@ target_sources(QtRocket_gui PRIVATE
     LandingDispersionResultsDialog.cpp ${gui_include_dir}/dialogs/simulation/LandingDispersionResultsDialog.h
     LandingDispersionRunTableModel.cpp ${gui_include_dir}/dialogs/simulation/LandingDispersionRunTableModel.h
     LandingDispersionRunTableSorter.cpp ${gui_include_dir}/dialogs/simulation/LandingDispersionRunTableSorter.h
+    MonteCarloAnalysisDriver.cpp ${gui_include_dir}/dialogs/simulation/MonteCarloAnalysisDriver.h
     MonteCarloDistributionComboBox.cpp ${gui_include_dir}/dialogs/simulation/MonteCarloDistributionComboBox.h
     MonteCarloDistributionDelegate.cpp ${gui_include_dir}/dialogs/simulation/MonteCarloDistributionDelegate.h
     MonteCarloLabels.cpp ${gui_include_dir}/dialogs/simulation/MonteCarloLabels.h

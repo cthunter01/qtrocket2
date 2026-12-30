@@ -1076,6 +1076,28 @@ TEST_F(ScriptedUserPromptsTest, AnswersTheRockSimExportsWarningAndCancelsWithout
     EXPECT_TRUE(prompts.prompts().front().texts.isEmpty());
 }
 
+TEST_F(ScriptedUserPromptsTest, AnswersTheMonteCarloRunsQuestionAndCancelsWithoutAScript)
+{
+    ScriptedUserPrompts prompts;
+    prompts.answerMonteCarloRuns(UserPrompts::MonteCarloRunsChoice::RUN);
+    prompts.answerMonteCarloRuns(UserPrompts::MonteCarloRunsChoice::SKIP);
+    const UserPrompts::MonteCarloRunsRequest two{
+        .simulations = {QStringLiteral("One"), QStringLiteral("Two")}, .dispersedRuns = 1234};
+    const UserPrompts::MonteCarloRunsRequest one{.simulations   = {QStringLiteral("Two")},
+                                                 .dispersedRuns = 500};
+    EXPECT_EQ(prompts.askMonteCarloRuns(nullptr, two), UserPrompts::MonteCarloRunsChoice::RUN);
+    EXPECT_EQ(prompts.askMonteCarloRuns(nullptr, one), UserPrompts::MonteCarloRunsChoice::SKIP);
+    UserPrompts::MonteCarloRunsChoice unscripted = UserPrompts::MonteCarloRunsChoice::RUN;
+    EXPECT_NONFATAL_FAILURE(unscripted = prompts.askMonteCarloRuns(nullptr, one),
+                            "unexpected MONTE_CARLO_RUNS question: the script has no answer left");
+    EXPECT_EQ(unscripted, UserPrompts::MonteCarloRunsChoice::CANCEL);
+    EXPECT_EQ(prompts.monteCarloRunsRequests(), (std::vector{two, one, one}));
+    ASSERT_EQ(prompts.prompts().size(), 3U);
+    EXPECT_EQ(prompts.prompts().front().kind, ScriptedUserPrompts::Kind::MONTE_CARLO_RUNS);
+    EXPECT_EQ(prompts.prompts().front().texts,
+              (QStringList{QStringLiteral("One"), QStringLiteral("Two"), QStringLiteral("1234")}));
+}
+
 TEST_F(ScriptedUserPromptsTest, AnUnscriptedQuestionFailsTheTestAndCancels)
 {
     ScriptedUserPrompts            prompts;

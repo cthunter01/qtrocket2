@@ -30,6 +30,7 @@
 #include "NextModalDialog.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/gui/dialogs/extension/SimulationExtensionConfiguratorDialog.h"
+#include "QtRocket/gui/dialogs/simulation/LandingDispersionDialog.h"
 #include "QtRocket/gui/dialogs/simulation/SimulationConfigDialog.h"
 #include "QtRocket/gui/dialogs/simulation/SimulationExtensionMenu.h"
 #include "QtRocket/gui/dialogs/simulation/SimulationOptionsPanel.h"
@@ -46,6 +47,7 @@
 #include "QtRocket/material/BuiltinMaterials.h"
 #include "QtRocket/motor/ThrustCurveMotorSetDatabase.h"
 #include "QtRocket/simulation/Simulation.h"
+#include "QtRocket/util/BugError.h"
 #include "dialogs/extension/ExtensionConfiguratorTestSupport.h"
 #include "dialogs/simulation/SimulationExtensionMenuTestSupport.h"
 #include "exit/ScenarioInput.h"
@@ -190,6 +192,32 @@ void SettingsOnlySimulationDialogs::showLandingDispersion(
     QWidget* /*parent*/, const LandingDispersionRequest& /*request*/)
 {
     ADD_FAILURE() << "no exit of the analysis tools runs a Monte Carlo analysis";
+}
+
+void MonteCarloSimulationDialogs::editSimulations(QWidget* /*parent*/,
+                                                  OpenRocketDocument& /*document*/,
+                                                  const EditRequest& /*request*/)
+{
+    ADD_FAILURE() << "no test of the suite edits a simulation";
+}
+
+void MonteCarloSimulationDialogs::plotSimulation(
+    QWidget* /*parent*/, std::shared_ptr<Simulation> /*simulation*/,
+    const SimulationPlotConfiguration& /*configuration*/)
+{
+    ADD_FAILURE() << "no test of the suite plots a simulation";
+}
+
+void MonteCarloSimulationDialogs::showLandingDispersion(QWidget*                        parent,
+                                                        const LandingDispersionRequest& request)
+{
+    if (parent == nullptr || request.cache == nullptr)
+    {
+        bug("MonteCarloSimulationDialogs: no window or no cache");
+    }
+    static_cast<void>(
+        LandingDispersionDialog::showDialog(*m_services, request.simulation, *request.cache,
+                                            request.pauseBackgroundRuns, *parent->window()));
 }
 
 AnalysisExitServices::AnalysisExitServices(const AnalysisExitOptions& options)

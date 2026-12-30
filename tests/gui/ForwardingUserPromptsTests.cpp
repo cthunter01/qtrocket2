@@ -232,6 +232,20 @@ TEST_F(ForwardingUserPromptsTest, ForwardsTheRockSimExportsWarning)
     EXPECT_EQ(kindsOf(scripted), (std::vector<Kind>{Kind::ROCKSIM_EXPORT, Kind::ROCKSIM_EXPORT}));
 }
 
+TEST_F(ForwardingUserPromptsTest, ForwardsTheMonteCarloRunsQuestion)
+{
+    ScriptedUserPrompts   scripted;
+    ForwardingUserPrompts forwarding(scripted);
+    scripted.answerMonteCarloRuns(UserPrompts::MonteCarloRunsChoice::SKIP);
+    const UserPrompts::MonteCarloRunsRequest request{
+        .simulations = {QStringLiteral("One"), QStringLiteral("Two")}, .dispersedRuns = 700};
+
+    EXPECT_EQ(forwarding.askMonteCarloRuns(nullptr, request),
+              UserPrompts::MonteCarloRunsChoice::SKIP);
+    EXPECT_EQ(kindsOf(scripted), std::vector<Kind>{Kind::MONTE_CARLO_RUNS});
+    EXPECT_EQ(scripted.monteCarloRunsRequests(), std::vector{request});
+}
+
 TEST_F(ForwardingUserPromptsTest, TheServicesWithOtherPromptsKeepTheSimulationsServices)
 {
     // withPrompts() (a double's services) keeps the executor, the plot defaults and the

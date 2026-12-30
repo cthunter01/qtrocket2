@@ -15,7 +15,8 @@ namespace QtRocket::Gui
 /// and of the distributions, each tr() of the English text of its messages.properties key. The
 /// setup dialog (LandingDispersionDialog) names its parameter rows and distributions with them,
 /// the metrics panel and its chart their metrics (MonteCarloMetricPlot::metricLabel(), whose
-/// tr() texts metric() hands on), and Milestone 8's report will name all three.
+/// tr() texts metric() hands on), and the printed Monte Carlo report all three (its texts,
+/// dialogs/print/PrintedReportTexts::monteCarloReport()).
 ///
 /// Java's metricKey() is the core's MonteCarloChartText::metricLabelKey(); its private
 /// parameterKey() is the key each parameter() text is translated under (the //: comments).
