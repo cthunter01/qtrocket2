@@ -23,7 +23,7 @@ namespace QtRocket::Gui
 /// gives the newest version of that profile the driver has, as LWJGL's AT_LEAST does (4.1 on
 /// macOS, 4.5 or 4.6 with Mesa). A driver of OpenGL 3.1 alone (the Raspberry Pi's Mesa, which
 /// OpenRocket's request without a profile allows) has no 3D view, nor has Qt's software OpenGL on
-/// Windows (Qt 6.8.3's opengl32sw: OpenGL 3.0 without the core profile).
+/// Windows (opengl32sw, Mesa 11.2.2 in Qt 6.12.1's packages: OpenGL 3.0 without the core profile).
 /// No samples, as OpenRocket's getRequestedSampleCount(): the renderer draws into multisampled
 /// framebuffers of its own and resolves them, and a multisampled default framebuffer makes context
 /// creation fail on some Windows drivers. Not asked for, as OpenRocket asks for them or not: a

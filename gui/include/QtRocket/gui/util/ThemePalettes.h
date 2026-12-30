@@ -20,7 +20,7 @@ namespace QtRocket::Gui
 /// palette. Active and Inactive are the same in both palettes, as in Fusion's own.
 ///
 /// - light(): Fusion's own light palette, as QFusionStyle::standardPalette() gives it on a
-///   platform that is not dark (Qt 6.8 to 6.11: window #efefef, text #000000, base #ffffff,
+///   platform that is not dark (Qt 6.8 to 6.12: window #efefef, text #000000, base #ffffff,
 ///   selection #308cc6), with its Link and LinkVisited set to the values Qt gives them unset
 ///   (#0000ff, #ff00ff). QtRocket holds the values itself: Qt 6's Fusion standard palette is the
 ///   dark one on a dark platform (qt_fusionPalette() reads the platform's colour scheme), which
