@@ -8,6 +8,11 @@ if(packaged_program STREQUAL "QtRocket")
         MACOSX_BUNDLE_GUI_IDENTIFIER ${QTROCKET_APPLICATION_ID}
         MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
         MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION})
+    if(NOT QTROCKET_DEPLOY_QT)
+        # An installed build of one's own finds the Qt it was linked with. Qt itself gives a bundle only the search path
+        # of its own Contents/Frameworks, which holds nothing without the deploy step (Package.cmake).
+        set_target_properties(QtRocket PROPERTIES INSTALL_RPATH_USE_LINK_PATH ON)
+    endif()
 
     # Both programs of the bundle are in Contents/MacOS and read their data from ../share/QtRocket, as everywhere else
     # (gui/src/app/DataPaths.cpp, src/cli/DataDirectory.cpp).

@@ -19,5 +19,16 @@ if(QTROCKET_BUILD_GUI AND QTROCKET_DEPLOY_QT)
     install(SCRIPT ${deploy_script} COMPONENT deploy)
 endif()
 
+# The tool of the archive of its own. The linker signs the half for Apple silicon alone and leaves Intel's unsigned, so both
+# are signed here, ad hoc, as macdeployqt signs the tool in the bundle. After the tool's install rule (src/cli), which has
+# put it there: this file is included last.
+install(CODE "
+    set(tool \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_BINDIR}/QtRocket_cli\")
+    execute_process(COMMAND /usr/bin/codesign --force --sign - \"\${tool}\" RESULT_VARIABLE result)
+    if(NOT result STREQUAL \"0\")
+        message(FATAL_ERROR \"codesign cannot sign \${tool}: \${result}\")
+    endif()"
+    COMPONENT cli)
+
 set(CPACK_DMG_VOLUME_NAME "QtRocket ${PROJECT_VERSION}")
 set(CPACK_GENERATOR TGZ)   # for a cpack without a preset
