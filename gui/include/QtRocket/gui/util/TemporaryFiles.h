@@ -13,9 +13,11 @@ namespace QtRocket::Gui
 
 /// The files QtRocket makes for itself while it runs, in one temporary directory of its own: the
 /// copies of decal images the decal editor gives the user's graphics editor ("OR_graphics..."
-/// files, util/DecalEditor; OpenRocket's File.createTempFile() in EditDecalHelper.launchEditor())
-/// and the directories of the textures Create texture makes ("OR_texture_...",
-/// AppearancePanel.handleCreateTexture()'s Files.createTempDirectory()). The directory is made in
+/// files, util/DecalEditor; OpenRocket's File.createTempFile() in EditDecalHelper.launchEditor()),
+/// the directories of the textures Create texture makes ("OR_texture_...",
+/// AppearancePanel.handleCreateTexture()'s Files.createTempDirectory()) and the PDFs of Print
+/// design info's previews ("QtRocket-....pdf", main/PrintDesignInfo; PrintDialog.generateReport()'s
+/// File.createTempFile()), of which that of a failed preview goes at once. The directory is made in
 /// the system's temporary directory (QDir::tempPath()) at the first file, and removed with all it
 /// holds when this object goes (the orchestrator's decision O-M5-21: one per-process
 /// QTemporaryDir). The application's (app/ApplicationContext, GuiServices::temporaryFiles()) lives
@@ -23,7 +25,8 @@ namespace QtRocket::Gui
 ///
 /// Deviation from OpenRocket: the files go when QtRocket ends (the user's decision U-M5-1). Java
 /// leaves the decal editor's files in the system's temporary directory for good, and marks the
-/// textures' deleteOnExit() (their directories stay, being not empty at that moment).
+/// textures' (their directories stay, being not empty at that moment) and the previews'
+/// deleteOnExit().
 ///
 /// GUI thread only (as everything that reaches it through the services). Not copyable or movable.
 class TemporaryFiles final

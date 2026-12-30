@@ -17,6 +17,7 @@ target_sources(QtRocket_gui PRIVATE
     MainWindow.cpp ${gui_include_dir}/main/MainWindow.h
     OpenRocketClipboard.cpp ${gui_include_dir}/main/OpenRocketClipboard.h
     OptimizationRequests.cpp ${gui_include_dir}/main/OptimizationRequests.h
+    PrintDesignInfo.cpp ${gui_include_dir}/main/PrintDesignInfo.h
     PrintRequests.cpp ${gui_include_dir}/main/PrintRequests.h
     RecentFiles.cpp ${gui_include_dir}/main/RecentFiles.h
     RecentFilesMenu.cpp ${gui_include_dir}/main/RecentFilesMenu.h

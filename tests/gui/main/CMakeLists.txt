@@ -22,6 +22,7 @@ target_sources(QtRocket_gui_tests PRIVATE
     OptimizationRequestsTests.cpp
     preferences_dialog_golden_tests.cpp
     preferences_window_tests.cpp
+    PrintDesignInfoTests.cpp
     PrintRequestsTests.cpp
     RecentFilesMenuTests.cpp
     RecentFilesTests.cpp
