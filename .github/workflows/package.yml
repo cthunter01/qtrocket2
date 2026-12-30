@@ -217,7 +217,8 @@ jobs:
           path: ${{ steps.setup.outputs.qt }}
           key: >-
             qt-windows-${{ env.QT_RELEASE_VERSION }}-${{ env.QT_WINDOWS_MODE }}-${{ steps.setup.outputs.compiler }}-${{
-            hashFiles('packaging/windows/build-qt.ps1', 'packaging/windows/check-imports.ps1') }}
+            hashFiles('packaging/windows/build-qt.ps1', 'packaging/windows/check-imports.ps1',
+            'packaging/windows/python-packages.txt') }}
       - name: Build Qt
         if: steps.cache.outputs.cache-hit != 'true'
         run: >-

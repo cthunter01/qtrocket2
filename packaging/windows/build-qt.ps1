@@ -16,7 +16,8 @@ have the SHA-256 written below. Everything is kept in the work directory, with a
 Qt is installed into the prefix.
 
 Run it in a Developer PowerShell (PowerShell 7) with CMake, Ninja, Python 3.9 or newer and Perl on PATH. The parts
-list of Qt (its SBOM) needs the Python package spdx-tools, which goes into a virtual environment of the script's own.
+list of Qt (its SBOM) needs the Python package spdx-tools, which goes into a virtual environment of the script's own, with
+the packages it needs, all of them of the versions and SHA-256 in python-packages.txt.
 
 On Linux the script runs too, so that it can be tried without Windows; only the options for Microsoft's runtime are
 left out there.
@@ -44,7 +45,6 @@ $archiveHashes = @{
         qtsvg  = '6a7157a9a0556a129ae6582c7fbe57a0d6c0b83083cfcbd38d5d4a93b30c46e1'
     }
 }
-$spdxToolsVersion = '0.8.3'
 
 if (-not $archiveHashes.ContainsKey($Version)) {
     throw "build-qt.ps1 has no SHA-256 for Qt $Version (it knows $($archiveHashes.Keys -join ', '))"
@@ -148,8 +148,9 @@ if ($IsWindows) {
 $venv = Join-Path $WorkDirectory 'python'
 $python = if ($IsWindows) { Join-Path $venv 'Scripts/python.exe' } else { Join-Path $venv 'bin/python3' }
 Invoke-Step 'python' $WorkDirectory ($IsWindows ? 'python' : 'python3') @('-m', 'venv', $venv)
-Invoke-Step 'spdx-tools' $WorkDirectory $python @(
-    '-m', 'pip', 'install', '--disable-pip-version-check', "spdx-tools==$spdxToolsVersion")
+# --only-binary: a package built from its sources could bring tools that nobody has pinned.
+Invoke-Step 'spdx-tools' $WorkDirectory $python @('-m', 'pip', 'install', '--disable-pip-version-check',
+    '--require-hashes', '--only-binary', ':all:', '-r', (Join-Path $PSScriptRoot 'python-packages.txt'))
 
 $baseSource = Get-Source 'qtbase'
 $svgSource = Get-Source 'qtsvg'

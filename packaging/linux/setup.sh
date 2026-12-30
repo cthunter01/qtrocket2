@@ -9,6 +9,7 @@
 # files of your own and read them afterwards.
 set -euo pipefail
 qt_version=${1:?usage: setup.sh <version of Qt>}
+here=$(cd "$(dirname "$0")" && pwd)
 qt_directory=/opt/qt
 tools=/opt/appimage-tools
 
@@ -26,7 +27,8 @@ packages=(
     dejavu-sans-fonts glibc-langpack-en mesa-dri-drivers xauth xorg-x11-server-Xvfb
 )
 dnf -y -q install "${packages[@]}"
-pip3 -q install cmake==4.3.4 aqtinstall==3.3.0
+# --only-binary: a package built from its sources could bring tools that nobody has pinned.
+pip3 -q install --require-hashes --only-binary :all: -r "$here/python-packages.txt"
 
 # Qt's own binaries with the ICU they were built with.
 aqt install-qt -O "$qt_directory" linux desktop "$qt_version" linux_gcc_64 --archives qtbase qtsvg icu
