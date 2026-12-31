@@ -38,11 +38,11 @@ struct SystemInformation;
 /// notice says: an error message is free text and may name a file, or a directory outside the home
 /// directory.
 ///
-/// Deviations from OpenRocket's text: it gives no login name and no path of the program or of the
-/// user's files, and has no "(Do not modify anything below this line.)" over them (OpenRocket bug
-/// 266); only after an error does it ask what the user did "when the error occurred" (bug 267); it
-/// asks for no e-mail address; and it has no stack trace and no log, as QtRocket has neither (the
-/// earlier failures stand in for the log).
+/// Deviations from OpenRocket's text: none of its facts gives the login name or the path of the
+/// program or of the user's files, and there is no "(Do not modify anything below this line.)" over
+/// them (OpenRocket bug 266); only after an error does it ask what the user did "when the error
+/// occurred" (bug 267); it asks for no e-mail address; and it has no stack trace and no log, as
+/// QtRocket has neither (the earlier failures stand in for the log).
 ///
 /// Pure functions of what they are given.
 class BugReportText
@@ -74,7 +74,9 @@ public:
 
     /// The lines of one failure: "Kind: ...", "Message: ...", and "Source: <file>, line <n>",
     /// "Function: ..." and "In: <context>" where it has them. The source file is reduced to its
-    /// name, also inside the other lines, and @p paths takes the user's directories out.
+    /// name, also inside the other lines, as is any file in Clang's name of a lambda or of a type
+    /// without a name ("(lambda at <file>:<line>:<column>)"), and @p paths takes the user's
+    /// directories out.
     [[nodiscard]] static QStringList failureLines(const Guard::Failure& failure,
                                                   const PersonalPaths&  paths);
 

@@ -7,6 +7,7 @@
 #include <vector>
 
 #include <QChar>
+#include <QRegularExpression>
 #include <QString>
 #include <QStringList>
 #include <QtContainerFwd>
@@ -43,6 +44,15 @@ namespace
             return QStringLiteral("error condition (no exception)");
     }
     QTROCKET_UNREACHABLE();
+}
+
+/// The path before the file's name in Clang's "(lambda at ../src/Rocket.cpp:9:1)" and "(unnamed
+/// struct at ...)", with what stands before it in the first group. The path may hold brackets and
+/// colons: it ends before the line and the column.
+[[nodiscard]] QRegularExpression pathInAName()
+{
+    return QRegularExpression(QStringLiteral(
+        R"((\((?:lambda|(?:unnamed|anonymous) \w+) at )(?:(?!:\d+:\d+\)).)*[/\\](?=[^/\\]*:\d+:\d+\)))"));
 }
 
 [[nodiscard]] QString countLine(std::size_t count)
@@ -149,13 +159,14 @@ QStringList BugReportText::failureLines(const Guard::Failure& failure, const Per
     {
         lines.append(QStringLiteral("In: ") + failure.context);
     }
+    const QRegularExpression path = pathInAName();
     for (QString& line : lines)
     {
-        // Clang writes the file into the name of a function that was given a lambda.
         if (!failure.file.isEmpty())
         {
             line.replace(failure.file, sourceFileName(failure.file));
         }
+        line.replace(path, QStringLiteral("\\1"));
         line = paths.replaceIn(line);
     }
     return lines;

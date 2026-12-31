@@ -920,7 +920,14 @@ TEST_F(ApplicationContextTest, ABugReportHasNoNameOfTheUserOrTheComputer)
     failure.message =
         QStringLiteral("cannot open %1/a.ork, %2").arg(home, QDir::toNativeSeparators(home));
     const SystemInformation information = SystemInformation::gather(context.services());
-    const QString           text =
+    // The facts hold no path of the program or of the user's files, before the directories are
+    // taken out of the report: PersonalPaths would hide that one was asked for.
+    const QString facts = information.lines().join(QChar(u'\n'));
+    EXPECT_EQ(wordsIn(facts, personalNames(information.operatingSystem)), QStringList())
+        << facts.toStdString();
+    EXPECT_FALSE(facts.contains(QtStrings::fromPath(directory().path()))) << facts.toStdString();
+    EXPECT_FALSE(facts.contains(QCoreApplication::applicationDirPath())) << facts.toStdString();
+    const QString text =
         BugReportText::compose(information, failure, {}, PersonalPaths::ofThisComputer()).text;
 
     EXPECT_EQ(wordsIn(text, personalNames(information.operatingSystem)), QStringList())
@@ -929,8 +936,6 @@ TEST_F(ApplicationContextTest, ABugReportHasNoNameOfTheUserOrTheComputer)
                 text.contains(QStringLiteral("Message: cannot open ~/a.ork, ~\n")))
         << text.toStdString();
     EXPECT_FALSE(text.contains(QStringLiteral("secret"))) << text.toStdString();
-    EXPECT_FALSE(text.contains(QtStrings::fromPath(directory().path()))) << text.toStdString();
-    EXPECT_FALSE(text.contains(QCoreApplication::applicationDirPath())) << text.toStdString();
 }
 
 }  // namespace

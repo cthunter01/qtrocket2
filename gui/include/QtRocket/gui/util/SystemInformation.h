@@ -21,12 +21,14 @@ class GuiServices;
 /// "System information" of the bug report (util/BugReportText; OpenRocket's BugReportDialog.
 /// addSystemInformation()). A value, gathered at the moment a report is asked for.
 ///
-/// Never asked for, so that it cannot get into a report, which is likely to be made public: the
-/// login name, the computer's name and its machine id, the environment's variables, the command
-/// line, where the program lies (of its path only whether it is a temporary place), the
-/// preferences, the recent files, the names and paths of designs, thrust curves and component
-/// presets, the screens' names and serial numbers, and anything of the open designs. OpenRocket's
-/// report gives the paths of the program and of the user's files (OpenRocket bug 266).
+/// Never asked for, as a report is likely to be made public, so that no fact gives it: the login
+/// name, the computer's name and its machine id, the environment's variables, the command line,
+/// where the program lies (of its path only whether it is a temporary place), the preferences, the
+/// recent files, the names and paths of designs, thrust curves and component presets, the screens'
+/// names and serial numbers, and anything of the open designs. OpenRocket's report gives the paths
+/// of the program and of the user's files (OpenRocket bug 266). That holds for the facts alone: an
+/// error message in the report, or a graphics driver's in "3D graphics", is free text and may
+/// still name a file or a directory (util/BugReportText).
 ///
 /// Who asks: gather(services) wherever the services are (Help > Bug report); the internal error
 /// dialog, which has none, through UserPrompts::systemInformation(). Gathering changes nothing,

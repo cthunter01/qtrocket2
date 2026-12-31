@@ -271,6 +271,13 @@ TEST_F(BugReportTextTest, ReducesTheSourceFileToItsNameWhereverItStands)
                   QStringLiteral("Function: void run() [Callable = (lambda at Rocket.cpp:9:1)]"),
                   QStringLiteral("In: Delete"),
               }));
+    // A lambda of another file than the failure's, a path with brackets, and two in one name.
+    failure.function = QStringLiteral(
+        "void inHeader(F, G) [F = (lambda at ../../tests/ann/Try.cpp:174:20), G = (unnamed struct "
+        "at C:\\Of Ann (old)\\src\\Other.h:3:14)]");
+    EXPECT_EQ(BugReportText::failureLines(failure, annsPaths()).at(3),
+              QStringLiteral("Function: void inHeader(F, G) [F = (lambda at Try.cpp:174:20), G = "
+                             "(unnamed struct at Other.h:3:14)]"));
     EXPECT_EQ(BugReportText::sourceFileName(QStringLiteral("/a/b/Rocket.cpp")),
               QStringLiteral("Rocket.cpp"));
     EXPECT_EQ(BugReportText::sourceFileName(QStringLiteral("C:\\a/b\\Rocket.cpp")),
