@@ -7,8 +7,11 @@ QtRocket @VERSION@ for macOS 14.4 and newer
 
 3. Open System Settings > Privacy & Security, scroll down to Security and
    click "Open Anyway". The button stays for about an hour; if it is gone,
-   open QtRocket once more. Confirm with an administrator's password or
-   Touch ID.
+   open QtRocket once more.
+
+4. macOS asks once more. This time click "Open Anyway" (or "Open"), not
+   "Done" and not "Move to Trash". Then confirm with an administrator's
+   password or Touch ID.
 
    On macOS 14 you can instead hold Control, click QtRocket, choose "Open"
    and confirm.

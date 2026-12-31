@@ -5,9 +5,10 @@
 #
 # With all tests: every Sunday, by hand or called unless "programs" is chosen, and on every push to a branch packaging/...,
 # which is made to try the packaging. CI tests the same code, but only here do the tests run in the very build that ships.
-# Without them, the programs only: on pushes to main and pull requests that change how the packages are made (packaging/, the
-# CMake files, the start and the places of the data, the check of Qt's notices, a shipped file that comes or goes). Every
-# other change waits for Sunday. packaging/choose-tests.sh decides.
+# Without them, the programs only: on pushes to main and pull requests that change how the packages are made
+# (packaging/, the CMake files, the start and the places of the data, NOTICE and the check of Qt's notices, the OpenGL
+# probe's sources, a shipped file that comes or goes). Every other change waits for Sunday. packaging/choose-tests.sh
+# decides.
 #
 # The systems do not wait for each other and do not stop each other: each has a build job and, on other machines, prove
 # jobs of its own. Machines are named with their version: a new image is a change of ours, not a surprise.

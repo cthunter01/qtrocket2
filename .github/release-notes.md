@@ -23,22 +23,23 @@ If **Smart App Control** is on (Windows 11), Windows blocks this version, and th
 **macOS**
 1. Open the disk image and drag QtRocket to **Applications**.
 2. Open it there. macOS says it could not verify QtRocket. Click **Done**, not Move to Trash.
-3. Open **System Settings > Privacy & Security**, scroll down to Security and click **Open Anyway**. The button stays for about an hour. Confirm with an administrator's password or Touch ID.
+3. Open **System Settings > Privacy & Security**, scroll down to Security and click **Open Anyway**. The button stays for about an hour.
+4. macOS asks once more. This time click **Open Anyway** (or **Open**), not Done and not Move to Trash. Then confirm with an administrator's password or Touch ID.
 
 On macOS 14 you can instead Control-click QtRocket, choose **Open** and confirm.
 
 **Linux**
-1. Make the file executable: right-click it, open Properties and allow it to run as a program, or use `chmod +x`.
+1. Make the file executable: right-click it, open Properties and allow it to run as a program, or use `chmod +x QtRocket-@VERSION@-linux-x86_64.AppImage` in a terminal.
 2. Double-click it.
 
-If it says that it cannot mount the AppImage, install your system's package `fuse3`, or unpack it once in a terminal with `--appimage-extract` and start `squashfs-root/AppRun`.
+If nothing happens (a terminal shows "Cannot mount AppImage"), install your system's package `fuse3`. Or open a terminal in the file's folder, unpack it once with `./QtRocket-@VERSION@-linux-x86_64.AppImage --appimage-extract` and from then on start `./squashfs-root/AppRun`.
 
 ### Check your download
 
-`SHA256SUMS` lists each file's checksum. Compare it with your own file's:
-- Windows (PowerShell): `Get-FileHash QtRocket-@VERSION@-windows-x86_64.zip`
+`SHA256SUMS` lists each file's checksum. Compare it with your own file's. Open a terminal (on Windows PowerShell) and go to the folder of your download first, usually with `cd ~/Downloads`:
+- Windows (PowerShell): `Get-FileHash QtRocket-@VERSION@-windows-x86_64.zip`. Capital and small letters do not matter.
 - macOS: `shasum -a 256 QtRocket-@VERSION@-macos-universal.dmg`
-- Linux: `sha256sum --check --ignore-missing SHA256SUMS`
+- Linux: `sha256sum --check --ignore-missing SHA256SUMS`, with `SHA256SUMS` downloaded into the same folder
 
 The same number means that your file is the one published here. It does not say who published it. For a file whose name begins with `QtRocket`, GitHub's command-line tool can show that it comes from this repository's release workflow: `gh attestation verify <file> --repo cthunter01/qtrocket2`. The tool wants you to log in to GitHub first.
 

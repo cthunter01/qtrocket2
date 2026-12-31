@@ -26,6 +26,47 @@ file, with a warning for what such a file cannot hold, and its parts as an SVG d
 ("Print design info": the full-size templates of the parts, the design report, the parts detail and the Monte Carlo
 report); the exported files and the printed pages are checked against OpenRocket's own ([The GUI](#the-gui)).
 
+<a id="install"></a>
+
+## Install
+The finished programs are on https://github.com/cthunter01/qtrocket2/releases, once a version is released: a zip for
+Windows, a disk image for macOS and an AppImage for Linux. None of them needs Qt or anything else
+([Packages](#packages)).
+
+QtRocket is not code-signed, so Windows and macOS do not know who made it, stop it at the first start and ask you. That
+does not mean something bad was found, and it does not promise that all is well either. Each new version is asked about
+again.
+- Windows: right-click the zip and choose Extract All, open the folder `bin` and start `QtRocket.exe`. If "Windows
+  protected your PC" appears, click More info, then Run anyway.
+- macOS: drag QtRocket from the disk image to Applications and open it there. At the first message click Done, not Move
+  to Trash. Open System Settings > Privacy & Security, scroll down to Security and click Open Anyway. macOS asks once
+  more: this time click Open Anyway (or Open), then confirm with an administrator's password or Touch ID. On macOS 14
+  you can instead Control-click QtRocket, choose Open and confirm.
+- Linux: make the AppImage executable (`chmod +x`) and double-click it. If nothing happens, install your system's
+  package `fuse3`.
+
+**The button or the choice is missing.** On a computer that a school or an employer manages, the administrator may have
+closed this way. Please ask them.
+
+**Your virus scanner names a threat, or Windows shows a red "Malicious file" window.** Do not click past it. Delete the
+file, download it again from the release page and compare the checksum. If the message comes again, please report it
+(https://github.com/cthunter01/qtrocket2/issues) with the scanner's name, the threat's name and the checksum. It can be
+a false alarm, but we want to look before you run it.
+
+**macOS says that QtRocket "is damaged".** This is another message than the usual one, and there is no Open Anyway for
+it: the app does not match its own seal. Move it to the Trash, download it again and compare the checksum. If the
+message comes again, please report it: then the fault is ours.
+
+**Smart App Control.** Windows 11 can be set to run only programs that are signed or that Microsoft knows. Then QtRocket
+does not run on that PC for now. The setting protects the whole PC, so we do not suggest turning it off for one program.
+
+**The command-line tool alone, on macOS.** Fetch it in Terminal, with the version you want in place of `<version>`:
+
+```sh
+curl -LO https://github.com/cthunter01/qtrocket2/releases/download/v<version>/QtRocket-cli-<version>-macos-universal.tar.gz
+tar xzf QtRocket-cli-<version>-macos-universal.tar.gz
+```
+
 <a id="requirements"></a>
 
 ## Requirements
@@ -701,8 +742,8 @@ Each tool's README says how to run it.
 <a id="packages"></a>
 
 ## Packages
-Nothing has been released yet. These are the packages QtRocket is to be released as; each holds the GUI with the Qt it
-needs, the motors, component presets and example designs, and the licences:
+These are the packages QtRocket is released as ([Install](#install)); each holds the GUI with the Qt it needs, the
+motors, component presets and example designs, and the licences:
 
 | Package | Built on | Runs on |
 | --- | --- | --- |

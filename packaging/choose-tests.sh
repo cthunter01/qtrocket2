@@ -28,10 +28,11 @@ esac
 packaging_files='^(packaging/|cmake/|\.github/workflows/package\.yml$|CMakePresets\.json$|CMakeLists\.txt$)'
 packaging_files+='|^(gui|src|src/cli)/CMakeLists\.txt$|^src/cli/DataDirectory\.cpp$|^gui/src/app/DataPaths\.cpp$'
 packaging_files+='|^src/util/ShippedDataDirectory\.cpp$|^include/QtRocket/util/ShippedDataDirectory\.h$'
-packaging_files+='|^gui/main\.cpp$|^tests/core/cli/RunCli\.cmake$|^tools/qt-notices/'
+packaging_files+='|^gui/main\.cpp$|^tests/core/cli/RunCli\.cmake$|^tools/qt-notices/|^NOTICE$'
+packaging_files+='|^gui/(src|include/QtRocket/gui)/util/DefaultSurfaceFormat\.(cpp|h)$'
 # And what the install() rules take from the source tree as it is, when a file comes or goes: another text in one of them
 # is packed like the old one.
-shipped_files='^(data/|gui/resources/icons/app/|(LICENSE|NOTICE|README\.md)$)'
+shipped_files='^(data/|gui/resources/icons/app/|(LICENSE|README\.md)$)'
 # --no-renames: a file that moves away counts under its old name too.
 changed_files() { git diff --name-only --no-renames "$@" "$before" HEAD; }
 
