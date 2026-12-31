@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
-#include <cstring>
 #include <initializer_list>
 #include <memory>
 #include <optional>
@@ -12,7 +11,6 @@
 #include <vector>
 
 #include <QAbstractListModel>
-#include <QByteArray>
 #include <QImage>
 #include <QModelIndex>
 #include <QObject>
@@ -30,6 +28,7 @@
 #include "QtRocket/gui/binding/AppearanceEditing.h"
 #include "QtRocket/gui/binding/BindingContext.h"
 #include "QtRocket/gui/binding/ObjectSelection.h"
+#include "QtRocket/gui/util/DesignImageReader.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/rocket/Appearance.h"
 #include "QtRocket/rocket/Decal.h"
@@ -66,17 +65,6 @@ namespace
     const auto* inside = dynamic_cast<const InsideColorComponent*>(&component);
     return inside != nullptr &&
            hasDecalOf(inside->getInsideColorComponentHandler().getInsideAppearance(), name);
-}
-
-/// The bytes of @p bytes as a QByteArray (std::byte and char have the same representation).
-[[nodiscard]] QByteArray toByteArray(const std::vector<std::byte>& bytes)
-{
-    QByteArray data(static_cast<qsizetype>(bytes.size()), '\0');
-    if (!bytes.empty())
-    {
-        std::memcpy(data.data(), bytes.data(), bytes.size());
-    }
-    return data;
 }
 
 /// @p source scaled to its preview's size (DecalListModel::previewSize()), or @p source itself
@@ -333,12 +321,12 @@ QImage DecalListModel::loadPreview(const DecalImage& image)
     {
         return {};
     }
-    const QImage source = QImage::fromData(toByteArray(*bytes));
-    if (source.isNull() || source.width() <= 0 || source.height() <= 0)
+    const Result<QImage> source = DesignImageReader(*bytes).read();
+    if (!source.has_value())
     {
         return {};
     }
-    return scaledForPreview(source);
+    return scaledForPreview(*source);
 }
 
 QStringList DecalListModel::usageOf(const DecalImage& image) const

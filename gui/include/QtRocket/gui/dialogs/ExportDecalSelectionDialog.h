@@ -38,8 +38,9 @@ namespace QtRocket::Gui
 ///   ExportDecalSelectionDialog.preview.title) with the picture of the selected row (previewLabel,
 ///   kPreviewSize x kPreviewSize, the picture centred in it): the decal's image (its bytes,
 ///   DecalImage::getBytes(), as an image Qt reads) scaled to fit, never enlarged (previewSize()),
-///   "Preview unavailable." (.preview.unavailable) when its bytes cannot be read or are no image,
-///   and "Select a decal to see its preview." (.preview.none) while no row is selected;
+///   "Preview unavailable." (.preview.unavailable) when its bytes cannot be read, are no image or
+///   are an SVG (util/DesignImageReader; Java's ImageIO reads none either), and "Select a decal to
+///   see its preview." (.preview.none) while no row is selected;
 /// - on the left "Select all" and "Select none" (.button.selectAll, .button.selectNone, 5 pixels
 ///   apart), on the right "OK" and "Cancel" (dlg.but.ok, dlg.but.cancel).
 /// The dialog has the size of its content and cannot be resized (Java: pack(), setResizable(

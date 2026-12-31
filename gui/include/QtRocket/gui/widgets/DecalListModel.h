@@ -81,12 +81,14 @@ class ObjectSelection;
 ///
 /// Deviations from OpenRocket:
 /// - An image whose bytes cannot be read (a decal file or a file that has gone) shows no picture
-///   ("Preview not available"), as one Qt cannot read. Java reports the DecalNotFoundException or
-///   IOException to the application's exception handler, which opens its error dialog, from the
-///   pointer's hover; and as it does not cache a missing picture (computeIfAbsent() keeps no null),
-///   it does so again on every move of the pointer over the item (probe: "== registered files",
-///   "errors reported"). An OpenRocket bug found while porting: the window cannot be used while the
-///   pointer rests there. A picture that cannot be read is cached like any other.
+///   ("Preview not available"), as one Qt cannot read shows none, and an SVG
+///   (util/DesignImageReader; Java's ImageIO reads none either). Java reports the
+///   DecalNotFoundException or IOException to the application's exception handler, which opens its
+///   error dialog, from the pointer's hover; and as it does not cache a missing picture
+///   (computeIfAbsent() keeps no null), it does so again on every move of the pointer over the item
+///   (probe: "== registered files", "errors reported"). An OpenRocket bug found while porting: the
+///   window cannot be used while the pointer rests there. A picture that cannot be read is cached
+///   like any other.
 /// - Java's placeholder for no item at all (DecalModel.preview.placeholder, "Hover over a
 ///   texture to preview it", getPreviewData(null)) has no caller that gives null: not ported.
 /// - The list follows the document's changes itself (see above).

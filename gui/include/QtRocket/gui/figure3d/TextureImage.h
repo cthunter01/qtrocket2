@@ -36,8 +36,9 @@ namespace QtRocket::Gui
 ///   formats are Qt's (PNG, JPEG, GIF, BMP and the others of the platform's plugins) where STB
 ///   reads PNG, JPEG, GIF, BMP, TGA, PSD, HDR, PIC and PNM; both ignore an image's orientation
 ///   metadata (QImageReader's autoTransform off: STB applies none) and its colour profile, and
-///   take a GIF's first frame. A JPEG's texels may differ from STB's in their last bits (another
-///   decoder), and a 16-bit image is rounded to 8 bits where STB truncates.
+///   take a GIF's first frame. An SVG, which STB does not read, is refused, also where Qt has a
+///   plugin for it (util/DesignImageReader). A JPEG's texels may differ from STB's in their last
+///   bits (another decoder), and a 16-bit image is rounded to 8 bits where STB truncates.
 /// - The size is checked again after decoding: a format whose header Qt cannot read without
 ///   decoding is decoded first (Qt's allocation limit, QImageReader::allocationLimit(), bounds it)
 ///   and refused afterwards.
@@ -62,8 +63,8 @@ public:
     /// Decodes @p encoded for a texture no wider and no higher than @p maxTextureSize texels (the
     /// GPU's GL_MAX_TEXTURE_SIZE): the image, or why it cannot be one (see the class comment). An
     /// error of ErrorCode::IO for too many bytes, INVALID_ARGUMENT for a size beyond the limits,
-    /// UNSUPPORTED_FORMAT for bytes Qt reads no image format from, and PARSE for an image that
-    /// does not decode.
+    /// UNSUPPORTED_FORMAT for bytes Qt reads no image format from and for an SVG, and PARSE for an
+    /// image that does not decode.
     [[nodiscard]] static Result<TextureImage> decode(std::span<const std::byte> encoded,
                                                      int                        maxTextureSize);
 

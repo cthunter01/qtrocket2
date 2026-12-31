@@ -10,7 +10,6 @@
 #include <vector>
 
 #include <QAbstractItemView>
-#include <QByteArrayView>
 #include <QChar>
 #include <QDialog>
 #include <QEvent>
@@ -36,6 +35,7 @@
 
 #include "QtRocket/document/DecalImage.h"
 #include "QtRocket/gui/dialogs/ModalDialog.h"
+#include "QtRocket/gui/util/DesignImageReader.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/gui/util/QtStrings.h"
@@ -67,7 +67,8 @@ void makePlain(QPushButton& button)
 }
 
 /// The image of @p decal's bytes as Qt reads it (Java: ImageIO.read(decal.getBytes())); a null
-/// image when its bytes cannot be read (a missing source, an I/O error) or are no image.
+/// image when its bytes cannot be read (a missing source, an I/O error), are no image or are an SVG
+/// (DesignImageReader).
 [[nodiscard]] QImage imageOf(const DecalImage& decal)
 {
     const Result<std::vector<std::byte>> bytes = decal.getBytes();
@@ -75,7 +76,7 @@ void makePlain(QPushButton& button)
     {
         return {};
     }
-    return QImage::fromData(QByteArrayView(bytes->data(), static_cast<qsizetype>(bytes->size())));
+    return DesignImageReader(*bytes).read().value_or(QImage());
 }
 
 }  // namespace

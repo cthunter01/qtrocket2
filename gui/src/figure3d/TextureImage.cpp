@@ -4,7 +4,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <expected>
 #include <format>
 #include <limits>
@@ -13,16 +12,10 @@
 #include <utility>
 #include <vector>
 
-#include <QBuffer>
-#include <QByteArray>
-#include <QIODevice>
 #include <QImage>
-#include <QImageReader>
 #include <QSize>
-#include <QString>
-#include <QtTypes>
 
-#include "QtRocket/gui/util/QtStrings.h"
+#include "QtRocket/gui/util/DesignImageReader.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Error.h"
 
@@ -31,34 +24,6 @@ namespace QtRocket::Gui
 
 namespace
 {
-
-/// The bytes of @p encoded in a QByteArray of their own.
-[[nodiscard]] QByteArray toByteArray(std::span<const std::byte> encoded)
-{
-    QByteArray data(static_cast<qsizetype>(encoded.size()), '\0');
-    if (!encoded.empty())
-    {
-        std::memcpy(data.data(), encoded.data(), encoded.size());
-    }
-    return data;
-}
-
-/// The error code of an image QImageReader could not read.
-[[nodiscard]] ErrorCode readErrorCode(QImageReader::ImageReaderError error)
-{
-    switch (error)
-    {
-        case QImageReader::FileNotFoundError:
-        case QImageReader::DeviceError:
-            return ErrorCode::IO;
-        case QImageReader::UnsupportedFormatError:
-            return ErrorCode::UNSUPPORTED_FORMAT;
-        case QImageReader::InvalidDataError:
-        case QImageReader::UnknownError:
-            break;
-    }
-    return ErrorCode::PARSE;
-}
 
 /// The texels of @p image (of the format RGBA8888) with its rows bottom first.
 [[nodiscard]] std::vector<std::uint8_t> flippedTexels(const QImage& image)
@@ -155,16 +120,11 @@ Result<TextureImage> TextureImage::decode(std::span<const std::byte> encoded, in
         return fail(ErrorCode::IO,
                     std::format("Input exceeds maximum size of {} bytes", kMaxEncodedBytes));
     }
-    QByteArray data = toByteArray(encoded);
-    QBuffer    buffer(&data);
-    buffer.open(QIODevice::ReadOnly);
-    QImageReader reader(&buffer);
-    reader.setDecideFormatFromContent(true);
-    // STB applies no orientation of the image's metadata.
-    reader.setAutoTransform(false);
+    // Never an SVG; and no orientation of the image's metadata, as STB applies none.
+    DesignImageReader reader(encoded);
     // stbi_info_from_memory() and validateCompressedTextureDimensions() before the image is
     // decoded, where the header says the size.
-    if (const QSize header = reader.size(); header.isValid())
+    if (const QSize header = reader.headerSize(); header.isValid())
     {
         if (Result<void> valid =
                 validateDimensions(header.width(), header.height(), maxTextureSize);
@@ -173,19 +133,19 @@ Result<TextureImage> TextureImage::decode(std::span<const std::byte> encoded, in
             return std::unexpected(std::move(valid.error()));
         }
     }
-    const QImage image = reader.read();
-    if (image.isNull())
+    const Result<QImage> image = reader.read();
+    if (!image.has_value())
     {
-        return fail(readErrorCode(reader.error()), "Failed to load texture from memory: " +
-                                                       QtStrings::toUtf8(reader.errorString()));
+        return fail(image.error().code,
+                    "Failed to load texture from memory: " + image.error().message);
     }
-    if (Result<void> valid = validateDimensions(image.width(), image.height(), maxTextureSize);
+    if (Result<void> valid = validateDimensions(image->width(), image->height(), maxTextureSize);
         !valid.has_value())
     {
         return std::unexpected(std::move(valid.error()));
     }
     // Four channels of 8 bits, not premultiplied (stbi_load_from_memory(..., 4)).
-    const QImage rgba = image.convertToFormat(QImage::Format_RGBA8888);
+    const QImage rgba = image->convertToFormat(QImage::Format_RGBA8888);
     if (rgba.isNull())
     {
         return fail(ErrorCode::PARSE, "Failed to load texture from memory: out of memory");

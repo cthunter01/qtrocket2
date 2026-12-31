@@ -11,6 +11,7 @@ target_sources(QtRocket_gui PRIVATE
     DecalEditor.cpp ${gui_include_dir}/util/DecalEditor.h
     ${gui_include_dir}/util/DecalFileWatcher.h
     DefaultSurfaceFormat.cpp ${gui_include_dir}/util/DefaultSurfaceFormat.h
+    DesignImageReader.cpp ${gui_include_dir}/util/DesignImageReader.h
     DesignScaling.cpp ${gui_include_dir}/util/DesignScaling.h
     EditorCommandLine.cpp ${gui_include_dir}/util/EditorCommandLine.h
     EnumText.cpp ${gui_include_dir}/util/EnumText.h

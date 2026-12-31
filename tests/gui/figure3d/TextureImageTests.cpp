@@ -17,6 +17,7 @@
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Error.h"
 #include "TextureTestSupport.h"
+#include "util/SvgPictures.h"
 
 // The decoding half of OpenRocket's texture (Texture.java:587-631): the limits, the vertical flip,
 // the bleed of the transparent texels, the orientation metadata ignored, and the refusals. The
@@ -216,6 +217,17 @@ TEST_F(TextureImageTest, RefusesBytesThatAreNoImage)
     const Result<TextureImage> empty = TextureImage::decode({}, Gui::Test::kTestMaxTextureSize);
     ASSERT_FALSE(empty.has_value());
     EXPECT_EQ(empty.error().code, ErrorCode::UNSUPPORTED_FORMAT);
+}
+
+TEST_F(TextureImageTest, RefusesAnSvgPicture)
+{
+    for (const Gui::Test::SvgPicture& picture : Gui::Test::svgPictures())
+    {
+        const Result<TextureImage> image =
+            TextureImage::decode(picture.bytes, Gui::Test::kTestMaxTextureSize);
+        ASSERT_FALSE(image.has_value()) << picture.name;
+        EXPECT_EQ(image.error().code, ErrorCode::UNSUPPORTED_FORMAT) << picture.name;
+    }
 }
 
 }  // namespace
