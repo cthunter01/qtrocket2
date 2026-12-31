@@ -1,7 +1,10 @@
 #include "QtRocket/gui/util/Guard.h"
 
 #include <exception>
+#include <new>
 #include <stdexcept>
+#include <string>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -10,6 +13,7 @@
 #include <QString>
 #include <QTimer>
 #include <QUnhandledException>
+#include <QtContainerFwd>
 
 #include <gtest/gtest.h>
 
@@ -201,6 +205,158 @@ TEST_F(GuardTest, DescribesAFailureForTheStandardError)
     failure.context = QStringLiteral("Delete");
     EXPECT_EQ(Guard::describe(failure),
               QStringLiteral("QtRocket: internal error: BUG: broken (Rocket.cpp:12) (in Delete)"));
+}
+
+/// The messages of the failures kept, each with its count: "first x1".
+[[nodiscard]] QStringList keptFailures()
+{
+    QStringList texts;
+    for (const Guard::RecentFailure& recent : Guard::recentFailures())
+    {
+        texts.append(QStringLiteral("%1 x%2").arg(recent.failure.message).arg(recent.count));
+    }
+    return texts;
+}
+
+/// Raises a BugError at one place, with a message that differs.
+void failWithNumber(int number)
+{
+    bug("index " + std::to_string(number));
+}
+
+TEST_F(GuardTest, KeepsTheLastFailuresInTheirOrder)
+{
+    const RecordingHook hook;
+    EXPECT_TRUE(Guard::recentFailures().empty());
+    EXPECT_FALSE(Guard::run(&throwRuntimeError, QStringLiteral("Delete")));
+    EXPECT_FALSE(Guard::run(&throwBug));
+    const std::vector<Guard::RecentFailure> kept = Guard::recentFailures();
+    ASSERT_EQ(kept.size(), 2U);
+    EXPECT_EQ(kept.front().failure.message, QStringLiteral("boom"));
+    EXPECT_EQ(kept.front().failure.context, QStringLiteral("Delete"));
+    EXPECT_EQ(kept.front().count, 1U);
+    EXPECT_EQ(kept.back().failure.kind, Kind::BUG);
+    EXPECT_FALSE(kept.back().failure.file.isEmpty());
+    Guard::forgetRecentFailures();
+    EXPECT_TRUE(Guard::recentFailures().empty());
+}
+
+TEST_F(GuardTest, AFailureReportedAgainIsCountedAndIsTheLatest)
+{
+    const RecordingHook hook;
+    Guard::reportErrorCondition(QStringLiteral("first"));
+    Guard::reportErrorCondition(QStringLiteral("second"));
+    // A paint event that fails each time.
+    for (int index = 0; index < 5000; ++index)
+    {
+        Guard::reportErrorCondition(QStringLiteral("first"));
+    }
+    EXPECT_EQ(keptFailures(),
+              QStringList({QStringLiteral("second x1"), QStringLiteral("first x5001")}));
+    EXPECT_EQ(hook.failures().size(), 5002U);
+}
+
+TEST_F(GuardTest, KeepsTenDifferentFailures)
+{
+    const RecordingHook hook;
+    for (int index = 0; index < 12; ++index)
+    {
+        Guard::reportErrorCondition(QString::number(index));
+    }
+    EXPECT_EQ(Guard::kMostRecentFailures, 10U);
+    const QStringList kept = keptFailures();
+    ASSERT_EQ(kept.size(), 10);
+    EXPECT_EQ(kept.front(), QStringLiteral("2 x1"));
+    EXPECT_EQ(kept.back(), QStringLiteral("11 x1"));
+    // One that was dropped is new again.
+    Guard::reportErrorCondition(QStringLiteral("0"));
+    EXPECT_EQ(keptFailures().back(), QStringLiteral("0 x1"));
+    EXPECT_EQ(keptFailures().front(), QStringLiteral("3 x1"));
+}
+
+TEST_F(GuardTest, WhatMakesTwoFailuresTheSame)
+{
+    const RecordingHook hook;
+    // One place, whatever the message says: the first message is kept.
+    EXPECT_FALSE(Guard::run([] { failWithNumber(5); }));
+    EXPECT_FALSE(Guard::run([] { failWithNumber(6); }));
+    // Another place, another context, another kind of the same message.
+    EXPECT_FALSE(Guard::run(&throwBug));
+    EXPECT_FALSE(Guard::run([] { failWithNumber(5); }, QStringLiteral("Paint")));
+    EXPECT_FALSE(Guard::run(&throwRuntimeError));
+    Guard::reportErrorCondition(QStringLiteral("boom"));
+    const std::vector<Guard::RecentFailure> kept = Guard::recentFailures();
+    ASSERT_EQ(kept.size(), 5U);
+    EXPECT_EQ(kept.front().count, 2U);
+    EXPECT_TRUE(kept.front().failure.message.startsWith(QStringLiteral("BUG: index 5 (")))
+        << kept.front().failure.message.toStdString();
+}
+
+TEST_F(GuardTest, KeepsAFailureReportedWhileTheHookRuns)
+{
+    // No dialog shows it, and a Windows program has no standard error.
+    Guard::Hook previous = Guard::setHook([](const Guard::Failure& /*failure*/) {
+        Guard::reportErrorCondition(QStringLiteral("nested"));
+        throw std::runtime_error("the hook");
+    });
+    Guard::reportErrorCondition(QStringLiteral("first"));
+    static_cast<void>(Guard::setHook(std::move(previous)));
+    EXPECT_EQ(keptFailures(),
+              QStringList({QStringLiteral("first x1"), QStringLiteral("nested x1")}));
+}
+
+TEST_F(GuardTest, KeepsTheFailuresOfOtherThreads)
+{
+    const Guard::Hook ignore   = [](const Guard::Failure& /*failure*/) { };
+    Guard::Hook       previous = Guard::setHook(ignore);
+    {
+        std::vector<std::jthread> threads;
+        threads.reserve(4);
+        for (int thread = 0; thread < 4; ++thread)
+        {
+            threads.emplace_back([thread] {
+                for (int index = 0; index < 100; ++index)
+                {
+                    Guard::reportErrorCondition(QString::number(thread));
+                    static_cast<void>(Guard::recentFailures());
+                }
+            });
+        }
+    }
+    static_cast<void>(Guard::setHook(std::move(previous)));
+    QStringList kept = keptFailures();
+    kept.sort();
+    EXPECT_EQ(kept, QStringList({QStringLiteral("0 x100"), QStringLiteral("1 x100"),
+                                 QStringLiteral("2 x100"), QStringLiteral("3 x100")}));
+}
+
+TEST_F(GuardTest, AFailureTheHookReportsOnceMoreCountsOnce)
+{
+    // The application's hook hands a failure of another thread to the GUI thread so
+    // (ApplicationSession::showInternalError()).
+    std::vector<Guard::Failure> received;
+    Guard::Hook                 previous =
+        Guard::setHook([&received](const Guard::Failure& failure) { received.push_back(failure); });
+    Guard::reportErrorCondition(QStringLiteral("worker"));
+    ASSERT_EQ(received.size(), 1U);
+    EXPECT_TRUE(received.front().kept);
+    const Guard::Failure again = received.front();
+    Guard::report(again);
+    static_cast<void>(Guard::setHook(std::move(previous)));
+    EXPECT_EQ(received.size(), 2U);
+    EXPECT_EQ(keptFailures(), QStringList({QStringLiteral("worker x1")}));
+    EXPECT_FALSE(Guard::recentFailures().front().failure.kept);
+}
+
+TEST_F(GuardTest, KeepsWhatRanOutOfMemory)
+{
+    const RecordingHook hook;
+    EXPECT_FALSE(Guard::run([] { throw std::bad_alloc(); }, QStringLiteral("Open")));
+    const std::vector<Guard::RecentFailure> kept = Guard::recentFailures();
+    ASSERT_EQ(kept.size(), 1U);
+    EXPECT_EQ(kept.front().failure.kind, Kind::EXCEPTION);
+    EXPECT_FALSE(kept.front().failure.message.isEmpty());
+    EXPECT_EQ(kept.front().failure.context, QStringLiteral("Open"));
 }
 
 }  // namespace

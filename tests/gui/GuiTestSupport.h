@@ -70,7 +70,8 @@ namespace QtRocket::Gui::Test
 /// components and simulations (OpenRocketClipboard::instance()), the default units, the current
 /// directory, and the application's widget style, palette and font as the test found them, and
 /// no colour scheme asked of the platform (util/ColorSchemeRequest, the theme seam's way to
-/// QStyleHints::setColorScheme(); Milestone 5, O-M5-14). Each check that fails is a test failure;
+/// QStyleHints::setColorScheme(); Milestone 5, O-M5-14). It forgets the failures the test reported
+/// (Guard::recentFailures()). Each check that fails is a test failure;
 /// the clipboards, the units, the directory, the style (by its name), the palette, the font and
 /// the colour scheme (withdrawn) are put back all the same, so that the next test of the same
 /// process starts clean (ScopedApplicationPalette changes the palette for a scope). A top-level

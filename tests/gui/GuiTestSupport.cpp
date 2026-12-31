@@ -26,6 +26,7 @@
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/gui/main/OpenRocketClipboard.h"
 #include "QtRocket/gui/util/ColorSchemeRequest.h"
+#include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/unit/UnitGroup.h"
@@ -89,6 +90,8 @@ RocketComponent& componentNamed(OpenRocketDocument& document, std::string_view n
 
 void GuiTest::SetUp()
 {
+    // A test without the fixture may have left some.
+    Guard::forgetRecentFailures();
     for (std::size_t index = 0; index < kAllUnitGroupIds.size(); ++index)
     {
         m_defaultUnits.at(index) = unitGroup(kAllUnitGroupIds.at(index)).getDefaultUnitIndex();
@@ -105,6 +108,7 @@ void GuiTest::SetUp()
 
 void GuiTest::TearDown()
 {
+    Guard::forgetRecentFailures();
     // A widget given to deleteLater() stays a top-level widget until the event loop deletes it.
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     const auto leftOver = QApplication::topLevelWidgets();

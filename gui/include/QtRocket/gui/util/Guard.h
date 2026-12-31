@@ -7,6 +7,7 @@
 #include <tuple>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 #include <QString>
 
@@ -21,6 +22,10 @@
 /// Any thread may report: the hook runs on the thread that reports, and one that opens a dialog
 /// hands a report from another thread to the GUI thread first (the application's does,
 /// app/ApplicationSession).
+///
+/// The last failures of the session are kept, whether a dialog showed them or not
+/// (Guard::recentFailures()): the bug report lists them (util/BugReportText), as QtRocket has no
+/// log and a Windows program no standard error.
 namespace QtRocket::Gui
 {
 
@@ -56,7 +61,27 @@ public:
         /// What the guarded code was doing, as the code that guarded it says ("Delete"); may be
         /// empty.
         QString context;
+        /// Whether report() has kept it among recentFailures(). True in what a hook gets, so that
+        /// one it reports once more counts once (the application's hook, for a failure of another
+        /// thread). No part of the failure itself.
+        bool kept = false;
+
+        /// Whether @p other is the same failure once more: of the same kind and context and, for a
+        /// BugError, raised at the same place, else with the same message. A BugError's message may
+        /// differ (it may name a number), and still count as the same.
+        [[nodiscard]] bool isSameAs(const Failure& other) const noexcept;
     };
+
+    /// A failure kept, and how often it was reported.
+    struct RecentFailure
+    {
+        /// As it was reported the first time.
+        Failure     failure;
+        std::size_t count = 1;
+    };
+
+    /// How many different failures are kept.
+    static constexpr std::size_t kMostRecentFailures = 10;
 
     /// Receives every report. It may open a dialog (a nested event loop); a failure reported
     /// while it runs goes to the standard error instead (OpenRocket ignores an exception while it
@@ -70,7 +95,7 @@ public:
     /// previous one back when it ends (a test, the application).
     static Hook setHook(Hook hook);
 
-    /// Hands @p failure to the hook. Never throws.
+    /// Keeps @p failure among recentFailures() and hands it to the hook. Never throws.
     static void report(const Failure& failure) noexcept;
 
     /// Reports the exception being handled; only inside a catch block. Never throws.
@@ -78,6 +103,16 @@ public:
 
     /// Reports an error condition without an exception (Kind::ERROR_CONDITION). Never throws.
     static void reportErrorCondition(const QString& message, const QString& context = {}) noexcept;
+
+    /// The last failures reported since the program started or forgetRecentFailures(), from any
+    /// thread, the latest last: also those that reached no hook, as they were reported while it
+    /// ran. One reported again is counted (Failure::isSameAs()) and becomes the latest; an eleventh
+    /// takes the place of the first. Keeping one allocates no memory, for a paint event that fails
+    /// thousands of times and for a std::bad_alloc.
+    [[nodiscard]] static std::vector<RecentFailure> recentFailures();
+
+    /// Forgets the recentFailures(): the tests' fixture, so that no test reads another's.
+    static void forgetRecentFailures() noexcept;
 
     /// The failure that @p exception is: a BugError, another std::exception or something else.
     /// A QUnhandledException (an exception QtConcurrent carried over from another thread) is the

@@ -1,9 +1,15 @@
 #include "QtRocket/gui/util/Guard.h"
 
+#include <algorithm>
+#include <array>
+#include <cstddef>
 #include <cstdio>
 #include <exception>
+#include <iterator>
 #include <mutex>
+#include <span>
 #include <utility>
+#include <vector>
 
 #include <QByteArray>
 #include <QString>
@@ -17,18 +23,64 @@ namespace QtRocket::Gui
 namespace
 {
 
-/// The hook and whether it is running, guarded by a mutex (the hook is called outside it).
+/// The hook, whether it is running, and the failures kept, guarded by a mutex (the hook is called
+/// outside it).
 struct HookState
 {
     std::mutex  mutex;
     Guard::Hook hook;
     bool        handling = false;
+    /// The first recentCount are the failures kept, the latest last.
+    std::array<Guard::RecentFailure, Guard::kMostRecentFailures> recent;
+    std::size_t                                                  recentCount = 0;
 };
 
 HookState& hookState()
 {
     static HookState s_state;
     return s_state;
+}
+
+/// Keeps @p failure, the latest now. Copies only what QString shares, so that it takes no memory.
+void keep(const Guard::Failure& failure)
+{
+    HookState&             state = hookState();
+    const std::scoped_lock lock(state.mutex);
+    const std::span        kept = std::span(state.recent).first(state.recentCount);
+    const auto             same = std::ranges::find_if(
+        kept, [&](const Guard::RecentFailure& recent) { return recent.failure.isSameAs(failure); });
+    if (same != kept.end())
+    {
+        ++same->count;
+        std::ranges::rotate(same, std::next(same), kept.end());
+        return;
+    }
+    if (state.recentCount < state.recent.size())
+    {
+        ++state.recentCount;
+    }
+    else
+    {
+        std::ranges::rotate(state.recent, std::next(state.recent.begin()));
+    }
+    state.recent.at(state.recentCount - 1) = {.failure = failure, .count = 1};
+}
+
+/// Keeps an exception that could not be read, for want of memory; never throws.
+void keepUnreadable(const QString& context) noexcept
+{
+    try
+    {
+        Guard::Failure failure;
+        // The text is part of the program: it takes no memory either.
+        failure.message = QStringLiteral("an exception that could not be read (no memory left)");
+        failure.context = context;
+        keep(failure);
+    }
+    catch (...)
+    {
+        static_cast<void>(std::fputs("QtRocket: an internal error could not be kept\n", stderr));
+    }
 }
 
 /// Writes @p text and a line end to the standard error; never throws.
@@ -54,9 +106,10 @@ public:
         const std::scoped_lock lock(m_state.mutex);
         if (!m_state.handling)
         {
+            // The copy first: should it throw, the hook is not running.
+            m_hook           = m_state.hook;
             m_entered        = true;
             m_state.handling = true;
-            m_hook           = m_state.hook;
         }
     }
     ~HandlingScope()
@@ -85,6 +138,16 @@ private:
 
 }  // namespace
 
+bool Guard::Failure::isSameAs(const Failure& other) const noexcept
+{
+    if (kind != other.kind || context != other.context)
+    {
+        return false;
+    }
+    return file.isEmpty() ? other.file.isEmpty() && message == other.message
+                          : file == other.file && line == other.line;
+}
+
 Guard::Hook Guard::setHook(Hook hook)
 {
     HookState&             state = hookState();
@@ -96,6 +159,11 @@ void Guard::report(const Failure& failure) noexcept
 {
     try
     {
+        // First of all, as nothing after it may be reached.
+        if (!failure.kept)
+        {
+            keep(failure);
+        }
         const HandlingScope scope(hookState());
         if (!scope.entered())
         {
@@ -105,7 +173,9 @@ void Guard::report(const Failure& failure) noexcept
         }
         if (scope.hook())
         {
-            scope.hook()(failure);
+            Failure reported = failure;
+            reported.kept    = true;
+            scope.hook()(reported);
         }
         else
         {
@@ -127,6 +197,8 @@ void Guard::reportCurrentException(const QString& context) noexcept
     }
     catch (...)
     {
+        // No memory for its message.
+        keepUnreadable(context);
         static_cast<void>(std::fputs("QtRocket: internal error\n", stderr));
     }
 }
@@ -145,6 +217,22 @@ void Guard::reportErrorCondition(const QString& message, const QString& context)
     {
         static_cast<void>(std::fputs("QtRocket: internal error\n", stderr));
     }
+}
+
+std::vector<Guard::RecentFailure> Guard::recentFailures()
+{
+    HookState&             state = hookState();
+    const std::scoped_lock lock(state.mutex);
+    const std::span        kept = std::span(state.recent).first(state.recentCount);
+    return {kept.begin(), kept.end()};
+}
+
+void Guard::forgetRecentFailures() noexcept
+{
+    HookState&             state = hookState();
+    const std::scoped_lock lock(state.mutex);
+    state.recent.fill({});
+    state.recentCount = 0;
 }
 
 Guard::Failure Guard::failureOf(const std::exception_ptr& exception, const QString& context)

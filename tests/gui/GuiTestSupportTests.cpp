@@ -27,11 +27,13 @@
 #include "QtRocket/document/SimulationCopy.h"
 #include "QtRocket/gui/main/OpenRocketClipboard.h"
 #include "QtRocket/gui/util/ColorSchemeRequest.h"
+#include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/unit/UnitGroup.h"
 #include "QtRocket/util/Error.h"
+#include "RecordingGuardHook.h"
 #include "ScopedApplicationPalette.h"
 #include "TestTempDir.h"
 
@@ -63,6 +65,20 @@ TEST(GuiTest, PassesATestThatLeavesNothingBehind)
         const QWidget window;
     }
     probe.runTearDown();
+}
+
+TEST(GuiTest, ForgetsTheFailuresThatATestReported)
+{
+    // Before a test, as one without the fixture may have reported some, and after it.
+    const RecordingGuardHook hook;
+    Guard::reportErrorCondition(QStringLiteral("a test before"));
+    GuiTestProbe probe;
+    probe.runSetUp();
+    EXPECT_TRUE(Guard::recentFailures().empty());
+    Guard::reportErrorCondition(QStringLiteral("this test"));
+    EXPECT_EQ(Guard::recentFailures().size(), 1U);
+    probe.runTearDown();
+    EXPECT_TRUE(Guard::recentFailures().empty());
 }
 
 TEST(GuiTest, FailsATestThatLeavesATopLevelWidgetBehind)
