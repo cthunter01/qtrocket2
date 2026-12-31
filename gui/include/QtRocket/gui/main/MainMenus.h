@@ -30,9 +30,9 @@ class UndoRedoActions;
 /// of Select, Scale and the items of Visibility by RocketActions, which also sets their enabled
 /// states (and the toggling text and icon of Hide/Show selected); the Tools items by the window
 /// (MainWindow, which turns each into a request signal) and the request file that serves it,
-/// which enables it; License and About by the WindowManager, which shows the dialogs
-/// (LicenseDialog, AboutDialog). Until then those items are disabled; Undo and Redo are
-/// UndoRedoActions'.
+/// which enables it; Bug report, License and About by the WindowManager, which shows the dialogs
+/// (BugReportDialog, LicenseDialog, AboutDialog). Until then those items are disabled; Undo and
+/// Redo are UndoRedoActions'.
 ///
 /// A design window's menus (the same in every window), in OpenRocket's order:
 /// - File: New | Open... | Open recent > | Open example > | Import > (RockSim (.rkt)) | --- |
@@ -49,9 +49,9 @@ class UndoRedoActions;
 ///   request file that serves it enables it: main/ComponentAnalysisRequests, OptimizationRequests
 ///   and CustomExpressionRequests, through MainWindow's componentAnalysisRequested(),
 ///   optimizationRequested() and customExpressionsRequested())
-/// - Help: License | About
+/// - Help: Bug report | --- | License | About
 /// The application's menus without a window: File: New | Open... | Open recent > | Open example
-/// > | Import > (RockSim (.rkt)) | --- | Quit, and Help: License | About.
+/// > | Import > (RockSim (.rkt)) | --- | Quit, and Help: Bug report | --- | License | About.
 ///
 /// Every item has OpenRocket's text (its mnemonic marked: MenuText), icon, keys and description
 /// (the accessible description of the Java item, here the status tip), and OpenRocket's tooltip
@@ -64,17 +64,15 @@ class UndoRedoActions;
 /// Duplicate's). No two items share a key. On macOS, Preferences, Quit and About go to the
 /// application menu (their menu roles: OSXSetup's handlers); every other item keeps its place.
 ///
-/// Deviations: the items of later milestones are left out where OpenRocket has them (Help: Bug
-/// report (M9)), and OpenRocket's items that QtRocket does not have (Import's and Export as's
-/// RASAero II, Export as's Wavefront OBJ, Photo Studio, Guided tours, online Documentation, Debug
-/// log, Check for updates, the debug menu and the banana); a separator that would then stand
-/// between nothing is left out too (Help's two). The RockSim and SVG items show the generic
-/// import and export icons (Icons::Id::FILE_IMPORT and FILE_EXPORT; the user's decision for
-/// Milestone 8), where OpenRocket shows the logos of RockSim and of SVG (Icons.ROCKSIM,
-/// Icons.EXPORT_SVG).
-/// Standard keys follow the platform where BasicFrame binds the same keys on every platform (Close
-/// is Ctrl+W or Ctrl+F4, Redo see UndoRedoActions); an item whose mnemonic letter is not in its
-/// text (Paste: V, Delete: the Delete key) has no mnemonic.
+/// Deviations: OpenRocket's items that QtRocket does not have are left out (Import's and Export
+/// as's RASAero II, Export as's Wavefront OBJ, Photo Studio, Guided tours, online Documentation,
+/// Debug log, Check for updates, the debug menu and the banana); a separator that would then stand
+/// above everything is left out too (Help's first, below Documentation). The RockSim and SVG items
+/// show the generic import and export icons (Icons::Id::FILE_IMPORT and FILE_EXPORT; the user's
+/// decision for Milestone 8), where OpenRocket shows the logos of RockSim and of SVG
+/// (Icons.ROCKSIM, Icons.EXPORT_SVG). Standard keys follow the platform where BasicFrame binds the
+/// same keys on every platform (Close is Ctrl+W or Ctrl+F4, Redo see UndoRedoActions); an item
+/// whose mnemonic letter is not in its text (Paste: V, Delete: the Delete key) has no mnemonic.
 class MainMenus final : public QObject
 {
     Q_OBJECT
@@ -194,6 +192,9 @@ public:
     // ----------------------------------------------------------------------------- Help
 
     [[nodiscard]] QMenu* helpMenu() const noexcept { return m_helpMenu; }
+    /// Help > Bug report ("bugReportAction"; main.menu.help.bugReport, mnemonic B, no key, icon
+    /// HELP_BUG_REPORT): the text of a bug report. In the menus of no window too.
+    [[nodiscard]] QAction* bugReportAction() const noexcept { return m_bugReport; }
     /// Help > License ("licenseAction"; main.menu.help.license, mnemonic L, no key, icon
     /// HELP_LICENSE): the License dialog. In the menus of no window too.
     [[nodiscard]] QAction* licenseAction() const noexcept { return m_license; }
@@ -273,6 +274,7 @@ private:
     QAction*  m_optimization{nullptr};
     QAction*  m_customExpressions{nullptr};
     QMenu*    m_helpMenu{nullptr};
+    QAction*  m_bugReport{nullptr};
     QAction*  m_license{nullptr};
     QAction*  m_about{nullptr};
 };

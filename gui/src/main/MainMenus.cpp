@@ -459,9 +459,16 @@ void MainMenus::addHelpMenu()
                          MenuText::withMnemonic(tr("Help"), QChar(u'H')),
                          //: main.menu.help.desc
                          tr("Information about QtRocket"));
-    // BasicFrame.generateHelpMenu(): Guided tours, Documentation (Online), a separator, Bug report
-    // (Milestone 9), Debug log and a separator are left out before License, and Check for updates
-    // between License and About.
+    // BasicFrame.generateHelpMenu(): Guided tours, Documentation (Online) and a separator are left
+    // out before Bug report, Debug log after it, and Check for updates between License and About.
+
+    //: main.menu.help.bugReport
+    m_bugReport = addAction(*m_helpMenu, QStringLiteral("bugReportAction"),
+                            MenuText::withMnemonic(tr("Bug report"), QChar(u'B')));
+    m_bugReport->setIcon(Icons::icon(Icons::Id::HELP_BUG_REPORT));
+    //: main.menu.help.bugReport.desc
+    m_bugReport->setStatusTip(tr("Information about reporting bugs in QtRocket"));
+    m_helpMenu->addSeparator();
 
     //: main.menu.help.license
     m_license = addAction(*m_helpMenu, QStringLiteral("licenseAction"),

@@ -3,6 +3,7 @@
 target_sources(QtRocket_gui PRIVATE
     ${gui_include_dir}/dialogs/ModalDialog.h
     AboutDialog.cpp ${gui_include_dir}/dialogs/AboutDialog.h
+    BugReportDialog.cpp ${gui_include_dir}/dialogs/BugReportDialog.h
     CaptureDesignViewDialog.cpp ${gui_include_dir}/dialogs/CaptureDesignViewDialog.h
     CustomMaterialDialog.cpp ${gui_include_dir}/dialogs/CustomMaterialDialog.h
     DecalNotFoundDialog.cpp ${gui_include_dir}/dialogs/DecalNotFoundDialog.h

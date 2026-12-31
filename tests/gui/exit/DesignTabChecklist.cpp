@@ -812,8 +812,7 @@ template <class Row>
     return found != rows.end() ? &*found : nullptr;
 }
 
-/// Whether an absence may carry the label @p milestone (kChecklistAbsenceLabels: a milestone still
-/// to come, or "out").
+/// Whether an absence may carry the label @p milestone (kChecklistAbsenceLabels: "out").
 [[nodiscard]] bool isAbsenceLabel(std::string_view milestone) noexcept
 {
     return std::ranges::find(kChecklistAbsenceLabels, milestone) != kChecklistAbsenceLabels.end();
@@ -1081,7 +1080,7 @@ private:
         }
         if (row != nullptr)
         {
-            // Any other label: a finished milestone's ("M5" to "M8"), whose entries QtRocket must
+            // Any other label: a finished milestone's ("M5" to "M9"), whose entries QtRocket must
             // have, or a mistake.
             m_report.failures.push_back(entry.id + ": absent, labelled " +
                                         std::string(row->milestone) + " outside the gaps");

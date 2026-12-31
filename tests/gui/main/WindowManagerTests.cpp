@@ -33,6 +33,7 @@
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
 #include "QtRocket/gui/dialogs/AboutDialog.h"
+#include "QtRocket/gui/dialogs/BugReportDialog.h"
 #include "QtRocket/gui/dialogs/LicenseDialog.h"
 #include "QtRocket/gui/main/DesignPanel.h"
 #include "QtRocket/gui/main/MainMenus.h"
@@ -40,12 +41,14 @@
 #include "QtRocket/gui/main/OpenRocketClipboard.h"
 #include "QtRocket/gui/settings/WindowGeometry.h"
 #include "QtRocket/gui/tree/DocumentSelectionModel.h"
+#include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/rocket/BodyTube.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
+#include "RecordingGuardHook.h"
 #include "ScriptedUserPrompts.h"
 #include "TestGuiServices.h"
 #include "document/TestAttachments.h"
@@ -84,6 +87,9 @@ protected:
 
     [[nodiscard]] Gui::Test::ScriptedUserPrompts& prompts() { return m_services.prompts(); }
     [[nodiscard]] const GuiServices&              services() const { return m_services.services(); }
+
+    /// What the start found, for the services.
+    [[nodiscard]] GuiServices::StartupData& startupData() { return m_services.startupData(); }
 
     /// Destroys the manager.
     void destroyManager() { m_manager.reset(); }
@@ -464,8 +470,8 @@ TEST_F(WindowManagerTest, KeepsRunningWithTheMenusOfNoWindow)
 }
 
 /// A NextModalDialog's action: records the Help dialog shown (its object name, whether it is a
-/// License or About dialog modal over @p parent, and whether it came after the item's action had
-/// returned, as @p queued tells) and closes it.
+/// Bug report, License or About dialog modal over @p parent, and whether it came after the item's
+/// action had returned, as @p queued tells) and closes it.
 struct RecordHelpDialog
 {
     QWidget*                  parent;
@@ -474,10 +480,11 @@ struct RecordHelpDialog
 
     void operator()(QWidget& dialog) const
     {
-        const bool licenseOrAbout = qobject_cast<LicenseDialog*>(&dialog) != nullptr ||
-                                    qobject_cast<AboutDialog*>(&dialog) != nullptr;
+        const bool ofHelp = qobject_cast<BugReportDialog*>(&dialog) != nullptr ||
+                            qobject_cast<LicenseDialog*>(&dialog) != nullptr ||
+                            qobject_cast<AboutDialog*>(&dialog) != nullptr;
         shown->push_back(QtStrings::toUtf8(dialog.objectName()) +
-                         (licenseOrAbout && dialog.parentWidget() == parent && dialog.isModal()
+                         (ofHelp && dialog.parentWidget() == parent && dialog.isModal()
                               ? " over its window"
                               : " elsewhere") +
                          (*queued ? " after the item" : " inside the item"));
@@ -542,13 +549,17 @@ private:
     Texts  m_shown;
 };
 
-TEST_F(WindowManagerTest, HelpItemsShowTheLicenseAndAboutDialogsOverTheirWindow)
+TEST_F(WindowManagerTest, HelpItemsShowTheirDialogsOverTheirWindow)
 {
-    // BasicFrame.generateHelpMenu(): new LicenseDialog(parent), new AboutDialog(parent).
+    // BasicFrame.generateHelpMenu(): BugReportDialog.showBugReportDialog(parent), new
+    // LicenseDialog(parent), new AboutDialog(parent).
     MainWindow&      window = manager().newDesign();
     const MainMenus& menus  = window.menus();
+    EXPECT_TRUE(menus.bugReportAction()->isEnabled());
     EXPECT_TRUE(menus.licenseAction()->isEnabled());
     EXPECT_TRUE(menus.aboutAction()->isEnabled());
+    EXPECT_EQ(helpDialogOf(*menus.bugReportAction(), &window),
+              Texts{"bugReportDialog over its window after the item"});
     EXPECT_EQ(helpDialogOf(*menus.licenseAction(), &window),
               Texts{"licenseDialog over its window after the item"});
     EXPECT_EQ(helpDialogOf(*menus.aboutAction(), &window),
@@ -562,10 +573,33 @@ TEST_F(WindowManagerTest, TheMenusOfNoWindowShowTheHelpDialogsWithoutAParent)
     EXPECT_TRUE(keeping.close(keeping.newDesign()));
     const MainMenus* const menus = keeping.noWindowMenus();
     ASSERT_NE(menus, nullptr);
+    EXPECT_EQ(helpDialogOf(*menus->bugReportAction(), nullptr),
+              Texts{"bugReportDialog over its window after the item"});
     EXPECT_EQ(helpDialogOf(*menus->licenseAction(), nullptr),
               Texts{"licenseDialog over its window after the item"});
     EXPECT_EQ(helpDialogOf(*menus->aboutAction(), nullptr),
               Texts{"aboutDialog over its window after the item"});
+}
+
+TEST_F(WindowManagerTest, TheBugReportKnowsTheServicesAndAnErrorMeanwhileReachesTheHook)
+{
+    // Opened from the Help menu, no error dialog waits for an answer: an error shows its own.
+    startupData().motorDatabaseVersion         = 20261231;
+    const MainWindow&                   window = manager().newDesign();
+    const Gui::Test::RecordingGuardHook hook;
+    QString                             report;
+    const Gui::Test::NextModalDialog    close([&report](QWidget& shown) {
+        const auto* const dialog = qobject_cast<BugReportDialog*>(&shown);
+        ASSERT_NE(dialog, nullptr);
+        report = dialog->reportText();
+        Guard::reportErrorCondition(QStringLiteral("while the user writes"));
+        shown.close();
+    });
+    window.menus().bugReportAction()->trigger();
+    QCoreApplication::processEvents();
+    EXPECT_TRUE(report.contains(QStringLiteral("\nMotor database version: 20261231\n")));
+    ASSERT_EQ(hook.failures().size(), 1U);
+    EXPECT_EQ(hook.failures().front().message, QStringLiteral("while the user writes"));
 }
 
 TEST_F(WindowManagerTest, AWindowClosedBeforeItsHelpDialogShowsNone)
@@ -580,6 +614,7 @@ TEST_F(WindowManagerTest, AWindowClosedBeforeItsHelpDialogShowsNone)
 
     // Deleted before it: the queued start goes with it.
     MainWindow& deleted = *manager().windows().front();
+    deleted.menus().bugReportAction()->trigger();
     deleted.menus().licenseAction()->trigger();
     EXPECT_TRUE(manager().close(deleted));
     deleteLaterNow();

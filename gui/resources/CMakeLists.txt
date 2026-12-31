@@ -42,6 +42,7 @@ qt_add_resources(QtRocket_gui "gui_resources"
     icons/actions/arrow-big-up-dash.svg
     icons/actions/ban.svg
     icons/actions/bookmark-check.svg
+    icons/actions/bug.svg
     icons/actions/camera.svg
     icons/actions/cd-override.svg
     icons/actions/cg-override.svg

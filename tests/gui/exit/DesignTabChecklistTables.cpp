@@ -13,19 +13,18 @@ namespace
 
 using F = ChecklistField;
 
-// The rows' reasons name the plan's milestone still to come (Milestone 9: the releases and the bug
-// report) and docs/gui-differences.md ("Not in QtRocket yet" lists what is not planned: "out").
-// The rows of the milestones done are gone. Milestone 6's: QtRocket has its 3D views, whose
-// surfaces DesignTabChecklistGolden walks in a window switched to "3D Figure"
+// The rows' reasons name decisions, bugs and docs/gui-differences.md, which lists what is not
+// planned ("out"). Every milestone is done, and its rows are gone. Milestone 6's: QtRocket has its
+// 3D views, whose surfaces DesignTabChecklistGolden walks in a window switched to "3D Figure"
 // (design_tab_checklist_exit_tests.cpp, run 4's E3). Milestone 7's: it has its analysis tools, and
 // the Tools menu's Component analysis, Rocket optimization and Custom expressions are served.
 // Milestone 8's: the File menu has every item, and each is served, Import > RockSim, Export as >
 // RockSim, Export as > SVG and Print design info; the components' popup and the configuration
 // dialog's menu have their Export as SVG with its separator, and only Export as OBJ stays out.
+// Milestone 9's: the Help menu has its Bug report.
 
-// What QtRocket does not have: until a later milestone, or for good ("out"). A row's entry takes
-// the entries inside it along (a menu's items, a tab's widgets), unless they have rows of their
-// own.
+// What QtRocket does not have, for good ("out"). A row's entry takes the entries inside it along (a
+// menu's items, a tab's widgets), unless they have rows of their own.
 constexpr std::array kAbsent{
     // The File menu: Import and Export as without the formats that are not planned.
     ChecklistAbsence{.pattern   = "*/menubar/menu:main.menu.file/menu:main.menu.file.import/"
@@ -51,30 +50,26 @@ constexpr std::array kAbsent{
     ChecklistAbsence{.pattern   = "*/menubar/menu:main.menu.tools/item:PhotoFrame.title",
                      .milestone = "out",
                      .reason    = "Photo Studio is not planned"},
-    // The Help menu: License and About alone, without separators.
+    // The Help menu: Bug report, License and About, with one separator.
     ChecklistAbsence{.pattern   = "*/menubar/menu:main.menu.help/item:main.menu.help.tours",
                      .milestone = "out",
                      .reason    = "guided tours are not planned"},
     ChecklistAbsence{.pattern   = "*/menubar/menu:main.menu.help/item:main.menu.help.documentation",
                      .milestone = "out",
                      .reason    = "the online documentation is not planned"},
-    ChecklistAbsence{.pattern   = "*/menubar/menu:main.menu.help/item:main.menu.help.bugReport",
-                     .milestone = "M9",
-                     .reason    = "Bug report comes with Milestone 9"},
     ChecklistAbsence{.pattern   = "*/menubar/menu:main.menu.help/item:main.menu.help.debugLog",
                      .milestone = "out",
                      .reason    = "the debug log is not planned"},
     ChecklistAbsence{.pattern = "*/menubar/menu:main.menu.help/item:main.menu.help.checkForUpdates",
                      .milestone = "out",
                      .reason    = "update checks are not planned"},
-    ChecklistAbsence{.pattern   = "*/menubar/menu:main.menu.help/separator:",
-                     .milestone = "out",
-                     .reason    = "the separator between the online documentation and Bug report, "
-                                  "which QtRocket leaves out"},
     ChecklistAbsence{.pattern   = "*/menubar/menu:main.menu.help/separator:#2",
-                     .milestone = "M9",
-                     .reason    = "the separator before License comes back with Bug report "
-                                  "(Milestone 9), which it then follows"},
+                     .milestone = "out",
+                     .reason = "one of OpenRocket's two separators is left out: the first, below "
+                               "the online documentation, which would stand above everything. The "
+                               "check pairs a menu's separators in their order, so the second "
+                               "finds none; that QtRocket's stands before License is "
+                               "MainMenusTests' to check"},
     // The tree's popup and the configuration dialog's header menu (O-M5-18): the separator before
     // the exports is followed by Export as SVG alone.
     ChecklistAbsence{.pattern   = "*/popup/item:RocketActions.ExportOBJAct.ExportOBJ",

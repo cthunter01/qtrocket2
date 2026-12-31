@@ -5,9 +5,9 @@
 // design-tab inventory (goldens/DesignTabPins.h: OpenRocket's Design tab walked from a real
 // BasicFrame, its menus, popups, design panels, ribbon, calipers, configuration dialogs,
 // preferences and dialogs) is found in QtRocket's widgets, with OpenRocket's text, tooltip, enabled
-// state, visibility and selection, or it is labelled: absent until a later milestone or for good
-// (DesignTabChecklistTables.h, kAbsent), shown otherwise by a decision or a fixed bug (kChanged),
-// or a gap of Milestone 5 the orchestrator decides on (kMilestoneFiveGaps).
+// state, visibility and selection, or it is labelled: absent for good (DesignTabChecklistTables.h,
+// kAbsent), shown otherwise by a decision or a fixed bug (kChanged), or a gap of Milestone 5 the
+// orchestrator decides on (kMilestoneFiveGaps).
 //
 // QtRocket's side is a walk of a surface's widgets (checklistWalk()): each widget, and each item of
 // a menu, as the kind of Swing widget it stands for (SwingEntryKind), with its object name, text,
@@ -154,15 +154,14 @@ enum class ChecklistField
 /// Whether @p id matches @p pattern, where '*' stands for any run of characters (none too).
 [[nodiscard]] bool checklistPatternMatches(std::string_view pattern, std::string_view id) noexcept;
 
-/// The labels an absence of the tables (ChecklistTables::absent) may carry: the milestone still to
-/// come ("M9") or for good ("out"). Milestones 5 to 8 are done: what their scope has and QtRocket
-/// lacks is a gap of Milestone 5 (ChecklistTables::gaps) or a failure, never an expected absence:
-/// checkSurface() fails an absent entry whose row has another label ("M5", "M6", "M7" and "M8"
-/// among them).
-inline constexpr std::array<std::string_view, 2> kChecklistAbsenceLabels{"M9", "out"};
+/// The labels an absence of the tables (ChecklistTables::absent) may carry: for good ("out").
+/// Every milestone, 5 to 9, is done: what their scope has and QtRocket lacks is a gap of
+/// Milestone 5 (ChecklistTables::gaps) or a failure, never an expected absence: checkSurface()
+/// fails an absent entry whose row has another label ("M5" to "M9" among them).
+inline constexpr std::array<std::string_view, 1> kChecklistAbsenceLabels{"out"};
 
-/// An entry QtRocket does not have, by the pattern of its id: until @p milestone ("M9"), for good
-/// ("out": kChecklistAbsenceLabels), or a gap of Milestone 5 ("M5", kMilestoneFiveGaps only).
+/// An entry QtRocket does not have, by the pattern of its id: its label @p milestone is "out" (for
+/// good: kChecklistAbsenceLabels), or for a gap of Milestone 5 "M5" (kMilestoneFiveGaps only).
 struct ChecklistAbsence
 {
     std::string_view pattern;
@@ -206,11 +205,11 @@ struct ChecklistReport
     /// Entries found as OpenRocket shows them, and found with a listed change.
     std::size_t present = 0;
     std::size_t changed = 0;
-    /// Absent entries by their label ("M9", "out"); the gaps of Milestone 5.
+    /// Absent entries by their label ("out"); the gaps of Milestone 5.
     std::map<std::string, std::size_t, std::less<>> absent;
     std::vector<std::string>                        gaps;
     /// Each failure as a line: an entry absent without a label or labelled outside the gaps with
-    /// a label kChecklistAbsenceLabels does not have (M5 to M8), an entry labelled absent or a gap
+    /// a label kChecklistAbsenceLabels does not have (M5 to M9), an entry labelled absent or a gap
     /// that QtRocket has, a difference that is not listed, a listed change that does not show.
     std::vector<std::string> failures;
 

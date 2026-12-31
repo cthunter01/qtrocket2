@@ -26,11 +26,11 @@ namespace QtRocket::Gui
 /// Monte Carlo icon (SIM_DISPERSION, its ellipses and mean in their keys), Milestone 8's of the
 /// File menu (FILE_EXPORT, the Export as menu's and its items', and FILE_PRINT, Print design
 /// info's: the RockSim and SVG items take the generic FILE_IMPORT and FILE_EXPORT, the user's
-/// decision, where Icons.java's ROCKSIM and EXPORT_SVG are the two programs' logos), the window
-/// icon, the About and License dialogs' logo and the expression builder's LEDs (ledPixmap(),
-/// raster). Each of the ids is one of OpenRocket's SVGs, in the resources at :/icons/actions/
-/// (lower-case names: Icons.java asks for cd-override.svg, the file is CD-override.svg), drawn
-/// by an SvgIconEngine with the same colour mapping as Icons.java's
+/// decision, where Icons.java's ROCKSIM and EXPORT_SVG are the two programs' logos), Milestone 9's
+/// HELP_BUG_REPORT, the window icon, the About and License dialogs' logo and the expression
+/// builder's LEDs (ledPixmap(), raster). Each of the ids is one of OpenRocket's SVGs, in the
+/// resources at :/icons/actions/ (lower-case names: Icons.java asks for cd-override.svg, the file
+/// is CD-override.svg), drawn by an SvgIconEngine with the same colour mapping as Icons.java's
 /// loadIcon()/loadSvgIcon(): black is OR.icons.default unless the icon names another key for it,
 /// and the other placeholders are the keys Icons.java names. Two ids may draw one file in other
 /// colours: IMAGE_OPEN is SAVE_DECAL's file-image.svg with its sun and mountain left as drawn, and
@@ -79,6 +79,7 @@ public:
         SIM_DISPERSION,
         HELP_ABOUT,
         HELP_LICENSE,
+        HELP_BUG_REPORT,
         ZOOM_IN,
         ZOOM_OUT,
         ZOOM_RESET,
@@ -147,6 +148,7 @@ public:
         Id::SIM_DISPERSION,
         Id::HELP_ABOUT,
         Id::HELP_LICENSE,
+        Id::HELP_BUG_REPORT,
         Id::ZOOM_IN,
         Id::ZOOM_OUT,
         Id::ZOOM_RESET,

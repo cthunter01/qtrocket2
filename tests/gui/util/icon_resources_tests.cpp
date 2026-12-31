@@ -98,13 +98,14 @@ QStringList namedResources()
 TEST_F(IconResources, HoldTheSvgsTheComponentIconsTheWindowIconsAndTheSimulationsPngs)
 {
     // The SVGs: 39 of Milestones 2 and 3, 9 of Milestone 4, 7 of Milestone 5, 1 of Milestone 7
-    // (the Monte Carlo icon), 2 of Milestone 8 (the File menu's export and print icons). The
-    // window icons and the About and License dialogs' logo in app/.
+    // (the Monte Carlo icon), 2 of Milestone 8 (the File menu's export and print icons), 1 of
+    // Milestone 9 (Help > Bug report's). The window icons and the About and License dialogs' logo
+    // in app/.
     // The simulations' PNGs: the 3 status icons and the 3 warnings' images in status/, the 13
     // event images in events/. The expression builder's 2 LEDs in spheres/.
     const QStringList files = iconResources();
-    EXPECT_EQ(files.size(), 58 + 71 + 5 + 6 + 13 + 2);
-    EXPECT_EQ(files.filter(QStringLiteral(":/icons/actions/")).size(), 58);
+    EXPECT_EQ(files.size(), 59 + 71 + 5 + 6 + 13 + 2);
+    EXPECT_EQ(files.filter(QStringLiteral(":/icons/actions/")).size(), 59);
     EXPECT_EQ(files.filter(QStringLiteral(":/icons/components/")).size(), 71);
     EXPECT_EQ(files.filter(QStringLiteral(":/icons/app/")).size(), 5);
     EXPECT_EQ(files.filter(QStringLiteral(":/icons/status/")).size(), 6);

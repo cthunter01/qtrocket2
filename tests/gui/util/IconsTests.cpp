@@ -156,6 +156,7 @@ struct IconColors
                               {0xFF0101, Key::ICONS_DISPERSION_MEAN}}},
         single(Id::HELP_ABOUT, Key::ICONS_HELP),
         plain(Id::HELP_LICENSE),
+        plain(Id::HELP_BUG_REPORT),
         tinted(Id::ZOOM_IN, 0x499C54, Key::ICONS_ZOOM_IN),
         tinted(Id::ZOOM_OUT, 0xC80000, Key::ICONS_ZOOM_OUT),
         tinted(Id::ZOOM_RESET, 0x2D2DBD, Key::ICONS_ZOOM_FIT),
@@ -422,8 +423,9 @@ TEST_F(IconsTest, NamesEachIconAsIconsJava)
     EXPECT_EQ(Icons::name(Id::FILE_PRINT), QStringLiteral("FILE_PRINT"));
     EXPECT_EQ(Icons::name(Id::FILE_EXPORT), QStringLiteral("FILE_EXPORT"));
     // Milestones 2 and 3: 43; Milestone 4: the simulations' 9; Milestone 5: the Design tab's 9;
-    // Milestone 7: the Monte Carlo icon; Milestone 8: the File menu's 2 (export and print).
-    EXPECT_EQ(Icons::kAllIds.size(), 64U);
+    // Milestone 7: the Monte Carlo icon; Milestone 8: the File menu's 2 (export and print);
+    // Milestone 9: the bug report's.
+    EXPECT_EQ(Icons::kAllIds.size(), 65U);
 }
 
 TEST_F(IconsTest, TheExportAndPrintIconsHaveTheFilesAndKeysOfIconsJava)
@@ -447,6 +449,23 @@ TEST_F(IconsTest, TheExportAndPrintIconsHaveTheFilesAndKeysOfIconsJava)
     EXPECT_EQ(opaqueColors(Id::FILE_PRINT), std::set<QRgb>{text});
     EXPECT_EQ(opaqueColors(Id::FILE_EXPORT),
               (std::set<QRgb>{text, themeRgb(Key::ICONS_EXPORT, Theme::DARK)}));
+}
+
+TEST_F(IconsTest, TheBugReportsIconIsLucidesBugInTheTextColour)
+{
+    // Icons.java's HELP_BUG_REPORT loads bug.svg (Lucide's own: black only) and stands after
+    // HELP_LICENSE.
+    EXPECT_EQ(Icons::name(Id::HELP_BUG_REPORT), QStringLiteral("HELP_BUG_REPORT"));
+    EXPECT_EQ(Icons::resourcePath(Id::HELP_BUG_REPORT), QStringLiteral(":/icons/actions/bug.svg"));
+    EXPECT_EQ(static_cast<int>(Id::HELP_BUG_REPORT), static_cast<int>(Id::HELP_LICENSE) + 1);
+    {
+        const Palette light(Palette::light());
+        EXPECT_EQ(opaqueColors(Id::HELP_BUG_REPORT),
+                  std::set<QRgb>{rgbOf(Palette::light().color(QPalette::WindowText))});
+    }
+    const Palette dark(Palette::dark());
+    EXPECT_EQ(opaqueColors(Id::HELP_BUG_REPORT),
+              std::set<QRgb>{rgbOf(Palette::dark().color(QPalette::WindowText))});
 }
 
 TEST_F(IconsTest, TheDesignTabsIconsHaveTheFilesOfIconsJava)

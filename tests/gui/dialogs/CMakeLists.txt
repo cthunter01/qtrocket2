@@ -2,6 +2,7 @@
 # for tests about no one class, in alphabetical order (ignoring case).
 target_sources(QtRocket_gui_tests PRIVATE
     AboutDialogTests.cpp
+    BugReportDialogTests.cpp
     CaptureDesignViewDialogTests.cpp
     custom_material_dialog_golden_tests.cpp
     CustomMaterialDialogTests.cpp

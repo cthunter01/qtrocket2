@@ -293,6 +293,8 @@ constexpr std::array kDesignWindowItems{
     item("customExpressionsAction", "Custom &expressions",
          "Define new flight data types by writing custom mathematical expressions", "",
          std::nullopt),
+    item("bugReportAction", "&Bug report", "Information about reporting bugs in QtRocket", "",
+         Id::HELP_BUG_REPORT),
     item("licenseAction", "&License", "QtRocket license information", "", Id::HELP_LICENSE),
     item("aboutAction", "&About", "Copyright details about QtRocket", "", Id::HELP_ABOUT),
 };
@@ -525,12 +527,13 @@ TEST_F(DesignWindowMenusTest, TheToolsItemsAreDisabledUntilTheirRequestsServeThe
         QStringLiteral("Define new flight data types by writing custom mathematical expressions"));
 }
 
-TEST_F(DesignWindowMenusTest, HelpMenuHasLicenseAndAbout)
+TEST_F(DesignWindowMenusTest, HelpMenuHasBugReportLicenseAndAbout)
 {
-    // BasicFrame.generateHelpMenu() less the items QtRocket does not have (and Bug report, M9)
-    // and the separators that would stand between them.
-    EXPECT_EQ(itemNames(*menus().helpMenu()), (Texts{"licenseAction", "aboutAction"}));
-    EXPECT_EQ(itemTexts(*menus().helpMenu()), (Texts{"&License", "&About"}));
+    // BasicFrame.generateHelpMenu() less the items QtRocket does not have and the separator that
+    // would stand above them all.
+    EXPECT_EQ(itemNames(*menus().helpMenu()),
+              (Texts{"bugReportAction", "---", "licenseAction", "aboutAction"}));
+    EXPECT_EQ(itemTexts(*menus().helpMenu()), (Texts{"&Bug report", "---", "&License", "&About"}));
 }
 
 TEST_F(DesignWindowMenusTest, AccessorsGiveTheItemsOfTheMenus)
@@ -575,6 +578,7 @@ TEST_F(DesignWindowMenusTest, AccessorsGiveTheItemsOfTheMenus)
     EXPECT_EQ(m.optimizationAction()->objectName(), QStringLiteral("optimizationAction"));
     EXPECT_EQ(m.customExpressionsAction()->objectName(), QStringLiteral("customExpressionsAction"));
     EXPECT_EQ(m.helpMenu()->objectName(), QStringLiteral("helpMenu"));
+    EXPECT_EQ(m.bugReportAction()->objectName(), QStringLiteral("bugReportAction"));
     EXPECT_EQ(m.licenseAction()->objectName(), QStringLiteral("licenseAction"));
     EXPECT_EQ(m.aboutAction()->objectName(), QStringLiteral("aboutAction"));
     EXPECT_EQ(m.menuBar(), window().menuBar());
@@ -620,7 +624,8 @@ TEST_F(DesignWindowMenusTest, ItemsHaveTheStandardKeysOrMenuKeys)
     EXPECT_EQ(keys(*m.componentAnalysisAction()), "");
     EXPECT_EQ(keys(*m.optimizationAction()), "");
     EXPECT_EQ(keys(*m.customExpressionsAction()), "");
-    // BasicFrame's License and About have no accelerator.
+    // BasicFrame's Bug report, License and About have no accelerator.
+    EXPECT_EQ(keys(*m.bugReportAction()), "");
     EXPECT_EQ(keys(*m.licenseAction()), "");
     EXPECT_EQ(keys(*m.aboutAction()), "");
     EXPECT_FALSE(m.newAction()->shortcuts().isEmpty());
@@ -651,7 +656,7 @@ TEST_F(DesignWindowMenusTest, EveryItemIsAWindowShortcutWithoutAMenuRoleButPrefe
 
 TEST_F(DesignWindowMenusTest, OnlyNewCloseAndQuitAreEnabledInANewDesign)
 {
-    // The others are enabled by what connects them (License and About by the WindowManager);
+    // The others are enabled by what connects them (the Help items by the WindowManager);
     // the submenus Import, Export as, Select and Visibility open.
     EXPECT_EQ(enabledItems(allActions()),
               (Texts{"newAction", "importMenu", "exportAsMenu", "closeAction", "quitAction",
@@ -687,6 +692,8 @@ TEST_F(DesignWindowMenusTest, ItemsHaveOpenRocketsIconsDescriptionsAndTooltips)
     EXPECT_EQ(m.selectSameColorAction()->toolTip(),
               QStringLiteral("Select all components of the same color as this component."));
     EXPECT_EQ(m.scaleAction()->toolTip(), QStringLiteral("Scale parts of the rocket design"));
+    EXPECT_EQ(m.bugReportAction()->statusTip(),
+              QStringLiteral("Information about reporting bugs in QtRocket"));
     EXPECT_EQ(m.licenseAction()->statusTip(), QStringLiteral("QtRocket license information"));
     EXPECT_EQ(m.aboutAction()->statusTip(), QStringLiteral("Copyright details about QtRocket"));
     EXPECT_TRUE(m.editMenu()->toolTipsVisible());
@@ -702,8 +709,10 @@ TEST_F(MainMenusTest, MenusOfNoWindowHaveFileAndHelp)
     EXPECT_EQ(m.menuBar(), &bar.menuBar);
     EXPECT_EQ(shownMenus(bar.menuBar), (Texts{"fileMenu", "helpMenu"}));
     // BasicFrame.generateHelpMenu(menubar, dummy frame).
-    EXPECT_EQ(itemNames(*m.helpMenu()), (Texts{"licenseAction", "aboutAction"}));
+    EXPECT_EQ(itemNames(*m.helpMenu()),
+              (Texts{"bugReportAction", "---", "licenseAction", "aboutAction"}));
     EXPECT_EQ(m.aboutAction()->menuRole(), QAction::AboutRole);
+    EXPECT_EQ(m.bugReportAction()->menuRole(), QAction::NoRole);
     EXPECT_EQ(m.licenseAction()->menuRole(), QAction::NoRole);
     // BasicFrame.addFileCreateAndOpenMenuItems(): Import is one of the items the menus share.
     EXPECT_EQ(itemNames(*m.fileMenu()),
@@ -739,10 +748,10 @@ TEST_F(MainMenusTest, MenusOfNoWindowHaveFileAndHelp)
 using DesignWindowMenusGolden = DesignWindowMenusTest;
 
 /// The keys of BasicFrame's Help items that QtRocket leaves out: Guided tours, Documentation
-/// (Online), Debug log and Check for updates (not in QtRocket), Bug report (Milestone 9).
-constexpr std::array<std::string_view, 5> kLeftOutHelpKeys{
-    "main.menu.help.tours", "main.menu.help.documentation", "main.menu.help.bugReport",
-    "main.menu.help.debugLog", "main.menu.help.checkForUpdates"};
+/// (Online), Debug log and Check for updates (not in QtRocket).
+constexpr std::array<std::string_view, 4> kLeftOutHelpKeys{
+    "main.menu.help.tours", "main.menu.help.documentation", "main.menu.help.debugLog",
+    "main.menu.help.checkForUpdates"};
 
 /// The keys of BasicFrame's Tools items that QtRocket leaves out: Photo Studio (not planned; the
 /// banana, shown with Alt, is no entry of the pins).
@@ -757,12 +766,14 @@ constexpr std::array<std::string_view, 2> kLeftOutExportAsKeys{
     "main.menu.file.exportAs.RASAero", "main.menu.file.exportAs.WavefrontOBJ"};
 
 /// What pinnedMenuLines() does with the pins' separators: none is a line (a menu of which QtRocket
-/// leaves the separators out with the items between them, as Help), or each is the line "---",
-/// as menuLines() prints QtRocket's.
+/// leaves the separators out with the items between them), each is the line "---", as menuLines()
+/// prints QtRocket's, or each but the first (a menu of which QtRocket leaves out every item above
+/// that one, as Help).
 enum class PinnedSeparators
 {
     LEFT_OUT,
     KEPT,
+    KEPT_BUT_THE_FIRST,
 };
 
 /// The pins' menu entry @p entry as a line: its kind, text and mnemonic, " key" when it has an
@@ -810,7 +821,8 @@ enum class PinnedSeparators
     }
     const std::vector<QtRocket::Test::SwingEntryPin>& walk = surface->entries;
     Texts                                             lines{pinnedMenuLine(walk.at(*menu))};
-    std::size_t                                       leftOut = 0;
+    std::size_t                                       leftOut        = 0;
+    std::size_t                                       separatorCount = 0;
     for (const std::size_t child : QtRocket::Test::swingEntryChildren(walk, menu))
     {
         const QtRocket::Test::SwingEntryPin& entry = walk.at(child);
@@ -822,7 +834,9 @@ enum class PinnedSeparators
         {
             lines.push_back(pinnedMenuLine(entry));
         }
-        else if (separators == PinnedSeparators::KEPT)
+        else if (++separatorCount;
+                 separators == PinnedSeparators::KEPT ||
+                 (separators == PinnedSeparators::KEPT_BUT_THE_FIRST && separatorCount > 1))
         {
             lines.emplace_back("---");
         }
@@ -842,11 +856,13 @@ enum class PinnedSeparators
     return lines;
 }
 
-TEST_F(DesignWindowMenusGolden, HelpHasOpenRocketsLicenseAndAbout)
+TEST_F(DesignWindowMenusGolden, HelpHasOpenRocketsBugReportLicenseAndAbout)
 {
     // DesignTabInventoryProbe's "new/stage/menubar": BasicFrame's Help menu, of which QtRocket
-    // has License and About (texts, mnemonics, no keys, icons).
-    EXPECT_EQ(menuLines(*menus().helpMenu()), pinnedMenuLines("main.menu.help", kLeftOutHelpKeys));
+    // has Bug report, a separator, License and About (texts, mnemonics, no keys, icons).
+    EXPECT_EQ(
+        menuLines(*menus().helpMenu()),
+        pinnedMenuLines("main.menu.help", kLeftOutHelpKeys, PinnedSeparators::KEPT_BUT_THE_FIRST));
 }
 
 TEST_F(DesignWindowMenusGolden, ToolsHasOpenRocketsItemsButPhotoStudio)

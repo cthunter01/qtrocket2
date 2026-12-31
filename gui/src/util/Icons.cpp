@@ -164,6 +164,7 @@ constexpr std::array<Entry, Icons::kAllIds.size()> kEntries{{
                       Placeholder{0xff0101, Key::ICONS_DISPERSION_MEAN}}),
     single(Id::HELP_ABOUT, "HELP_ABOUT", "info", Key::ICONS_HELP),
     plain(Id::HELP_LICENSE, "HELP_LICENSE", "scale"),
+    plain(Id::HELP_BUG_REPORT, "HELP_BUG_REPORT", "bug"),
     tinted(Id::ZOOM_IN, "ZOOM_IN", "zoom-in", 0x499C54, Key::ICONS_ZOOM_IN),
     tinted(Id::ZOOM_OUT, "ZOOM_OUT", "zoom-out", 0xC80000, Key::ICONS_ZOOM_OUT),
     tinted(Id::ZOOM_RESET, "ZOOM_RESET", "zoom-fit", 0x2d2dbd, Key::ICONS_ZOOM_FIT),

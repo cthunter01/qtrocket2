@@ -1,17 +1,17 @@
 // DesignTabChecklistGolden (plan 12.6, E1, the exit criterion of Milestone 5: OpenRocket's Design
 // tab complete in QtRocket except 3D; with Milestone 6's surfaces of the 3D views, plan 13.6, E4,
-// Milestone 7's Tools items, plan 14.6, and Milestone 8's File items, all of them served): every
-// entry of the design-tab inventory
+// Milestone 7's Tools items, plan 14.6, Milestone 8's File items and Milestone 9's Bug report, all
+// of them served): every entry of the design-tab inventory
 // (tests/data/goldens/gui/design-tab/inventory.json, goldens/DesignTabPins.h: OpenRocket's Design
 // tab walked from a real BasicFrame of the designs "new" and "decals") is in QtRocket's windows,
 // dialogs and menus, opened as a user opens them, with OpenRocket's text, tooltip, enabled state
-// and visibility; or it is labelled in exit/DesignTabChecklistTables.cpp: absent until Milestone 9
-// or for good (an absence unlabelled or labelled M5 to M8 fails, and so does a label QtRocket does
-// not need), shown otherwise by a decision or a fixed bug (a listed change that does
-// not show fails), or a gap of Milestone 5, reported (RecordProperty "milestoneFiveGaps") for the
-// orchestrator to decide on. How an entry's counterpart is found: exit/DesignTabChecklist.h. The
-// checklist compares a combo box's shown item, not its items: the view combo's items, which
-// Milestone 6 gives the 3D views, have a test of their own (O-M6-24).
+// and visibility; or it is labelled in exit/DesignTabChecklistTables.cpp: absent for good (an
+// absence unlabelled or labelled M5 to M9 fails, and so does a label QtRocket does not need), shown
+// otherwise by a decision or a fixed bug (a listed change that does not show fails), or a gap of
+// Milestone 5, reported (RecordProperty "milestoneFiveGaps") for the orchestrator to decide on. How
+// an entry's counterpart is found: exit/DesignTabChecklist.h. The checklist compares a combo box's
+// shown item, not its items: the view combo's items, which Milestone 6 gives the 3D views, have a
+// test of their own (O-M6-24).
 
 #include <algorithm>
 #include <array>
@@ -874,11 +874,11 @@ private:
     return surfaces;
 }
 
-/// The rows of @p tables' absences labelled otherwise than with the milestone still to come (9) or
-/// "out" (Gui::Test::kChecklistAbsenceLabels), each as "<pattern>: <label>": every row, also one no
-/// checked surface reaches. Milestones 5 to 8 are done: what they should have and lack is a gap of
-/// Milestone 5 or a defect, never an expected absence (DesignTabChecklist itself fails an absent
-/// entry whose row has another label, "M5" to "M8" among them, outside the gaps).
+/// The rows of @p tables' absences labelled otherwise than "out" (Gui::Test::
+/// kChecklistAbsenceLabels), each as "<pattern>: <label>": every row, also one no checked surface
+/// reaches. Milestones 5 to 9 are done: what they should have and lack is a gap of Milestone 5 or a
+/// defect, never an expected absence (DesignTabChecklist itself fails an absent entry whose row has
+/// another label, "M5" to "M9" among them, outside the gaps).
 [[nodiscard]] std::vector<std::string> absencesOfFinishedMilestones(
     const Gui::Test::ChecklistTables& tables)
 {

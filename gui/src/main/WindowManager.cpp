@@ -21,6 +21,7 @@
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
 #include "QtRocket/gui/dialogs/AboutDialog.h"
+#include "QtRocket/gui/dialogs/BugReportDialog.h"
 #include "QtRocket/gui/dialogs/DisplaySettingsDialog.h"
 #include "QtRocket/gui/dialogs/LicenseDialog.h"
 #include "QtRocket/gui/dialogs/PreferencesDialog.h"
@@ -511,16 +512,20 @@ void WindowManager::connectMenus(MainMenus& menus, MainWindow* window)
 
 void WindowManager::connectHelpMenu(MainMenus& menus, MainWindow* window)
 {
-    // BasicFrame.generateHelpMenu(): new LicenseDialog(parent).setVisible(true) and new
-    // AboutDialog(parent).setVisible(true), parent the window (DummyFrameMenuOSX's invisible frame
-    // for the menus of no window: here none).
+    // BasicFrame.generateHelpMenu(): BugReportDialog.showBugReportDialog(parent), new
+    // LicenseDialog(parent).setVisible(true) and new AboutDialog(parent).setVisible(true), parent
+    // the window (DummyFrameMenuOSX's invisible frame for the menus of no window: here none).
+    connectHelpItem(
+        *menus.bugReportAction(), window,
+        [this](QWidget* parent) { BugReportDialog::showDialog(parent, m_services); },
+        QStringLiteral("Bug report"));
     connectHelpItem(*menus.licenseAction(), window, &LicenseDialog::showDialog,
                     QStringLiteral("License"));
     connectHelpItem(*menus.aboutAction(), window, &AboutDialog::showDialog,
                     QStringLiteral("About"));
 }
 
-void WindowManager::connectHelpItem(QAction& item, MainWindow* window, HelpDialog show,
+void WindowManager::connectHelpItem(QAction& item, MainWindow* window, const HelpDialog& show,
                                     const QString& what)
 {
     // The dialog runs once the menu has closed, in the next turn of the event loop: a timer with
@@ -534,7 +539,7 @@ void WindowManager::connectHelpItem(QAction& item, MainWindow* window, HelpDialo
     item.setEnabled(true);
 }
 
-void WindowManager::showHelpDialog(MainWindow* window, HelpDialog show) const
+void WindowManager::showHelpDialog(MainWindow* window, const HelpDialog& show) const
 {
     // A window closed meanwhile (hidden, still to be deleted) shows nothing.
     if (window == nullptr || find(*window) != nullptr)

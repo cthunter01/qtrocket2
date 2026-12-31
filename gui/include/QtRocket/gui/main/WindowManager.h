@@ -35,7 +35,7 @@ class RocketPanel;
 /// closeAction(), quitAction(), closeIfReplaceable(), findFrame()). It owns each window and its
 /// document, the document outside its window: a closed window is destroyed (later, from the
 /// event loop) before its document. It connects every window's New, Close design, Quit,
-/// Preferences, License and About, and the close button.
+/// Preferences, Bug report, License and About, and the close button.
 ///
 /// - newDesign() opens a window on a new design (OpenRocketDocumentFactory::createNewRocket():
 ///   "Rocket" with the stage "Sustainer", saved, no file); addDocument() opens one on a document
@@ -96,8 +96,9 @@ class RocketPanel;
 ///   still open is closed first (as by its OK); it is closed so too when its window closes
 ///   (close(), past the question) or the manager is destroyed (Java's dialog is owned by its
 ///   frame, which disposes it).
-/// - Help > License and Help > About, of every window's menus and of those of no window, show the
-///   License dialog (LicenseDialog::showDialog()) and the About dialog (AboutDialog::
+/// - Help > Bug report, Help > License and Help > About, of every window's menus and of those of no
+///   window, show the bug report's window (BugReportDialog::showDialog(), with the services'
+///   facts), the License dialog (LicenseDialog::showDialog()) and the About dialog (AboutDialog::
 ///   showDialog()), modal over the item's window (none for the menus of no window; on macOS the
 ///   application menu's About is the active menus' item), as BasicFrame.generateHelpMenu() does.
 ///
@@ -113,7 +114,7 @@ class RocketPanel;
 /// the application's exit is a signal, where BasicFrame calls System.exit(0); the
 /// menu bar of no window is made once and kept (Java makes a new dummy frame every time the last
 /// window closes) and lives as long as this object; quit() returns whether it succeeded, where
-/// OpenRocket's macOS quit handler learns it from the exit not happening; the License and About
+/// OpenRocket's macOS quit handler learns it from the exit not happening; the Help menu's
 /// dialogs open one turn of the event loop after the item, once the menu has closed, and not at
 /// all when the item's window was closed meanwhile (Java opens them inside the item's action);
 /// those of the menus of no window have no parent (Java's DummyFrameMenuOSX, an invisible frame).
@@ -230,19 +231,21 @@ private:
 
     /// Makes the window of @p document, places, connects and shows it.
     MainWindow& open(std::unique_ptr<OpenRocketDocument> document, bool replaceable);
-    /// Connects New, Close design, Quit, Preferences, License and About of @p menus; @p window is
-    /// theirs, or null.
+    /// Connects New, Close design, Quit, Preferences, Bug report, License and About of @p menus;
+    /// @p window is theirs, or null.
     void connectMenus(MainMenus& menus, MainWindow* window);
-    /// A Help item's dialog: LicenseDialog::showDialog() or AboutDialog::showDialog().
-    using HelpDialog = void (*)(QWidget* parent);
-    /// Connects Help's License and About of @p menus (see the class comment); @p window is theirs,
-    /// or null.
+    /// Shows a Help item's dialog over the window it is given, or over none: BugReportDialog::
+    /// showDialog() with the services, LicenseDialog::showDialog() or AboutDialog::showDialog().
+    using HelpDialog = std::function<void(QWidget* parent)>;
+    /// Connects Help's Bug report, License and About of @p menus (see the class comment);
+    /// @p window is theirs, or null.
     void connectHelpMenu(MainMenus& menus, MainWindow* window);
     /// Connects @p item to @p show over @p window (or none), queued after the menu has closed;
     /// @p what names it in an error report.
-    void connectHelpItem(QAction& item, MainWindow* window, HelpDialog show, const QString& what);
+    void connectHelpItem(QAction& item, MainWindow* window, const HelpDialog& show,
+                         const QString& what);
     /// Shows @p show over @p window, unless that window was closed meanwhile; null: no window.
-    void showHelpDialog(MainWindow* window, HelpDialog show) const;
+    void showHelpDialog(MainWindow* window, const HelpDialog& show) const;
     /// BasicFrame.closeIfReplaceable(): @p origin is closed and @p replacement takes its place
     /// when @p origin is replaceable and saved.
     void closeIfReplaceable(MainWindow* origin, MainWindow& replacement);
