@@ -1266,7 +1266,7 @@ void WidgetUserPrompts::showDatabaseProblems(QWidget*                         pa
 UserPrompts::InternalErrorAnswer WidgetUserPrompts::showInternalError(QWidget*              parent,
                                                                       const Guard::Failure& failure)
 {
-    return InternalErrorDialog::ask(parent, failure);
+    return InternalErrorDialog::ask(parent, *this, failure);
 }
 
 }  // namespace QtRocket::Gui

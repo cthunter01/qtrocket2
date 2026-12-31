@@ -1328,8 +1328,8 @@ public:
 
     /// The internal error dialog (OpenRocket's SwingExceptionHandler.showDialog(), in QtRocket's
     /// words: dialogs/InternalErrorDialog) for a failure the error hook (Guard) was given, with
-    /// Continue and Quit. The application's error hook shows it (app/ApplicationSession) and
-    /// acts on the answer.
+    /// Continue, Quit and the text of a bug report. The application's error hook shows it
+    /// (app/ApplicationSession) and acts on the answer.
     [[nodiscard]] virtual InternalErrorAnswer showInternalError(QWidget*              parent,
                                                                 const Guard::Failure& failure) = 0;
 

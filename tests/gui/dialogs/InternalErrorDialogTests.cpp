@@ -2,11 +2,13 @@
 
 #include <algorithm>
 #include <memory>
+#include <vector>
 
-#include <QClipboard>
+#include <QApplication>
+#include <QCoreApplication>
 #include <QDialog>
 #include <QDialogButtonBox>
-#include <QGuiApplication>
+#include <QDir>
 #include <QLabel>
 #include <QObject>
 #include <QPlainTextEdit>
@@ -14,6 +16,7 @@
 #include <QString>
 #include <QStringList>
 #include <QSysInfo>
+#include <QTest>
 #include <QWidget>
 #include <Qt>
 #include <QtContainerFwd>
@@ -23,9 +26,14 @@
 
 #include "GuiTestSupport.h"
 #include "NextModalDialog.h"
+#include "QtRocket/gui/dialogs/BugReportDialog.h"
+#include "QtRocket/gui/util/BugReportText.h"
 #include "QtRocket/gui/util/BuildInfo.h"
 #include "QtRocket/gui/util/Guard.h"
+#include "QtRocket/gui/util/PersonalPaths.h"
 #include "QtRocket/gui/util/UserPrompts.h"
+#include "RecordingGuardHook.h"
+#include "ScriptedUserPrompts.h"
 
 namespace QtRocket::Gui
 {
@@ -70,7 +78,8 @@ struct ClickQuit
 
 TEST_F(InternalErrorDialogTest, ShowsTheFailureAndWhatToDo)
 {
-    const InternalErrorDialog dialog(bugFailure());
+    Gui::Test::ScriptedUserPrompts prompts;
+    const InternalErrorDialog      dialog(bugFailure(), prompts);
     EXPECT_EQ(dialog.windowTitle(), QStringLiteral("Internal error"));
     EXPECT_EQ(
         dialog.messageLines(),
@@ -83,7 +92,8 @@ TEST_F(InternalErrorDialogTest, ShowsTheFailureAndWhatToDo)
                 "under a new name (File > Save as) rather than over its file. Quit QtRocket ends "
                 "QtRocket at once, without saving any design."),
             QStringLiteral(
-                "Please report this bug to the developers of QtRocket, with the details below.")}));
+                "Please report this bug to the developers of QtRocket: \"Bug report...\" gives you "
+                "the text for it. Paste or save that text before you quit QtRocket.")}));
     // The failure's texts are never markup.
     EXPECT_TRUE(plainAndWrapped(dialog));
     ASSERT_NE(dialog.detailsView(), nullptr);
@@ -107,6 +117,17 @@ TEST_F(InternalErrorDialogTest, TheDetailsNameTheVersionsTheSystemAndTheSource)
                            QStringLiteral("In: Delete")}));
 }
 
+TEST_F(InternalErrorDialogTest, TheDetailsNameNoDirectoryOfTheUser)
+{
+    // The user may copy them: as in the bug report (util/BugReportText).
+    Guard::Failure failure = bugFailure();
+    failure.message        = QStringLiteral("cannot open %1/Rockets/a.ork").arg(QDir::homePath());
+    failure.file           = QStringLiteral("/build/src/rocket/Rocket.cpp");
+    const QString details  = InternalErrorDialog::detailsFor(failure);
+    EXPECT_TRUE(details.contains(QStringLiteral("\nMessage: cannot open ~/Rockets/a.ork\n")));
+    EXPECT_TRUE(details.contains(QStringLiteral("\nSource: Rocket.cpp, line 12\n")));
+}
+
 TEST_F(InternalErrorDialogTest, AnErrorConditionHasNoSource)
 {
     Guard::Failure failure;
@@ -124,7 +145,8 @@ TEST_F(InternalErrorDialogTest, AnErrorConditionHasNoSource)
 
 TEST_F(InternalErrorDialogTest, ContinueIsTheDefaultAndClosingTheDialogContinues)
 {
-    const InternalErrorDialog dialog(bugFailure());
+    Gui::Test::ScriptedUserPrompts prompts;
+    const InternalErrorDialog      dialog(bugFailure(), prompts);
     EXPECT_TRUE(dialog.continueButton()->isDefault());
     EXPECT_EQ(dialog.continueButton()->text(), QStringLiteral("Continue"));
     EXPECT_EQ(dialog.buttonBox()->buttonRole(dialog.continueButton()),
@@ -133,7 +155,7 @@ TEST_F(InternalErrorDialogTest, ContinueIsTheDefaultAndClosingTheDialogContinues
     EXPECT_EQ(dialog.result(), QDialog::Accepted);
     EXPECT_EQ(dialog.answer(), Answer::CONTINUE);
 
-    InternalErrorDialog closed(bugFailure());
+    InternalErrorDialog closed(bugFailure(), prompts);
     closed.reject();
     EXPECT_EQ(closed.answer(), Answer::CONTINUE);
 }
@@ -141,28 +163,133 @@ TEST_F(InternalErrorDialogTest, ContinueIsTheDefaultAndClosingTheDialogContinues
 TEST_F(InternalErrorDialogTest, QuitQtRocketAnswersQuit)
 {
     // On the heap: the click changes the dialog's answer, so the dialog cannot be a const object.
-    const auto dialog = std::make_unique<InternalErrorDialog>(bugFailure());
+    Gui::Test::ScriptedUserPrompts prompts;
+    const auto dialog = std::make_unique<InternalErrorDialog>(bugFailure(), prompts);
     EXPECT_EQ(dialog->quitButton()->text(), QStringLiteral("Quit QtRocket"));
     dialog->quitButton()->click();
     EXPECT_EQ(dialog->answer(), Answer::QUIT);
     EXPECT_EQ(dialog->result(), QDialog::Accepted);
 }
 
-TEST_F(InternalErrorDialogTest, CopyDetailsPutsTheDetailsOnTheClipboard)
+/// What the Bug report window over an internal error dialog looked like, and whether the dialog
+/// was still open once the window had closed.
+struct ReportSeen
 {
-    const InternalErrorDialog dialog(bugFailure());
-    EXPECT_EQ(dialog.copyButton()->text(), QStringLiteral("Copy details"));
-    dialog.copyButton()->click();
-    EXPECT_EQ(QGuiApplication::clipboard()->text(), InternalErrorDialog::detailsFor(bugFailure()));
-    EXPECT_EQ(dialog.answer(), Answer::CONTINUE);
-    EXPECT_EQ(dialog.result(), QDialog::Rejected);
-    QGuiApplication::clipboard()->clear();
+    bool    overTheDialog = false;
+    bool    dialogOpen    = false;
+    bool    openAfter     = false;
+    QString report;
+};
+
+/// Writes "Undo" into the Bug report window @p widget over @p dialog, records it and closes it.
+void writeAndCloseReport(QWidget& widget, const InternalErrorDialog& dialog, ReportSeen& seen)
+{
+    auto* const report = qobject_cast<BugReportDialog*>(&widget);
+    ASSERT_NE(report, nullptr);
+    seen.overTheDialog = report->parentWidget() == &dialog && report->isModal();
+    seen.dialogOpen    = dialog.isVisible();
+    QTest::keyClicks(&report->reportEdit(), QStringLiteral("Undo"));
+    seen.report = report->reportText();
+    report->close();
+}
+
+/// Clicks "Bug report..." in the internal error dialog, writes the report and quits.
+struct WriteReportAndQuit
+{
+    ReportSeen* seen;
+
+    void operator()(QWidget& widget) const
+    {
+        const auto* const dialog = qobject_cast<InternalErrorDialog*>(&widget);
+        ASSERT_NE(dialog, nullptr);
+        EXPECT_EQ(dialog->bugReportButton()->text(), QStringLiteral("Bug report..."));
+        const Gui::Test::NextModalDialog report([dialog, reportSeen = seen](QWidget& shown) {
+            writeAndCloseReport(shown, *dialog, *reportSeen);
+        });
+        dialog->bugReportButton()->click();
+        seen->openAfter = dialog->isVisible();
+        dialog->quitButton()->click();
+    }
+};
+
+TEST_F(InternalErrorDialogTest, BugReportOpensOverTheDialogWhichStaysOpenForTheAnswer)
+{
+    // OpenRocket's "View bug report" closes the error dialog.
+    Gui::Test::ScriptedUserPrompts prompts;
+    // What was written is not kept.
+    prompts.answerYesNo(true);
+    ReportSeen                       seen;
+    const Gui::Test::NextModalDialog answer{WriteReportAndQuit{.seen = &seen}};
+    EXPECT_EQ(InternalErrorDialog::ask(nullptr, prompts, bugFailure()), Answer::QUIT);
+    EXPECT_TRUE(seen.overTheDialog);
+    EXPECT_TRUE(seen.dialogOpen);
+    EXPECT_TRUE(seen.openAfter);
+    EXPECT_TRUE(seen.report.contains(QStringLiteral("\n1. Undo\n2. \n")));
+    EXPECT_TRUE(seen.report.contains(
+        BugReportText::failureLines(bugFailure(), PersonalPaths::ofThisComputer())
+            .join(QStringLiteral("\n"))));
+}
+
+/// Reports an error over the Bug report window, notes whether the window still is the topmost
+/// one, and closes it.
+struct FailOverTheReport
+{
+    bool* reportOnTop;
+
+    void operator()(QWidget& widget) const
+    {
+        Guard::reportErrorCondition(QStringLiteral("while the user writes"));
+        QCoreApplication::processEvents();
+        *reportOnTop = qobject_cast<BugReportDialog*>(&widget) != nullptr &&
+                       QApplication::activeModalWidget() == &widget;
+        widget.close();
+    }
+};
+
+/// Clicks "Bug report..." in the internal error dialog, lets an error happen over the window and
+/// continues.
+struct FailDuringTheReportAndContinue
+{
+    bool* reportOnTop;
+
+    void operator()(QWidget& widget) const
+    {
+        const auto* const dialog = qobject_cast<InternalErrorDialog*>(&widget);
+        ASSERT_NE(dialog, nullptr);
+        const Gui::Test::NextModalDialog report{FailOverTheReport{.reportOnTop = reportOnTop}};
+        dialog->bugReportButton()->click();
+        EXPECT_TRUE(dialog->isVisible());
+        dialog->continueButton()->click();
+    }
+};
+
+TEST_F(InternalErrorDialogTest, AnErrorWhileTheReportIsOpenIsKeptAndShowsNoSecondDialog)
+{
+    // OpenRocket bug 273. The error dialog runs inside the error hook, as in the application.
+    Gui::Test::ScriptedUserPrompts   prompts;
+    int                              hookCalls   = 0;
+    bool                             reportOnTop = false;
+    const Gui::Test::NextModalDialog answer{
+        FailDuringTheReportAndContinue{.reportOnTop = &reportOnTop}};
+    const Gui::Test::RecordingGuardHook putsTheHookBack;
+    Guard::setHook([&prompts, &hookCalls](const Guard::Failure& failure) {
+        ++hookCalls;
+        static_cast<void>(InternalErrorDialog::ask(nullptr, prompts, failure));
+    });
+    Guard::reportErrorCondition(QStringLiteral("the first error"));
+    EXPECT_EQ(hookCalls, 1);
+    EXPECT_TRUE(reportOnTop);
+    // For the next report.
+    const std::vector<Guard::RecentFailure> recent = Guard::recentFailures();
+    ASSERT_EQ(recent.size(), 2U);
+    EXPECT_EQ(recent.back().failure.message, QStringLiteral("while the user writes"));
 }
 
 TEST_F(InternalErrorDialogTest, AskShowsTheDialogAndReturnsTheAnswer)
 {
+    Gui::Test::ScriptedUserPrompts   prompts;
     const Gui::Test::NextModalDialog quit{ClickQuit{}};
-    EXPECT_EQ(InternalErrorDialog::ask(nullptr, bugFailure()), Answer::QUIT);
+    EXPECT_EQ(InternalErrorDialog::ask(nullptr, prompts, bugFailure()), Answer::QUIT);
     EXPECT_TRUE(quit.acted());
 }
 

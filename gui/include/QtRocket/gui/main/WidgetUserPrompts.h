@@ -88,7 +88,8 @@ class GuiServices;
 ///   ComponentPresetDatabaseLoader ("Error upon thrust curve import", "Error upon component
 ///   preset import") in one message box (DetailDialog without details, its lines wrapped):
 ///   databaseProblemsTitle() and databaseProblemLines();
-/// - showInternalError(): the internal error dialog (InternalErrorDialog).
+/// - showInternalError(): the internal error dialog (InternalErrorDialog), whose bug report
+///   (BugReportDialog) takes its facts and asks its questions here.
 ///
 /// Milestone 3's value dialogs, motor chooser (MotorChooserDialog, one per window) and parts
 /// library (ComponentPresetChooserDialog) answer their questions.

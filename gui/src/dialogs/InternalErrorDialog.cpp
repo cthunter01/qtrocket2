@@ -1,8 +1,6 @@
 #include "QtRocket/gui/dialogs/InternalErrorDialog.h"
 
-#include <QClipboard>
 #include <QDialogButtonBox>
-#include <QGuiApplication>
 #include <QLabel>
 #include <QPushButton>
 #include <QString>
@@ -13,43 +11,25 @@
 #include <QtContainerFwd>
 #include <QtVersion>
 
+#include "QtRocket/gui/dialogs/BugReportDialog.h"
 #include "QtRocket/gui/dialogs/DetailDialog.h"
 #include "QtRocket/gui/dialogs/ModalDialog.h"
+#include "QtRocket/gui/util/BugReportText.h"
 #include "QtRocket/gui/util/BuildInfo.h"
 #include "QtRocket/gui/util/Guard.h"
+#include "QtRocket/gui/util/PersonalPaths.h"
 #include "QtRocket/gui/util/UserPrompts.h"
-#include "QtRocket/util/BugError.h"
 
 namespace QtRocket::Gui
 {
 
-namespace
-{
-
-/// The kind of a failure for the details.
-[[nodiscard]] QString kindText(Guard::Failure::Kind kind)
-{
-    switch (kind)
-    {
-        case Guard::Failure::Kind::BUG:
-            return QStringLiteral("BugError (a broken invariant)");
-        case Guard::Failure::Kind::EXCEPTION:
-            return QStringLiteral("exception");
-        case Guard::Failure::Kind::UNKNOWN:
-            return QStringLiteral("unknown exception (no std::exception)");
-        case Guard::Failure::Kind::ERROR_CONDITION:
-            return QStringLiteral("error condition (no exception)");
-    }
-    QTROCKET_UNREACHABLE();
-}
-
-}  // namespace
-
-InternalErrorDialog::InternalErrorDialog(const Guard::Failure& failure, QWidget* parent)
+InternalErrorDialog::InternalErrorDialog(const Guard::Failure& failure, UserPrompts& prompts,
+                                         QWidget* parent)
   : DetailDialog(messageFor(failure), detailsFor(failure),
                  // QtRocket's own text (OpenRocket's title "Uncaught exception" is no key).
                  tr("Internal error"), UserPrompts::Severity::ERROR, parent),
-    m_details(detailsFor(failure))
+    m_failure(failure),
+    m_prompts(&prompts)
 {
     setObjectName(QStringLiteral("internalErrorDialog"));
     // The failure's message and context are never markup, and long lines wrap.
@@ -63,12 +43,15 @@ InternalErrorDialog::InternalErrorDialog(const Guard::Failure& failure, QWidget*
     m_continue = buttonBox()->addButton(tr("Continue"), QDialogButtonBox::AcceptRole);
     m_continue->setObjectName(QStringLiteral("continueButton"));
     m_continue->setDefault(true);
-    m_copy = buttonBox()->addButton(tr("Copy details"), QDialogButtonBox::ActionRole);
-    m_copy->setObjectName(QStringLiteral("copyButton"));
+    // SwingExceptionHandler.showDialog()'s "View bug report".
+    m_bugReport = buttonBox()->addButton(tr("Bug report..."), QDialogButtonBox::ActionRole);
+    m_bugReport->setObjectName(QStringLiteral("bugReportButton"));
     m_quit = buttonBox()->addButton(tr("Quit QtRocket"), QDialogButtonBox::DestructiveRole);
     m_quit->setObjectName(QStringLiteral("quitButton"));
-    connect(m_copy, &QPushButton::clicked, this,
-            [this] { QGuiApplication::clipboard()->setText(m_details); });
+    // Over this dialog, which may be gone when the report closes: nothing may follow it.
+    connect(m_bugReport, &QPushButton::clicked, this,
+            guarded([this] { BugReportDialog::showDialog(this, *m_prompts, m_failure); },
+                    QStringLiteral("Bug report")));
     connect(m_quit, &QPushButton::clicked, this, [this] {
         m_answer = UserPrompts::InternalErrorAnswer::QUIT;
         accept();
@@ -77,12 +60,12 @@ InternalErrorDialog::InternalErrorDialog(const Guard::Failure& failure, QWidget*
 
 InternalErrorDialog::~InternalErrorDialog() = default;
 
-UserPrompts::InternalErrorAnswer InternalErrorDialog::ask(QWidget*              parent,
+UserPrompts::InternalErrorAnswer InternalErrorDialog::ask(QWidget* parent, UserPrompts& prompts,
                                                           const Guard::Failure& failure)
 {
     // Made for the question, so that it survives its parent being destroyed while it is open
     // (the answer is then CONTINUE, as for a dialog that was closed).
-    ModalDialog<InternalErrorDialog> dialog(parent, failure);
+    ModalDialog<InternalErrorDialog> dialog(parent, failure, prompts);
     dialog.exec();
     const InternalErrorDialog* const answered = dialog.get();
     return answered != nullptr ? answered->answer() : UserPrompts::InternalErrorAnswer::CONTINUE;
@@ -102,8 +85,8 @@ QStringList InternalErrorDialog::messageFor(const Guard::Failure& failure)
            "it under a new name (File > Save as) rather than over its file. Quit QtRocket "
            "ends QtRocket at once, without saving any design."));
     lines.append(
-        tr("Please report this bug to the developers of QtRocket, with the details "
-           "below."));
+        tr("Please report this bug to the developers of QtRocket: \"Bug report...\" gives you the "
+           "text for it. Paste or save that text before you quit QtRocket."));
     return lines;
 }
 
@@ -117,21 +100,8 @@ QString InternalErrorDialog::detailsFor(const Guard::Failure& failure)
             .arg(QSysInfo::prettyProductName(), QSysInfo::kernelType(), QSysInfo::kernelVersion(),
                  QSysInfo::currentCpuArchitecture()),
         QString(),
-        QStringLiteral("Kind: ") + kindText(failure.kind),
-        QStringLiteral("Message: ") + failure.message,
     };
-    if (!failure.file.isEmpty())
-    {
-        lines.append(QStringLiteral("Source: %1, line %2").arg(failure.file).arg(failure.line));
-    }
-    if (!failure.function.isEmpty())
-    {
-        lines.append(QStringLiteral("Function: ") + failure.function);
-    }
-    if (!failure.context.isEmpty())
-    {
-        lines.append(QStringLiteral("In: ") + failure.context);
-    }
+    lines << BugReportText::failureLines(failure, PersonalPaths::ofThisComputer());
     return lines.join(QStringLiteral("\n"));
 }
 

@@ -34,6 +34,7 @@
 #include <QObject>
 #include <QPlainTextEdit>
 #include <QPoint>
+#include <QPointer>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QRect>
@@ -61,6 +62,7 @@
 #include "QtRocket/file/svg/SvgRocketPartsExporter.h"
 #include "QtRocket/gui/binding/DoubleBinding.h"
 #include "QtRocket/gui/configdialog/RocketConfig.h"
+#include "QtRocket/gui/dialogs/BugReportDialog.h"
 #include "QtRocket/gui/dialogs/CaptureDesignViewDialog.h"
 #include "QtRocket/gui/dialogs/CustomMaterialDialog.h"
 #include "QtRocket/gui/dialogs/DecalNotFoundDialog.h"
@@ -88,6 +90,7 @@
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/gui/util/QtStrings.h"
+#include "QtRocket/gui/util/SystemInformation.h"
 #include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/gui/widgets/CsvOptionPanel.h"
 #include "QtRocket/gui/widgets/DescriptionArea.h"
@@ -250,6 +253,70 @@ TEST_F(WidgetUserPromptsTest, ShowsTheInternalErrorDialog)
     failure.message = QStringLiteral("boom");
     EXPECT_EQ(prompts.showInternalError(nullptr, failure),
               UserPrompts::InternalErrorAnswer::CONTINUE);
+}
+
+/// Facts of a program whose version is a word.
+[[nodiscard]] SystemInformation unusualInformation()
+{
+    SystemInformation information;
+    information.version = QStringLiteral("unusual");
+    return information;
+}
+
+/// Answers QtRocket's own question with Yes and No by clicking @p button.
+struct ClickQuestion
+{
+    QDialogButtonBox::StandardButton button;
+
+    void operator()(QWidget& widget) const
+    {
+        auto* const dialog = qobject_cast<OptionDialog*>(&widget);
+        ASSERT_NE(dialog, nullptr);
+        dialog->buttonBox()->button(button)->click();
+    }
+};
+
+/// Writes a line into the Bug report window, closes it with Escape, says No to the question and
+/// closes it again with Yes; the report goes to @p report.
+struct WriteAndCloseReport
+{
+    QString* report;
+
+    void operator()(QWidget& widget) const
+    {
+        const QPointer<BugReportDialog> dialog(qobject_cast<BugReportDialog*>(&widget));
+        ASSERT_FALSE(dialog.isNull());
+        *report = dialog->reportText();
+        QTest::keyClicks(&dialog->reportEdit(), QStringLiteral("Undo"));
+        {
+            const Gui::Test::NextModalDialog no{ClickQuestion{.button = QDialogButtonBox::No}};
+            QTest::keyClick(&dialog->reportEdit(), Qt::Key_Escape);
+        }
+        EXPECT_TRUE(dialog->isVisible());
+        const Gui::Test::NextModalDialog yes{ClickQuestion{.button = QDialogButtonBox::Yes}};
+        QTest::keyClick(&dialog->reportEdit(), Qt::Key_Escape);
+        EXPECT_FALSE(dialog->isVisible());
+    }
+};
+
+TEST_F(WidgetUserPromptsTest, TheReportOfAnInternalErrorHasThePromptsFactsAndQuestions)
+{
+    WidgetUserPrompts prompts;
+    prompts.setSystemInformationSource(&unusualInformation);
+    QString                          report;
+    const Gui::Test::NextModalDialog answer([&report](QWidget& widget) {
+        auto* const dialog = qobject_cast<InternalErrorDialog*>(&widget);
+        ASSERT_NE(dialog, nullptr);
+        const Gui::Test::NextModalDialog write{WriteAndCloseReport{.report = &report}};
+        dialog->bugReportButton()->click();
+        EXPECT_TRUE(dialog->isVisible());
+        dialog->quitButton()->click();
+    });
+    Guard::Failure                   failure;
+    failure.message = QStringLiteral("boom");
+    EXPECT_EQ(prompts.showInternalError(nullptr, failure), UserPrompts::InternalErrorAnswer::QUIT);
+    EXPECT_TRUE(report.contains(QStringLiteral("\nMessage: boom\n")));
+    EXPECT_TRUE(report.contains(QStringLiteral("\nQtRocket version: unusual\n")));
 }
 
 /// What the "Save Design Info" dialog looked like when it was shown.
