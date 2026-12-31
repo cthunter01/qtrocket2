@@ -29,6 +29,11 @@ View3DAvailability HeadlessView3DBackend::availability()
     return m_availability;
 }
 
+QString HeadlessView3DBackend::graphicsDescription() const
+{
+    return m_availabilityCalls > 0 ? describeGraphics(m_availability) : graphicsNotInitialized();
+}
+
 View3DSurface* HeadlessView3DBackend::makeSurface(QWidget& parent, View3DSurfaceHost& host)
 {
     ++m_makeSurfaceCalls;

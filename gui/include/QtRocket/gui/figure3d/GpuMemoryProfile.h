@@ -29,8 +29,8 @@ namespace QtRocket::Gui
 /// OpenRocket too): nothing may rely on llvmpipe's profile. detect() reads a context's strings and
 /// memory; a test makes the profile it wants with the constructor (injected, O-M6-19).
 ///
-/// Not ported (O-M6-18): the system property openrocket.figure3d.forceConstrainedGpu, the
-/// process-wide last detected profile and describeForBugReport() (the bug report of Milestone 9).
+/// Not ported (O-M6-18): the system property openrocket.figure3d.forceConstrainedGpu and the
+/// process-wide last detected profile (the 3D backend keeps the probe's, DesktopView3DBackend).
 ///
 /// A value.
 class GpuMemoryProfile
@@ -89,6 +89,11 @@ public:
     [[nodiscard]] const QString& vendor() const noexcept { return m_vendor; }
     [[nodiscard]] const QString& renderer() const noexcept { return m_renderer; }
     [[nodiscard]] const QString& openGlVersion() const noexcept { return m_glVersion; }
+
+    /// The profile in one line for the bug report, as OpenRocket's describeForBugReport() of the
+    /// last detected one: "<vendor> / <renderer> / OpenGL <version> / memory profile: constrained
+    /// (<description>)", "full" for a profile that is not constrained.
+    [[nodiscard]] QString describeForBugReport() const;
 
     /// The scene's samples for the @p requested ones of the quality settings: at most 2 when
     /// constrained, else at most 4 (RealisticRenderer.getRequestedSceneSampleCount() without its

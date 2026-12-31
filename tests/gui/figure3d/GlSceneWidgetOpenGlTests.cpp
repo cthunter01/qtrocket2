@@ -488,6 +488,7 @@ public:
         return makeChild<GlSceneWidget>(&parent, host,
                                         DesktopView3DBackend::kFallbackMaxTextureSize, m_renderers);
     }
+    [[nodiscard]] QString graphicsDescription() const override { return QStringLiteral("test"); }
 
 private:
     GlSceneWidget::RendererFactory m_renderers;

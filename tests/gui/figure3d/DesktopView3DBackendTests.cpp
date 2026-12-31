@@ -16,6 +16,7 @@
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
 #include "QtRocket/gui/figure3d/GlProbeReport.h"
 #include "QtRocket/gui/figure3d/GlSupport.h"
+#include "QtRocket/gui/figure3d/GpuMemoryProfile.h"
 #include "QtRocket/gui/util/View3DAvailability.h"
 #include "QtRocket/gui/util/View3DBackend.h"
 #include "QtRocket/gui/util/View3DFrame.h"
@@ -277,6 +278,49 @@ TEST_F(DesktopView3DBackendTest, WithoutATextureSizeFromTheProbeTheSurfacesTakeT
     EXPECT_TRUE(withoutSize.availability().available);
     EXPECT_EQ(withoutSize.maxTextureSize(), DesktopView3DBackend::kFallbackMaxTextureSize);
     EXPECT_EQ(calls, 2);
+}
+
+TEST_F(DesktopView3DBackendTest, DescribesTheGraphicsWithoutEverProbing)
+{
+    const InMemoryPreferences preferences;
+    int                       calls  = 0;
+    GlProbeReport             report = capableReport(16384);
+    report.memoryProfile = GpuMemoryProfile::resolve(report.vendor, report.renderer, report.version,
+                                                     std::nullopt, std::nullopt);
+    DesktopView3DBackend backend(
+        preferences, QStringLiteral("xcb"),
+        DesktopView3DBackend::ReportProbe(CountingReportProbe{.calls = &calls, .report = report}));
+    EXPECT_EQ(backend.graphicsDescription(), View3DBackend::graphicsNotInitialized());
+    EXPECT_EQ(backend.graphicsDescription(), View3DBackend::graphicsNotInitialized());
+    EXPECT_EQ(calls, 0);
+    static_cast<void>(backend.availability());
+    EXPECT_EQ(backend.graphicsDescription(),
+              QStringLiteral("Mesa / llvmpipe (LLVM 22.1.8, 256 bits) / OpenGL 4.5 (Core Profile) "
+                             "Mesa 26.2.4 / memory profile: constrained (renderer matched "
+                             "'llvmpipe')"));
+    EXPECT_EQ(calls, 1);
+}
+
+TEST_F(DesktopView3DBackendTest, TheDescriptionSaysWhyThereIsNo3DView)
+{
+    const InMemoryPreferences preferences;
+    int                       calls = 0;
+    GlProbeReport             report;
+    report.contextFailure = QStringLiteral("no context");
+    report.memoryProfile  = GpuMemoryProfile(false, {}, {}, {}, {});
+    DesktopView3DBackend failed(
+        preferences, QStringLiteral("xcb"),
+        DesktopView3DBackend::ReportProbe(CountingReportProbe{.calls = &calls, .report = report}));
+    static_cast<void>(failed.availability());
+    EXPECT_EQ(failed.graphicsDescription(), QStringLiteral("not available: no context"));
+    EXPECT_EQ(calls, 1);
+    // The platform alone says so, before anybody asks for a 3D view.
+    const DesktopView3DBackend offscreen(preferences, QStringLiteral("offscreen"),
+                                         CountingProbe{.calls = &calls, .answer = capable()});
+    EXPECT_EQ(offscreen.graphicsDescription(),
+              QStringLiteral("not available: ") +
+                  DesktopView3DBackend::platformReason(QStringLiteral("offscreen")));
+    EXPECT_EQ(calls, 1);
 }
 
 TEST_F(DesktopView3DBackendTest, MakesNoSurfaceBeforeItsProbeSaidAvailable)

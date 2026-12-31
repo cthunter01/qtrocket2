@@ -37,6 +37,8 @@ namespace QtRocket::Gui::Test
 /// (HeadlessView3DSurface: a plain QWidget with a renderer that records the frame plans it is
 /// given), and the test may have the backend make none (setMakesSurfaces()) or make surfaces that
 /// fail at their first frame (setNewSurfacesFail(): an OpenGL surface whose initialization fails).
+/// graphicsDescription() answers as the application's backend: not initialized before the first
+/// availability(), then what the test set, never counted as a question.
 class HeadlessView3DBackend final : public View3DBackend
 {
 public:
@@ -91,6 +93,7 @@ public:
     /// A HeadlessView3DSurface of @p host, a child of @p parent (unless setMakesSurfaces(false)),
     /// counted.
     [[nodiscard]] View3DSurface* makeSurface(QWidget& parent, View3DSurfaceHost& host) override;
+    [[nodiscard]] QString        graphicsDescription() const override;
 
 private:
     const Preferences* m_preferences;

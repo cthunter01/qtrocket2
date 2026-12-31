@@ -129,6 +129,25 @@ TEST_F(GpuMemoryProfileTest, KeepsTheContextsStrings)
     EXPECT_EQ(profile.openGlVersion(), QStringLiteral("4.5 (Core Profile) Mesa 26.2.4"));
 }
 
+TEST_F(GpuMemoryProfileTest, DescribesItselfForABugReportAsOpenRocket)
+{
+    // GpuMemoryProfile.describeForBugReport().
+    const QString vendor   = QStringLiteral("NVIDIA Corporation");
+    const QString renderer = QStringLiteral("NVIDIA GeForce RTX 4070/PCIe/SSE2");
+    const QString version  = QStringLiteral("4.6.0 NVIDIA 595.10");
+    EXPECT_EQ(GpuMemoryProfile::resolve(vendor, renderer, version, 8192 * 1024, std::nullopt)
+                  .describeForBugReport(),
+              QStringLiteral("NVIDIA Corporation / NVIDIA GeForce RTX 4070/PCIe/SSE2 / OpenGL "
+                             "4.6.0 NVIDIA 595.10 / memory profile: full (NVX reports 8192 MB "
+                             "dedicated)"));
+    EXPECT_EQ(
+        GpuMemoryProfile::resolve(vendor, renderer, version, 512 * 1024, std::nullopt)
+            .describeForBugReport(),
+        QStringLiteral("NVIDIA Corporation / NVIDIA GeForce RTX 4070/PCIe/SSE2 / OpenGL "
+                       "4.6.0 NVIDIA 595.10 / memory profile: constrained (NVX reports 512 MB "
+                       "dedicated)"));
+}
+
 }  // namespace
 
 }  // namespace QtRocket::Gui

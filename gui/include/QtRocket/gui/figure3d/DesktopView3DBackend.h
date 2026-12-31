@@ -50,6 +50,11 @@ class View3DSurfaceHost;
 /// outside a gl suite calls it after an available answer (on the offscreen platform a
 /// QOpenGLWidget warns when it is made).
 ///
+/// graphicsDescription(): why no 3D view can be shown on the offscreen and the minimal platform,
+/// which needs no probe; elsewhere graphicsNotInitialized() until availability() has probed, then
+/// the probe's memory profile (GpuMemoryProfile::describeForBugReport()) or why OpenGL is not
+/// available. It never probes.
+///
 /// Not ported (O-M6-18): the system property openrocket.3d.disable, the first half of
 /// is3dEnabled().
 ///
@@ -87,6 +92,8 @@ public:
     /// available; else null (the class comment).
     [[nodiscard]] View3DSurface* makeSurface(QWidget& parent, View3DSurfaceHost& host) override;
 
+    [[nodiscard]] QString graphicsDescription() const override;
+
     /// The largest texture of the surfaces' texture lookups: the probe's GL_MAX_TEXTURE_SIZE once
     /// it ran and read one, else kFallbackMaxTextureSize.
     [[nodiscard]] int maxTextureSize() const noexcept;
@@ -95,12 +102,17 @@ public:
     [[nodiscard]] static QString platformReason(const QString& platformName);
 
 private:
-    /// What a probe found: the availability and GL_MAX_TEXTURE_SIZE (0: not read).
+    /// What a probe found: the availability, GL_MAX_TEXTURE_SIZE (0: not read) and the
+    /// graphicsDescription() from then on.
     struct ProbeAnswer
     {
         View3DAvailability availability;
         int                maxTextureSize{0};
+        QString            graphics{};
     };
+
+    /// The Qt platform: a test's, or the application's now.
+    [[nodiscard]] QString platformName() const;
 
     /// The backend of the constructors with a report's probe: @p platformName nullopt for Qt's.
     DesktopView3DBackend(const Preferences& preferences, std::optional<QString> platformName,

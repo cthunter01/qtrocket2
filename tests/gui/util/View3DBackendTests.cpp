@@ -58,6 +58,38 @@ TEST_F(View3DBackendTest, ThePreferenceEnablesTheViewsUnlessItIsOff)
     EXPECT_EQ(PreferenceKeys::kOpenglEnabled, "OpenGLIsEnabled");
 }
 
+TEST_F(View3DBackendTest, DescribesTheGraphicsInOneLine)
+{
+    EXPECT_EQ(View3DBackend::describeGraphics({.available = true,
+                                               .renderer  = QStringLiteral("llvmpipe"),
+                                               .version   = QStringLiteral("4.5 Mesa 26.2.4"),
+                                               .reason    = {}}),
+              QStringLiteral("llvmpipe / OpenGL 4.5 Mesa 26.2.4"));
+    // A reason may hold the driver's log.
+    EXPECT_EQ(View3DBackend::describeGraphics(
+                  {.available = false,
+                   .renderer  = QStringLiteral("llvmpipe"),
+                   .version   = QStringLiteral("4.5"),
+                   .reason    = QStringLiteral("the main shader program does not build:\n0:1: "
+                                               "error\n")}),
+              QStringLiteral("not available: the main shader program does not build: 0:1: error"));
+}
+
+TEST_F(View3DBackendTest, TheDescriptionOfTheGraphicsAsksForNo3DView)
+{
+    EXPECT_EQ(View3DBackend::graphicsDescriptionOf(nullptr), QStringLiteral("no 3D view"));
+    const InMemoryPreferences        preferences;
+    Gui::Test::HeadlessView3DBackend backend(preferences);
+    EXPECT_EQ(View3DBackend::graphicsDescriptionOf(&backend),
+              QStringLiteral("not initialized (no 3D view opened this session)"));
+    EXPECT_EQ(backend.availabilityCalls(), 0);
+    backend.setUnavailable(QStringLiteral("no OpenGL 3.2"));
+    static_cast<void>(backend.availability());
+    EXPECT_EQ(View3DBackend::graphicsDescriptionOf(&backend),
+              QStringLiteral("not available: no OpenGL 3.2"));
+    EXPECT_EQ(backend.availabilityCalls(), 1);
+}
+
 TEST_F(View3DBackendTest, AvailabilitiesCompareFieldByField)
 {
     const View3DAvailability available{.available = true,

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QString>
+
 #include "QtRocket/gui/util/View3DAvailability.h"
 
 class QWidget;
@@ -64,6 +66,9 @@ class View3DSurfaceHost;
 /// OpenGL widget or context. A backend that makes none (null) leaves the window's 3D view
 /// unavailable, with its failure panel.
 ///
+/// graphicsDescription() (Milestone 9) says for the bug report what is known of the graphics by
+/// then, and never finds out more: a report must not start OpenGL, whose driver may be what failed.
+///
 /// For the GUI thread only.
 class View3DBackend
 {
@@ -89,6 +94,24 @@ public:
     /// failure panel then). The host asks it after availability() said available, at its first
     /// switch to 3D and once more after its surface failed (util/View3DSurface's contract).
     [[nodiscard]] virtual View3DSurface* makeSurface(QWidget& parent, View3DSurfaceHost& host) = 0;
+
+    /// What is known of the graphics now, in English, for the bug report (util/SystemInformation):
+    /// graphicsNotInitialized() before the first availability(), then the OpenGL of the 3D views,
+    /// or why none can be shown. One line. Never makes an OpenGL context.
+    [[nodiscard]] virtual QString graphicsDescription() const = 0;
+
+    /// The graphicsDescription() before anything has asked for a 3D view (OpenRocket's
+    /// GpuMemoryProfile.describeForBugReport() before its first detection): "not initialized (no 3D
+    /// view opened this session)".
+    [[nodiscard]] static QString graphicsNotInitialized();
+
+    /// The graphicsDescription() of a backend that knows @p availability and nothing more:
+    /// "<renderer> / OpenGL <version>", or "not available: <reason>".
+    [[nodiscard]] static QString describeGraphics(const View3DAvailability& availability);
+
+    /// The graphicsDescription() of @p backend, or "no 3D view" when @p backend is null: the
+    /// services' backend, which may be none.
+    [[nodiscard]] static QString graphicsDescriptionOf(const View3DBackend* backend);
 
     /// The viewsOffered() of @p backend, or false when @p backend is null: the services' backend,
     /// which may be none.

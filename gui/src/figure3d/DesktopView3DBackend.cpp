@@ -53,7 +53,10 @@ std::function<DesktopView3DBackend::ProbeAnswer()> DesktopView3DBackend::answers
 {
     QTROCKET_ASSERT(probe != nullptr);
     return [probe = std::move(probe)] {
-        return ProbeAnswer{.availability = probe(), .maxTextureSize = 0};
+        const View3DAvailability availability = probe();
+        return ProbeAnswer{.availability   = availability,
+                           .maxTextureSize = 0,
+                           .graphics       = describeGraphics(availability)};
     };
 }
 
@@ -62,9 +65,13 @@ std::function<DesktopView3DBackend::ProbeAnswer()> DesktopView3DBackend::answers
 {
     QTROCKET_ASSERT(probe != nullptr);
     return [probe = std::move(probe)] {
-        const GlProbeReport report = probe();
-        return ProbeAnswer{.availability   = GlSupport::availability(report),
-                           .maxTextureSize = report.maxTextureSize};
+        const GlProbeReport      report       = probe();
+        const View3DAvailability availability = GlSupport::availability(report);
+        return ProbeAnswer{.availability   = availability,
+                           .maxTextureSize = report.maxTextureSize,
+                           .graphics = availability.available && report.memoryProfile.has_value()
+                                           ? report.memoryProfile->describeForBugReport()
+                                           : describeGraphics(availability)};
     };
 }
 
@@ -75,7 +82,7 @@ bool DesktopView3DBackend::viewsOffered()
 
 View3DAvailability DesktopView3DBackend::availability()
 {
-    const QString platform = m_platformName.value_or(QGuiApplication::platformName());
+    const QString platform = platformName();
     if (!GlSupport::mayProbeOn(platform))
     {
         return {
@@ -97,6 +104,23 @@ View3DSurface* DesktopView3DBackend::makeSurface(QWidget& parent, View3DSurfaceH
         return nullptr;
     }
     return makeChild<GlSceneWidget>(&parent, host, maxTextureSize());
+}
+
+QString DesktopView3DBackend::graphicsDescription() const
+{
+    if (const QString platform = platformName(); !GlSupport::mayProbeOn(platform))
+    {
+        return describeGraphics({.available = false,
+                                 .renderer  = {},
+                                 .version   = {},
+                                 .reason    = platformReason(platform)});
+    }
+    return m_probed.has_value() ? m_probed->graphics : graphicsNotInitialized();
+}
+
+QString DesktopView3DBackend::platformName() const
+{
+    return m_platformName.value_or(QGuiApplication::platformName());
 }
 
 int DesktopView3DBackend::maxTextureSize() const noexcept

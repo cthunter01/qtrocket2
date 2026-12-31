@@ -113,6 +113,14 @@ GpuMemoryProfile GpuMemoryProfile::detect(const GlFunctions& gl)
     return resolve(vendor, renderer, glVersion, nvxDedicatedKilobytes, atiFreeKilobytes);
 }
 
+QString GpuMemoryProfile::describeForBugReport() const
+{
+    return QStringLiteral("%1 / %2 / OpenGL %3 / memory profile: %4 (%5)")
+        .arg(m_vendor, m_renderer, m_glVersion,
+             m_constrained ? QStringLiteral("constrained") : QStringLiteral("full"), m_description)
+        .simplified();
+}
+
 int GpuMemoryProfile::sceneSampleCount(int requested) const noexcept
 {
     return std::min(requested, m_constrained ? kConstrainedSceneSamples : kDefaultSceneSamples);
