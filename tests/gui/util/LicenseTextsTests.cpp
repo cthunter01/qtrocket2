@@ -1,11 +1,14 @@
 #include "QtRocket/gui/util/LicenseTexts.h"
 
+#include <cstddef>
 #include <filesystem>
 #include <string>
 #include <string_view>
 
 #include <QByteArray>
+#include <QByteArrayView>
 #include <QChar>
+#include <QCryptographicHash>
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
@@ -44,6 +47,10 @@ using Text             = LicenseTexts::Text;
             return "data/components/database/LICENSE";
         case Text::DEJAVU_FONTS_LICENSE:
             return "data/fonts/dejavu/LICENSE";
+        case Text::LGPL_3:
+            return "packaging/licenses/LGPL-3.0.txt";
+        case Text::QT_THIRD_PARTY_NOTICES:
+            return "packaging/licenses/QT-THIRD-PARTY-NOTICES.txt";
     }
     return {};
 }
@@ -117,10 +124,12 @@ TEST_F(LicenseTextsTest, EachEmbeddedTextIsItsFileByteForByte)
     expectEmbeddedAsInTheRepository(Text::NOTICE);
     expectEmbeddedAsInTheRepository(Text::COMPONENT_DATABASE_LICENSE);
     expectEmbeddedAsInTheRepository(Text::DEJAVU_FONTS_LICENSE);
-    EXPECT_EQ(LicenseTexts::kAllTexts.size(), 4U);
+    expectEmbeddedAsInTheRepository(Text::LGPL_3);
+    expectEmbeddedAsInTheRepository(Text::QT_THIRD_PARTY_NOTICES);
+    EXPECT_EQ(LicenseTexts::kAllTexts.size(), 6U);
 }
 
-TEST_F(LicenseTextsTest, TheResourcesAreTheFourTextsInLowerCase)
+TEST_F(LicenseTextsTest, TheResourcesAreTheSixTextsInLowerCase)
 {
     EXPECT_EQ(LicenseTexts::resourcePath(Text::QTROCKET_LICENSE),
               QStringLiteral(":/licenses/license.txt"));
@@ -129,6 +138,9 @@ TEST_F(LicenseTextsTest, TheResourcesAreTheFourTextsInLowerCase)
               QStringLiteral(":/licenses/openrocket-database-license.txt"));
     EXPECT_EQ(LicenseTexts::resourcePath(Text::DEJAVU_FONTS_LICENSE),
               QStringLiteral(":/licenses/dejavu-fonts-license.txt"));
+    EXPECT_EQ(LicenseTexts::resourcePath(Text::LGPL_3), QStringLiteral(":/licenses/lgpl-3.0.txt"));
+    EXPECT_EQ(LicenseTexts::resourcePath(Text::QT_THIRD_PARTY_NOTICES),
+              QStringLiteral(":/licenses/qt-third-party-notices.txt"));
     EXPECT_EQ(licenseResources(), namedLicenseResources());
 }
 
@@ -148,6 +160,55 @@ TEST_F(LicenseTextsTest, TheTextsAreTheLicencesTheyName)
                     .startsWith(QStringLiteral("Apache License Version 2.0, January 2004 ")));
     EXPECT_TRUE(LicenseTexts::text(Text::DEJAVU_FONTS_LICENSE)
                     .startsWith(QStringLiteral("Fonts are (c) Bitstream (see below).")));
+    EXPECT_TRUE(LicenseTexts::text(Text::LGPL_3)
+                    .simplified()
+                    .startsWith(QStringLiteral(
+                        "GNU LESSER GENERAL PUBLIC LICENSE Version 3, 29 June 2007 ")));
+    EXPECT_TRUE(LicenseTexts::text(Text::QT_THIRD_PARTY_NOTICES)
+                    .startsWith(QStringLiteral("Third-party notices of Qt ")));
+}
+
+TEST_F(LicenseTextsTest, TheNoticesOfQtsPartsAreAsTheirToolWroteThem)
+{
+    // tools/qt-notices ends the text with the SHA-256 of all the lines above its last one: a
+    // change by hand, or a file cut short, is found here.
+    const std::string file = repositoryFile(repositoryFileOf(Text::QT_THIRD_PARTY_NOTICES));
+    ASSERT_TRUE(file.ends_with('\n'));
+    const std::size_t      lastLine = file.rfind('\n', file.size() - 2) + 1;
+    const std::string_view above    = std::string_view(file).substr(0, lastLine);
+    EXPECT_EQ(QString::fromUtf8(file).sliced(QString::fromUtf8(above).size()),
+              QStringLiteral("End of the third-party notices of Qt. SHA-256 of all the lines "
+                             "above: %1\n")
+                  .arg(QString::fromLatin1(
+                      QCryptographicHash::hash(QByteArrayView(above), QCryptographicHash::Sha256)
+                          .toHex())));
+}
+
+TEST_F(LicenseTextsTest, NoticeSaysWhatTheLicencesOfQtAndItsPartsAskFor)
+{
+    // The words FreeType and the Independent JPEG Group ask for, Qt's owner, and where the texts
+    // and Qt's source are (LGPL-3.0, 4; O-M9-8): of the Qt whose parts the notices name.
+    const QString notice  = LicenseTexts::text(Text::NOTICE).simplified();
+    const QString version = LicenseTexts::text(Text::QT_THIRD_PARTY_NOTICES)
+                                .section(QLatin1Char('\n'), 0, 0)
+                                .section(QLatin1Char(' '), -1);
+    EXPECT_EQ(version, QStringLiteral("6.12.1"));
+    for (const QString& words :
+         {QStringLiteral("Copyright (C) The Qt Company Ltd. and other contributors."),
+          QStringLiteral("GNU Lesser General Public License version 3, whose text is the file "
+                         "LGPL-3.0.txt"),
+          QStringLiteral("QT-THIRD-PARTY-NOTICES.txt"),
+          QStringLiteral("shared libraries and plugins of Qt %1,").arg(version),
+          QStringLiteral("qtbase-everywhere-src-%1.tar.xz and qtsvg-everywhere-src-%1.tar.xz")
+              .arg(version),
+          BuildInfo::releasePageAddress(),
+          QStringLiteral("Portions of this software are copyright (C) 2026 The FreeType Project "
+                         "(www.freetype.org). All rights reserved."),
+          QStringLiteral("this software is based in part on the work of the Independent JPEG "
+                         "Group")})
+    {
+        EXPECT_TRUE(notice.contains(words)) << words.toStdString();
+    }
 }
 
 TEST_F(LicenseTextsTest, NoticeGivesTheCopyrightsOfTheAboutDialog)

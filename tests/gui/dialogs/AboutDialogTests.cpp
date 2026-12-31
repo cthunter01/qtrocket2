@@ -77,7 +77,7 @@ using Lines = std::vector<std::string>;
     return {
         QStringLiteral("QtRocket utilizes the following libraries:"),
         QString(),
-        QStringLiteral("Qt (https://www.qt.io)"),
+        BuildInfo::qtCredit(),
         QStringLiteral("rocketplot (https://github.com/cthunter01/rocketplot)"),
         QStringLiteral("pugixml (https://pugixml.org)"),
         QStringLiteral("minizip-ng (https://github.com/zlib-ng/minizip-ng)"),
@@ -100,12 +100,18 @@ using Lines = std::vector<std::string>;
     };
 }
 
-/// The credits' lines as the area shows them: the credit to OpenRocket, OpenRocket's developers,
-/// then qtRocketCredits().
+/// The credits' lines as the area shows them: the credit to OpenRocket, the paragraph on the code
+/// signature, OpenRocket's developers, then qtRocketCredits().
 [[nodiscard]] QStringList expectedCreditLines()
 {
-    QStringList lines{BuildInfo::openRocketCredit(), QString(),
-                      QStringLiteral("OpenRocket has been developed by:"), QString()};
+    QStringList lines{BuildInfo::openRocketCredit(),
+                      QString(),
+                      QStringLiteral("QtRocket is not code-signed, so Windows and macOS ask before "
+                                     "a new version starts for the first time. Get QtRocket only "
+                                     "from https://github.com/cthunter01/qtrocket2/releases."),
+                      QString(),
+                      QStringLiteral("OpenRocket has been developed by:"),
+                      QString()};
     lines += openRocketDevelopers();
     lines += QString();
     lines += qtRocketCredits();
@@ -215,9 +221,22 @@ TEST_F(AboutDialogTest, CreditsOpenRocketItsDevelopersAndWhatQtRocketContains)
                              "2007-2026 Sampo Niskanen and others"));
 }
 
+TEST_F(AboutDialogTest, SaysWhereQtRocketComesFromAndWhichQtItUses)
+{
+    // Milestone 9: QtRocket is not code-signed, and it uses Qt under the LGPL (O-M9-8), whose text
+    // Help > License shows.
+    EXPECT_TRUE(
+        AboutDialog::signingText().endsWith(BuildInfo::releasePageAddress() + QLatin1Char('.')));
+    const AboutDialog dialog;
+    const QString     credits = dialog.creditsArea().toPlainText();
+    EXPECT_TRUE(credits.contains(AboutDialog::signingText()));
+    EXPECT_TRUE(credits.contains(BuildInfo::qtCredit()));
+    EXPECT_TRUE(credits.contains(QStringLiteral("; see Help > License")));
+}
+
 TEST_F(AboutDialogTest, TheCreditsHaveNoLinksAndCanBeSelected)
 {
-    // U-M5-7: the addresses are text; nothing opens a browser.
+    // U-M5-7: the addresses are text, the release page's too; nothing opens a browser.
     const AboutDialog dialog;
     EXPECT_EQ(Gui::Test::documentLinkTargets(*dialog.creditsArea().document()), QStringList{});
     EXPECT_EQ(dialog.creditsArea().externalLauncher(), nullptr);
@@ -325,7 +344,8 @@ TEST_F(AboutDialogGolden, IsOpenRocketsWithQtRocketsNameVersionAndCopyright)
 {
     // DesignTabInventoryProbe's "new/dialog/about": Help > About in a real BasicFrame. QtRocket's
     // name, version and copyright (U-M5-8) take OpenRocket's places; OpenRocket's address (a
-    // URLLabel, a field that is not editable) has no counterpart: QtRocket publishes none.
+    // URLLabel, a field that is not editable) has no counterpart: QtRocket's release page is in the
+    // credits.
     const std::string version = QtStrings::toUtf8(BuildInfo::applicationVersion());
     const std::vector<Gui::Test::DesignTabLineChange> changes{
         {"title OpenRocket 26.xx-SNAPSHOT-5f164fd0e modal",

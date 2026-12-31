@@ -17,7 +17,8 @@
 # licenses/: the licence texts the License dialog shows (util/LicenseTexts), each embedded from where it is in the
 # repository (it stays there) under the alias set here: Qt refuses a file outside this directory without a
 # QT_RESOURCE_ALIAS. QtRocket's LICENSE (GPL-3.0), its NOTICE (OpenRocket's and the third-party notices), the
-# LICENSE of the bundled component database (Apache-2.0) and that of the DejaVu fonts below; listed last.
+# LICENSE of the bundled component database (Apache-2.0) and that of the DejaVu fonts below, and of packaging/licenses/
+# the LGPL-3.0, Qt's licence, and the notices of the third-party parts of Qt; listed last.
 # fonts/: the fonts of the printed pages (print/PdfFonts), the bytes of data/fonts/dejavu/, embedded from there under
 # an alias too: DejaVu Sans, of the templates' and the charts' texts, and DejaVu Serif, of the reports' own.
 set_source_files_properties("${PROJECT_SOURCE_DIR}/LICENSE" PROPERTIES QT_RESOURCE_ALIAS licenses/license.txt)
@@ -26,6 +27,10 @@ set_source_files_properties("${PROJECT_SOURCE_DIR}/data/components/database/LICE
     PROPERTIES QT_RESOURCE_ALIAS licenses/openrocket-database-license.txt)
 set_source_files_properties("${PROJECT_SOURCE_DIR}/data/fonts/dejavu/LICENSE"
     PROPERTIES QT_RESOURCE_ALIAS licenses/dejavu-fonts-license.txt)
+set_source_files_properties("${PROJECT_SOURCE_DIR}/packaging/licenses/LGPL-3.0.txt"
+    PROPERTIES QT_RESOURCE_ALIAS licenses/lgpl-3.0.txt)
+set_source_files_properties("${PROJECT_SOURCE_DIR}/packaging/licenses/QT-THIRD-PARTY-NOTICES.txt"
+    PROPERTIES QT_RESOURCE_ALIAS licenses/qt-third-party-notices.txt)
 set_source_files_properties("${PROJECT_SOURCE_DIR}/data/fonts/dejavu/DejaVuSans.ttf"
     PROPERTIES QT_RESOURCE_ALIAS fonts/dejavu-sans.ttf)
 set_source_files_properties("${PROJECT_SOURCE_DIR}/data/fonts/dejavu/DejaVuSerif.ttf"
@@ -218,4 +223,6 @@ qt_add_resources(QtRocket_gui "gui_resources"
     "${PROJECT_SOURCE_DIR}/data/fonts/dejavu/LICENSE"
     "${PROJECT_SOURCE_DIR}/data/fonts/dejavu/DejaVuSans.ttf"
     "${PROJECT_SOURCE_DIR}/data/fonts/dejavu/DejaVuSerif.ttf"
+    "${PROJECT_SOURCE_DIR}/packaging/licenses/LGPL-3.0.txt"
+    "${PROJECT_SOURCE_DIR}/packaging/licenses/QT-THIRD-PARTY-NOTICES.txt"
 )

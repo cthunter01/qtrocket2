@@ -33,7 +33,19 @@ of `status/`, `events/` and `spheres/` are drawn as they are, in both themes, as
 [famfamfam Silk](http://www.famfamfam.com/lab/icons/silk/) icon set by Mark James, under the Creative Commons
 Attribution 2.5 License (`NOTICE` names it), and that all the others are drawn by Sampo Niskanen. OpenRocket's
 `pix/icons/copyright.txt` does not list the files of `status/`; they come with OpenRocket's sources, GPL-3.0-or-later,
-as do the LEDs of `spheres/` (in OpenRocket's repository since its first trunk of 2009, which names no other origin).
+as do the LEDs of `spheres/`, in OpenRocket's repository since its first trunk of 2009. Beside the LEDs' larger drawings
+(`swing/resources-src/pix/spheres/copyright.txt`) OpenRocket says "Originally from
+http://flyosity.com/tutorial/how-to-draw-a-mac-internet-globe-icon.php", a lesson in drawing such a sphere; it names no
+other licence for them.
+
+The program's own icon is OpenRocket's, in three forms. OpenRocket's developers added all of them to its repository (their
+present versions in March and April 2026), which names no other origin, so they are under its licence, GPL-3.0-or-later:
+
+| File | Used | From OpenRocket |
+| --- | --- | --- |
+| `app/icon-*.png` | the windows' icon, and the AppImage's for the Linux desktop | `pix/icon/icon-016.png`, `-048`, `-064`, `-128`, `-256` |
+| `packaging/windows/icon-windows.ico` | in `QtRocket.exe` and `QtRocket_cli.exe`; not compiled into `QtRocket_gui` | `pix/icon/icon-windows.ico`, byte for byte |
+| `packaging/macos/QtRocket.icns` | in the macOS application; not compiled into `QtRocket_gui` | `pix/icon/macos-squircle.icns`, byte for byte |
 
 Which icons are here: those the Milestone 2 GUI shows (the File and Edit menus, the tree's markers, the figure's
 ribbon, the configuration dialog's info button), Milestone 3's rename icon (the flight configuration tab's Rename
