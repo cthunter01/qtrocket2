@@ -6,7 +6,7 @@
 | --- | --- |
 | Windows 10 and 11, 64-bit | `QtRocket-@VERSION@-windows-x86_64.zip` |
 | macOS 14.4 or newer | `QtRocket-@VERSION@-macos-universal.dmg` |
-| Linux, 64-bit | `QtRocket-@VERSION@-linux-x86_64.AppImage` |
+| Linux, 64-bit, from about 2022 on (Ubuntu 22.04, Debian 12 or newer) | `QtRocket-@VERSION@-linux-x86_64.AppImage` |
 
 The files named `QtRocket-cli` hold only the command-line tool. On Windows it is in the zip.
 
@@ -31,7 +31,7 @@ On macOS 14 you can instead Control-click QtRocket, choose **Open** and confirm.
 1. Make the file executable: right-click it, open Properties and allow it to run as a program, or use `chmod +x`.
 2. Double-click it.
 
-If it says that it cannot mount the AppImage, install your system's package `fuse3`, or start it in a terminal with `--appimage-extract-and-run`.
+If it says that it cannot mount the AppImage, install your system's package `fuse3`, or unpack it once in a terminal with `--appimage-extract` and start `squashfs-root/AppRun`.
 
 ### Check your download
 
@@ -44,6 +44,6 @@ The same number means that your file is the one published here. It does not say 
 
 ### Source code
 
-QtRocket's source is the archive "Source code" below. The programs use Qt @QT_VERSION@ under the GNU LGPL version 3; its source is attached as `qtbase-everywhere-src-@QT_VERSION@.tar.xz` and `qtsvg-everywhere-src-@QT_VERSION@.tar.xz`. We built the Qt in the Windows zip ourselves from these files, unchanged, with the script `packaging/windows/build-qt.ps1`.
+QtRocket's source is the archive "Source code" below. The libraries built into the programs are listed in its file `NOTICE`, each with its version and its address; the build fetches that very version (`cmake/Dependencies.cmake`). The programs use Qt @QT_VERSION@ under the GNU LGPL version 3; its source is attached as `qtbase-everywhere-src-@QT_VERSION@.tar.xz` and `qtsvg-everywhere-src-@QT_VERSION@.tar.xz`. We built the Qt in the Windows zip ourselves from these files, unchanged, with the script `packaging/windows/build-qt.ps1`.
 
-The AppImage starts with the runtime of the AppImage project, which holds libfuse under the GNU LGPL version 2.1. Their sources are attached as `type2-runtime-20251108.tar.gz` and `fuse-3.15.0.tar.xz`.
+The AppImage starts with the runtime of the AppImage project, which holds libfuse under the GNU LGPL version 2.1, and squashfuse. Their sources are attached as `type2-runtime-20251108.tar.gz`, `fuse-3.15.0.tar.xz` and `squashfuse-0.5.2.tar.gz`.

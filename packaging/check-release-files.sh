@@ -21,10 +21,12 @@ version=${2:?$usage}
 page=${3:-}
 sources=$(cd "$(dirname "$0")" && pwd)/licenses/release-sources.txt
 
-# Name, smallest and largest plausible size in MB. The first packages (0.2.0, December 2026) had 25, 46, 41, 9 and 10 MB. One
-# without Qt or without its data is smaller than these limits, one with the debugging information larger.
+# Name, smallest and largest plausible size in MB. The first packages (0.2.0, December 2026) had 25, 46, 41, 9 and 10 MB. A
+# program without Qt (12, 24 and 12 MB) and an archive of the tool without its data (4 and 5 MB) are below the limits. The
+# upper ones, three times the first sizes, are to find what does not belong there, such as debugging information. Whether a
+# package is complete these limits do not say (a program without its data is above them): packaging/ProvePackage.cmake does.
 programs="QtRocket-$version-windows-x86_64.zip 15 75
-QtRocket-$version-macos-universal.dmg 25 140
+QtRocket-$version-macos-universal.dmg 30 140
 QtRocket-$version-linux-x86_64.AppImage 25 125"
 tools="QtRocket-cli-$version-linux-x86_64.tar.gz 5 30
 QtRocket-cli-$version-macos-universal.tar.gz 6 35"

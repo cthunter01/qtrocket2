@@ -465,7 +465,7 @@ def a_missing_an_extra_and_an_implausible_package_stop_the_draft(world):
     expect(Run(world), "gate:success package:success draft:failure",
            f"::error::QtRocket-{VERSION}-windows-x86_64.zip is missing",
            "::error::QtRocket-0.8.0-windows-x86_64.zip is no file of this release", "::error::.hidden is no file of this release",
-           f"::error::QtRocket-{VERSION}-macos-universal.dmg has 3000000 bytes; 25 to 140 MB are plausible")
+           f"::error::QtRocket-{VERSION}-macos-universal.dmg has 3000000 bytes; 30 to 140 MB are plausible")
     nothing_made(world)
 
 
