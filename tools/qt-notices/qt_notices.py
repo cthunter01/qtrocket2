@@ -3,7 +3,8 @@
 
 The text names every part of other authors in the files of Qt which QtRocket's packages hold, with its copyright notices
 and its licence. Which parts there are comes from Qt's own parts lists (its SBOM, sbom/<module>-<version>.spdx.json of an
-installed Qt), and the licence texts from Qt's source. Nothing but Python's standard library (3.9 or newer).
+installed Qt) and, as those leave some out, from the table UNLISTED below; the licence texts come from Qt's source, which
+is also searched for parts that neither names. Nothing but Python's standard library (3.9 or newer).
 """
 
 import argparse
@@ -13,6 +14,7 @@ import json
 import os
 import re
 import sys
+import textwrap
 from pathlib import Path
 
 REPOSITORY = Path(__file__).resolve().parents[2]
@@ -52,10 +54,83 @@ NOT_IN_THE_LIBRARIES = {
     "kwin": "a CMake file of Qt's build",
 }
 
+# Parts which files of Qt hold and its lists do not name: Qt's build compiles them in without saying so. The key is the
+# entry of a qt_attribution.json that nothing refers to, or, where Qt has none, the file that tells the licence, and then
+# the part is described here. Then the system and the packages of the lists that hold it.
+PROTOCOLS = "qtbase/src/3rdparty/wayland/protocols"
+UNLISTED = {
+    f"{PROTOCOLS}/appmenu/qt_attribution.json#0": ("linux", {"WaylandClient"}, None),
+    f"{PROTOCOLS}/color-management/qt_attribution.json#0": ("linux", {"WaylandClient"}, None),
+    f"{PROTOCOLS}/pointer-warp/qt_attribution.json#0": ("linux", {"WaylandClient"}, None),
+    f"{PROTOCOLS}/xdg-system-bell/qt_attribution.json#0": ("linux", {"WaylandClient"}, None),
+    f"{PROTOCOLS}/xdg-toplevel-icon/qt_attribution.json#0": ("linux", {"QWaylandXdgShellIntegrationPlugin"}, None),
+    f"{PROTOCOLS}/cursor-shape/cursor-shape-v1.xml": ("linux", {"WaylandClient"}, {
+        "id": "wayland-cursor-shape-protocol",
+        "name": "Wayland Cursor Shape Protocol",
+        "source": "https://gitlab.freedesktop.org/wayland/wayland-protocols",
+        "license": "MIT License",
+        "license id": "MIT",
+        "copyright": ["Copyright 2018 The Chromium Authors", "Copyright 2023 Simon Ser"],
+    }),
+    f"{PROTOCOLS}/xdg-toplevel-drag/xdg-toplevel-drag-v1.xml": ("linux", {"WaylandClient"}, {
+        "id": "wayland-xdg-toplevel-drag-protocol",
+        "name": "Wayland xdg-toplevel-drag Protocol",
+        "source": "https://gitlab.freedesktop.org/wayland/wayland-protocols",
+        "license": "MIT License",
+        "license id": "MIT",
+        "copyright": ["Copyright 2023 David Redondo"],
+    }),
+    # Qt made code of its own from these interface descriptions, and Gui holds the one of the tray icons as a text. What the
+    # REUSE.toml beside them gives as their licence it calls not certain. Named to be on the safe side, IBus' as well.
+    "qtbase/src/3rdparty/dbus-ifaces/REUSE.toml": ("linux", {"Gui"}, {
+        "id": "dbus-ifaces",
+        "name": "D-Bus interfaces of KDE's desktop: tray icons, notifications, menus",
+        "source": "https://github.com/KDE/plasma-workspace, https://github.com/KDE/liquidshell",
+        "license": "BSD 3-clause \"New\" or \"Revised\" License",
+        "license id": "BSD-3-Clause",
+        "copyright": ["Copyright \u00a9 2011-2018 The KDE community"],
+    }),
+    "qtbase/src/plugins/platforminputcontexts/ibus/interfaces/REUSE.toml": (
+        "linux", {"QIbusPlatformInputContextPlugin"}, {
+            "id": "ibus-interfaces",
+            "name": "D-Bus interfaces of the input method IBus",
+            "source": "",
+            "license": "BSD 3-clause \"New\" or \"Revised\" License",
+            "license id": "BSD-3-Clause",
+            "copyright": ["Copyright \u00a9 2011-2018 The KDE community"],
+        }),
+}
+
+# Parts in Qt's source which no shipped file holds and Qt's lists do not reach from one. By their ids:
+ELSEWHERE_IN_QT = {
+    "android-gradle-wrapper": "Android",
+    "android-native-style": "Android",
+    "catch2": "Qt Test",
+    "cmake-runcmake-test-modules": "tests of Qt's build",
+    "cycle": "Qt Test",
+    "dejayvu": "WebAssembly",
+    "libpsl": "Qt Network",
+    "linuxperf": "Qt Test",
+    "pixman": "Qt Gui on 32-bit ARM (src/gui/CMakeLists.txt)",
+    "presentation-time.xml": "the Wayland compositor",
+    "psl-data": "Qt Network",
+    "sqlite": "Qt Sql",
+    "valgrind": "Qt Test",
+    "wayland-eglstream-controller": "the Wayland compositor",
+    "wayland-linux-dmabuf-unstable-v1": "the Wayland compositor",
+    "wayland-linux-dmabuf-v1": "the Wayland compositor",
+    "wayland-scaler-protocol": "the Wayland compositor",
+}
+# and by their directories, where they have no qt_attribution.json:
+ELSEWHERE_DIRECTORIES = {
+    f"{PROTOCOLS}/idle-inhibit": "no CMakeLists.txt of qtbase names it",
+}
+
 # Parts in one system's ready-made Qt of qt.io which are not in the Qt that QtRocket's package for the system holds.
-# The text leaves the system out for them, and the check takes a Qt with them and one without.
+# The text leaves the system out for them, and the check takes a Qt with them and one without. With --package, where the Qt
+# given is the one that ships, it refuses one with them.
 NOT_IN_OUR_BUILD = {
-    ("windows", "vulkan-xml-spec"): "packaging/windows/build-qt.ps1 builds Qt without Vulkan",
+    ("windows", "vulkan-xml-spec"): "packaging/windows/build-qt.ps1 builds Qt without it, as GitHub's machine has no Vulkan",
 }
 
 # Where a part leaves the choice between licences: the one QtRocket takes.
@@ -206,6 +281,124 @@ def parts_of_package(parts_list, system):
     return {key: value for key, value in parts.items() if value[0]["id"] not in NOT_IN_THE_LIBRARIES}
 
 
+# ---- Qt's source -------------------------------------------------------------------------------------------------------
+
+
+def read_source(sources, name):
+    """The text of a file of Qt's source, "<module>/<path>"."""
+    module, path = name.split("/", 1)
+    file = sources[module] / path
+    if not file.is_file():
+        raise Refused(f"{file} is missing")
+    return file.read_bytes().decode("utf-8")
+
+
+def attribution_entries(sources, name):
+    """The entries of a qt_attribution.json."""
+    entries = json.loads(read_source(sources, name), strict=False)  # Qt's own files hold line breaks inside texts
+    return entries if isinstance(entries, list) else [entries]
+
+
+def unlisted_part(sources, key):
+    """A part of UNLISTED, as part_of() gives those of Qt's lists."""
+    described = UNLISTED[key][2]
+    if described is None:
+        name, index = key.rsplit("#", 1)
+        entry = attribution_entries(sources, name)[int(index)]
+        told = entry.get("Copyright", "")
+        told = told if isinstance(told, str) else "\n".join(told)
+        if not told:
+            raise Refused(f"{key} has no \"Copyright\": describe the part in the table UNLISTED")
+        return {
+            "key": key,
+            "id": entry["Id"],
+            "name": " ".join(entry["Name"].split()),
+            "version": entry.get("Version", ""),
+            "source": entry.get("DownloadLocation") or entry.get("Homepage", ""),
+            "license": entry["License"],
+            "license id": entry["LicenseId"],
+            "copyright": [line.strip() for line in told.split("\n") if line.strip()],
+        }
+    told = re.findall(r"Copyright .*?(?=\"|$)", read_source(sources, key), re.MULTILINE)
+    if [line.strip() for line in told if re.search(r"\d", line)] != described["copyright"]:
+        raise Refused(f"{key}: its copyrights are {told}, not those of the table UNLISTED")
+    return {"key": key, "version": "", **described}
+
+
+def foreign_files(qt, module, version):
+    """The files of a module's libraries and plugins that are not under Qt's own licence nor by The Qt Company alone.
+
+    They are in Qt's list of its source, sbom/<module>-<version>.source.spdx of an installed Qt, with each file's licence
+    and copyrights. Files of Qt's build are no part of a library.
+    """
+    file = Path(qt) / "sbom" / f"{module}-{version}.source.spdx"
+    if not file.is_file():
+        raise Refused(f"{file} is missing: Qt's list of its source, which the ready-made Qt of qt.io has")
+    for block in file.read_text(encoding="utf-8").split("\nFileName: ./")[1:]:
+        name = block.split("\n", 1)[0]
+        found = re.search(r"\nFileCopyrightText: (?:<text>(.*?)</text>|(.*))", block, re.DOTALL)
+        holders = (found[1] or found[2] or "").split("\n") if found else []
+        if (
+            name.startswith("src/")
+            and not name.endswith((".cmake", "CMakeLists.txt", ".patch"))
+            and "\nLicenseInfoInFile: LicenseRef-Qt-Commercial\n" not in block
+            and any(line.strip() not in ("", "None", "NONE") and "The Qt Company" not in line for line in holders)
+        ):
+            yield f"{module}/{name}"
+
+
+GENERATE = "qt6_generate_wayland_protocol_client_sources"  # Qt's CMake function
+
+
+def overlooked(parts, parts_lists, sources):
+    """The parts in Qt's source that are neither in the text nor in the tables of those no shipped file holds."""
+    found = []
+    seen = set()
+    directories, files = set(), set()  # what the entries of the attribution files are about
+    for module, root in sources.items():
+        for file in sorted(root.rglob("qt_attribution.json")):
+            name = f"{module}/{file.relative_to(root).as_posix()}"
+            if name.split("/")[1] in ("tests", "examples"):
+                continue
+            for index, entry in enumerate(attribution_entries(sources, name)):
+                seen.add(entry["Id"])
+                if f"{name}#{index}" in parts:
+                    if entry["Id"] in ELSEWHERE_IN_QT:
+                        found.append(f"{entry['Id']} is in a shipped file, against the table ELSEWHERE_IN_QT")
+                elif entry["Id"] not in ELSEWHERE_IN_QT and entry["Id"] not in NOT_IN_THE_LIBRARIES:
+                    found.append(f"{entry['Name']} ({name}#{index}), of which Qt says: {entry.get('QtUsage', '')}")
+                directory = os.path.normpath(os.path.join(os.path.dirname(name), entry.get("Path", "")))
+                named = entry.get("Files", [])
+                if "/3rdparty/" in name or not named:
+                    directories.add(directory)
+                for one in named.split() if isinstance(named, str) else named:
+                    files.add(os.path.normpath(os.path.join(directory, one)))
+    found += [f"{one}: in a table of this script, but not in Qt's source" for one in
+              sorted((ELSEWHERE_IN_QT.keys() | NOT_IN_THE_LIBRARIES.keys()) - seen)]
+
+    directories |= ELSEWHERE_DIRECTORIES.keys() | {os.path.dirname(key) for key in UNLISTED}
+    for module in MODULES:
+        for name in foreign_files(parts_lists["linux"].qt, module, parts_lists["linux"].version):
+            if name not in files and not any(name.startswith(f"{directory}/") for directory in directories):
+                found.append(f"{name}, a file of others that no qt_attribution.json names")
+
+    # What Qt's Wayland libraries and plugins are generated from. Those in extensions/ are Qt's own.
+    holders = {parts_lists["linux"].packages[holder]["name"]
+               for holder in parts_lists["linux"].holders_of(shipped_files("linux", parts_lists["linux"].version))}
+    calls = 0
+    for file in sorted((sources["qtbase"] / "src" / "plugins" / "platforms" / "wayland").rglob("CMakeLists.txt")):
+        text = file.read_text(encoding="utf-8")
+        for target, body in re.findall(rf"^{GENERATE}\((\w+)(.*?)\)", text, re.MULTILINE | re.DOTALL):
+            calls += 1
+            for protocol in re.findall(r"/3rdparty/wayland/protocols/(\S+)/\S+\.xml", body):
+                known = [where for key, (_, where) in parts.items() if key.startswith(f"{PROTOCOLS}/{protocol}/")]
+                if target in holders and not any(target in where.get("linux", ()) for where in known):
+                    found.append(f"the Wayland protocol {protocol}, which Qt compiles into {target}")
+    if not calls:
+        found.append(f"no call of {GENERATE}() in Qt's source: does it have another name?")
+    return found
+
+
 # ---- The text ----------------------------------------------------------------------------------------------------------
 
 
@@ -243,25 +436,29 @@ def places_read(line):
 
 def license_texts(sources, part):
     """The licence files of a part in Qt's source, or the text of the licence itself where the part names no file."""
-    module, rest = part["key"].split("/", 1)
-    attribution, index = rest.rsplit("#", 1)
-    root = sources[module]
-    with open(root / attribution, encoding="utf-8") as file:
-        entries = json.load(file, strict=False)  # Qt's own files hold line breaks inside texts
-    entry = entries[int(index)] if isinstance(entries, list) else entries
-    if entry["Id"] != part["id"]:
-        raise Refused(f"{root / attribution}: the entry {index} is {entry['Id']}, not {part['id']}")
-    names = entry.get("LicenseFiles") or ([entry["LicenseFile"]] if entry.get("LicenseFile") else [])
-    files = [(root / attribution).parent / name for name in names]
-    if not files:
-        ids = [word for word in re.split(r"[\s()]+", part["license id"]) if word not in ("", "AND", "OR", "WITH")]
-        files = [root / "LICENSES" / f"{license_id}.txt" for license_id in ids]
+    module = part["key"].split("/", 1)[0]
+    name, _, index = part["key"].partition("#")
+    if name.endswith(".xml"):  # a protocol, whose element <copyright> holds the whole notice
+        notice = re.search(r"<copyright>\n(.*?)\n *</copyright>", read_source(sources, name), re.DOTALL)
+        if not notice:
+            raise Refused(f"{name} has no <copyright>")
+        files = {name: textwrap.dedent(notice[1])}
+    else:
+        named = []
+        if index:
+            entry = attribution_entries(sources, name)[int(index)]
+            if entry["Id"] != part["id"]:
+                raise Refused(f"{name}: the entry {index} is {entry['Id']}, not {part['id']}")
+            named = entry.get("LicenseFiles") or ([entry["LicenseFile"]] if entry.get("LicenseFile") else [])
+        paths = [os.path.normpath(os.path.join(os.path.dirname(name), file)).replace(os.sep, "/") for file in named]
+        if not paths:
+            ids = [word for word in re.split(r"[\s()]+", part["license id"]) if word not in ("", "AND", "OR", "WITH")]
+            paths = [f"{module}/LICENSES/{license_id}.txt" for license_id in ids]
+        files = {path: read_source(sources, path) for path in paths}
     texts = []
-    for file in files:
-        if not file.is_file():
-            raise Refused(f"{part['id']}: its licence text {file} is missing")
-        text = file.read_bytes().decode("utf-8").replace("\r\n", "\n").replace("\f", "")
-        texts.append((os.path.relpath(file, root.parent).replace(os.sep, "/"), text.strip("\n").rstrip()))
+    for file, text in files.items():
+        shown = f"{sources[module].name}/{file.split('/', 1)[1]}"
+        texts.append((shown, text.replace("\r\n", "\n").replace("\f", "").strip("\n").rstrip()))
     return texts
 
 
@@ -277,6 +474,16 @@ def notices(parts_lists, sources):
             if known[0] != part:
                 raise Refused(f"{part['id']}: Qt's parts lists of two systems describe it differently")
             known[1][system] = holders
+    for key, (system, holders, _) in UNLISTED.items():
+        if key in parts:
+            raise Refused(f"{key}: Qt's parts lists name it now: take it out of the table UNLISTED")
+        parts[key] = (unlisted_part(sources, key), {system: holders})
+    missing = overlooked(parts, parts_lists, sources)
+    if missing:
+        raise Refused(
+            "Qt's source has parts that the text would not name. Does a file of Qt in the packages hold them? Then they "
+            "go into the table UNLISTED, otherwise into ELSEWHERE_IN_QT or ELSEWHERE_DIRECTORIES:\n" + "\n".join(missing)
+        )
     ordered = sorted(parts.values(), key=lambda value: (value[0]["name"].lower(), value[0]["key"]))
 
     title = f"Third-party notices of Qt {version}"
@@ -291,7 +498,8 @@ def notices(parts_lists, sources):
     )
     out += [""]
     out += wrapped(
-        "It is made by tools/qt-notices of QtRocket's source from Qt's own lists of its parts and from Qt's source. The "
+        "It is made by tools/qt-notices of QtRocket's source from Qt's own lists of its parts, to which it adds what they "
+        "leave out, and from Qt's source. The "
         f"files of Qt in the packages, which it covers ({', '.join(MODULES)}):",
         "",
     )
@@ -374,8 +582,8 @@ def parts_read(text):
 # ---- The check ---------------------------------------------------------------------------------------------------------
 
 
-def differences_with(text, parts_list, system):
-    """What of an installed Qt the text does not say, or says otherwise."""
+def differences_with(text, parts_list, system, ships):
+    """What of an installed Qt the text does not say, or says otherwise. ships: the packages hold this very Qt."""
     version = re.match(r"Third-party notices of Qt (\S+)\n", text)
     if not version or version[1] != parts_list.version:
         return [f"the notices are of Qt {version[1] if version else '?'}, this Qt is {parts_list.version}"]
@@ -383,11 +591,22 @@ def differences_with(text, parts_list, system):
     told = {key: value for key, value in everywhere.items() if system in value[1]}
     held = parts_of_package(parts_list, system)
     found = []
+    for key, (where, holders, _) in UNLISTED.items():
+        if where != system:
+            continue
+        if key in held:
+            found.append(f"{key}: Qt's parts lists name it now: take it out of the table UNLISTED")
+        elif key not in told or told[key][1][system] != holders:
+            found.append(
+                f"not in the notices for {SYSTEMS[system]}, or in another place: {key}, in {', '.join(sorted(holders))}"
+            )
+        told.pop(key, None)
+        held.pop(key, None)
     for key in sorted(held.keys() | told.keys()):
         part = (held.get(key) or told.get(key))[0]
         name = f"{part['name']} ({key})"
         if key not in told:
-            if (system, part["id"]) in NOT_IN_OUR_BUILD and key in everywhere:
+            if (system, part["id"]) in NOT_IN_OUR_BUILD and key in everywhere and not ships:
                 print(f"note: {name}: in this Qt; {NOT_IN_OUR_BUILD[system, part['id']]}")
                 continue
             found.append(f"not in the notices for {SYSTEMS[system]}: {name}")
@@ -496,7 +715,7 @@ def main():
         raise Refused(f"{options.notices}: {error.strerror}") from error
     found = digest_difference(text)
     for system, parts_list in parts_lists.items():
-        found += [f"{SYSTEMS[system]}: {line}" for line in differences_with(text, parts_list, system)]
+        found += [f"{SYSTEMS[system]}: {line}" for line in differences_with(text, parts_list, system, options.package)]
         if options.package:
             found += package_differences(options.package, system, parts_list.version)
     if complete and options.sources and text != written_anew():
