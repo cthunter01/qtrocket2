@@ -20,6 +20,7 @@
 #include "QtRocket/gui/util/PreferencesOpener.h"
 #include "QtRocket/gui/util/SimulationDialogs.h"
 #include "QtRocket/gui/util/SimulationExecutor.h"
+#include "QtRocket/gui/util/StartupTimes.h"
 #include "QtRocket/gui/util/TemporaryFiles.h"
 #include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/material/Material.h"
@@ -78,7 +79,8 @@ class SettingsPreferences;
 ///    context of the designs over the motors, materials, preferences, presets and extensions, as
 ///    the command-line tool's (CliEnvironment);
 /// 9. the questions and messages (the UserPrompts it is given: the dialogs of the application,
-///    a scripted double in a test);
+///    a scripted double in a test), whose internal error dialog gets the facts for a bug report
+///    from the services from then on (UserPrompts::setSystemInformationSource());
 /// 10. the simulations' services (Milestone 4): the executor that runs them for every window
 ///    (GuiServices::simulationExecutor(): a PollingSimulationExecutor, the core's
 ///    SimulationRunner of max(1, hardware_concurrency()) threads polled by a timer of the GUI
@@ -106,6 +108,10 @@ class SettingsPreferences;
 ///    question, and at a window's first switch to 3D it answers unavailable on the offscreen and
 ///    the minimal platform (the GUI tests' and the program's ctests') and otherwise probes OpenGL
 ///    once (util/View3DBackend).
+/// What a bug report says of the start (util/SystemInformation) is kept with the startupData() of
+/// step 7: the UI scale, how many of the user's own thrust curves and component presets were read
+/// and how many files had problems, never which, and the times setStartupTimes() is given.
+///
 /// The user's files that could not be loaded and that OpenRocket shows a warning for are kept for
 /// the user (databaseProblems(): the start shows them after its first window).
 ///
@@ -210,6 +216,11 @@ public:
     {
         return m_startupData.motorDatabaseVersion;
     }
+
+    /// How long the start took, for the bug report (GuiServices::startupData(), which every copy of
+    /// the services sees). Whoever starts the program measures it and gives it here, as often as
+    /// there is more to say: the first window opens after the context is made.
+    void setStartupTimes(const StartupTimes& times) noexcept { m_startupData.startupTimes = times; }
 
     /// The simulations' services of step 10, as the services hand them out.
     [[nodiscard]] SimulationExecutor& simulationExecutor() const noexcept

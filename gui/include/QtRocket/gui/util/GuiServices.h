@@ -4,6 +4,9 @@
 #include <filesystem>
 #include <optional>
 
+#include "QtRocket/gui/util/StartupTimes.h"
+#include "QtRocket/gui/util/SystemInformation.h"
+
 namespace QtRocket
 {
 class ComponentPresetDatabase;
@@ -46,7 +49,8 @@ class View3DBackend;
 ///   materials, the preferences, the component presets, the simulation extensions).
 /// - prompts(): every modal question and message box.
 /// - startupData(): what the start found that the areas below the application show (StartupData),
-///   all of it none until setStartupData() is given some.
+///   all of it none until setStartupData() is given some. With the theme controller and the 3D
+///   backend it is what a bug report says of the session (SystemInformation::gather()).
 /// - simulationExecutor(): what runs the simulations off the GUI thread (SimulationExecutor:
 ///   the run dialog's runs and the design view's background estimate), the application's one
 ///   for every window;
@@ -98,6 +102,15 @@ public:
         /// The version of the bundled motor database (the database_version of its
         /// metadata.json), which the motor chooser shows ("Motor DB version:"); nullopt for none.
         std::optional<std::int64_t> motorDatabaseVersion;
+        /// For the bug report (util/SystemInformation), nullopt when the start has none (a test's):
+        /// the UI scale the program was started with, and how much of the user's own thrust curves
+        /// and component presets was loaded.
+        std::optional<double>                      uiScale              = std::nullopt;
+        std::optional<SystemInformation::UserData> userThrustCurves     = std::nullopt;
+        std::optional<SystemInformation::UserData> userComponentPresets = std::nullopt;
+        /// How long the start took, as far as it was measured by now
+        /// (ApplicationContext::setStartupTimes()).
+        StartupTimes startupTimes{};
     };
 
     GuiServices(Preferences& preferences, MaterialStorage& materials,

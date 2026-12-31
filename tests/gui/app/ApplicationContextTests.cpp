@@ -1,6 +1,7 @@
 #include "QtRocket/gui/app/ApplicationContext.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
@@ -15,16 +16,20 @@
 #include <vector>
 
 #include <QApplication>
+#include <QChar>
 #include <QCheckBox>
 #include <QCoreApplication>
 #include <QDir>
 #include <QEvent>
+#include <QFileInfo>
 #include <QObject>
 #include <QPoint>
 #include <QPointer>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QString>
 #include <QStringList>
+#include <QSysInfo>
 #include <QTest>
 #include <QTextDocument>
 #include <QThread>
@@ -32,6 +37,7 @@
 #include <Qt>
 #include <QtContainerFwd>
 #include <QtCore/qtestsupport_core.h>
+#include <QtEnvironmentVariables>
 #include <QtWidgets/qtestsupport_widgets.h>
 
 #include <gtest/gtest.h>
@@ -51,8 +57,11 @@
 #include "QtRocket/gui/main/WidgetUserPrompts.h"
 #include "QtRocket/gui/plot/SimulationPlot.h"
 #include "QtRocket/gui/settings/SettingsPreferences.h"
+#include "QtRocket/gui/util/BugReportText.h"
+#include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/GuiServices.h"
 #include "QtRocket/gui/util/MemoryPlotDefaults.h"
+#include "QtRocket/gui/util/PersonalPaths.h"
 #include "QtRocket/gui/util/PollingDecalFileWatcher.h"
 #include "QtRocket/gui/util/PollingSimulationExecutor.h"
 #include "QtRocket/gui/util/PreferencesOpener.h"
@@ -60,6 +69,8 @@
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/SimulationDialogs.h"
 #include "QtRocket/gui/util/SimulationExecutor.h"
+#include "QtRocket/gui/util/StartupTimes.h"
+#include "QtRocket/gui/util/SystemInformation.h"
 #include "QtRocket/gui/util/TemporaryFiles.h"
 #include "QtRocket/gui/util/ThemeController.h"
 #include "QtRocket/gui/util/UserPrompts.h"
@@ -830,6 +841,96 @@ TEST_F(ApplicationContextTest, AMissingMotorMetadataGivesNoVersion)
     const ApplicationContext& context = makeContext(nowhere);
     EXPECT_EQ(context.motorDatabaseVersion(), std::nullopt);
     EXPECT_EQ(context.services().startupData().motorDatabaseVersion, std::nullopt);
+}
+
+TEST_F(ApplicationContextTest, ABugReportGetsTheFactsOfTheStart)
+{
+    // One of the user's thrust curves and two presets, and a file of each kind that is broken.
+    storePreference("UIScaling", "1.25");
+    const std::filesystem::path user = "user";
+    static_cast<void>(directory().write(user / "ThrustCurves" / "good.eng", kUserMotor));
+    static_cast<void>(directory().write(user / "ThrustCurves" / "broken.eng", "junk\n"));
+    static_cast<void>(directory().write(user / "Components" / "broken.orc", "<not xml"));
+    static_cast<void>(directory().copy(QtRocket::Test::testDataDir() / "presets" / "legacy.orc",
+                                       user / "Components" / "legacy.orc"));
+    ApplicationContext& context = makeContext(withUserData(user));
+    // The copy of a window that was opened before the times were known.
+    const GuiServices  services = context.services();
+    const StartupTimes times{.application = std::chrono::milliseconds(90),
+                             .data        = std::chrono::milliseconds(150),
+                             .firstWindow = std::chrono::milliseconds(80)};
+    context.setStartupTimes(times);
+    const SystemInformation facts = SystemInformation::gather(services);
+    EXPECT_EQ(facts.userThrustCurves, (SystemInformation::UserData{.loaded = 1, .problems = 1}));
+    EXPECT_EQ(facts.userComponentPresets,
+              (SystemInformation::UserData{.loaded = 2, .problems = 1}));
+    EXPECT_EQ(facts.motorDatabaseVersion, context.motorDatabaseVersion());
+    EXPECT_EQ(facts.uiScale, 1.25);
+    EXPECT_EQ(facts.theme, ThemeController::Theme::AUTO);
+    EXPECT_EQ(facts.startupTimes, times);
+    // The tests run offscreen.
+    EXPECT_EQ(facts.graphics,
+              QStringLiteral("not available: ") +
+                  DesktopView3DBackend::platformReason(QStringLiteral("offscreen")));
+
+    // The internal error dialog has no services: the context gives its prompts the same facts.
+    EXPECT_EQ(prompts()->systemInformation().lines(), SystemInformation::gather(services).lines());
+}
+
+/// The names of the user's login (Linux and macOS, then Windows) and of the computer, but for one
+/// that is a word of @p system, the operating system's own name, or too short to say anything.
+[[nodiscard]] QStringList personalNames(const QString& system)
+{
+    const QString host = QSysInfo::machineHostName();
+    QStringList   names{QFileInfo(QDir::homePath()).fileName(), qEnvironmentVariable("USER"),
+                        qEnvironmentVariable("USERNAME"), host, host.section(QChar(u'.'), 0, 0)};
+    names.removeIf([&system](const QString& name) {
+        return name.size() < 3 || system.contains(name, Qt::CaseInsensitive);
+    });
+    names.removeDuplicates();
+    return names;
+}
+
+/// Those of @p names that @p text holds as words.
+[[nodiscard]] QStringList wordsIn(const QString& text, const QStringList& names)
+{
+    QStringList held;
+    for (const QString& name : names)
+    {
+        const QRegularExpression word(
+            QStringLiteral("\\b%1\\b").arg(QRegularExpression::escape(name)),
+            QRegularExpression::CaseInsensitiveOption);
+        if (word.match(text).hasMatch())
+        {
+            held.append(name);
+        }
+    }
+    return held;
+}
+
+TEST_F(ApplicationContextTest, ABugReportHasNoNameOfTheUserOrTheComputer)
+{
+    // The real computer's: a start with a file of the user's own, and an error that names a file in
+    // the home directory.
+    const std::filesystem::path user = "user";
+    static_cast<void>(directory().write(user / "ThrustCurves" / "secret.eng", kUserMotor));
+    const ApplicationContext& context = makeContext(withUserData(user));
+    const QString             home    = QDir::homePath();
+    Guard::Failure            failure;
+    failure.message =
+        QStringLiteral("cannot open %1/a.ork, %2").arg(home, QDir::toNativeSeparators(home));
+    const SystemInformation information = SystemInformation::gather(context.services());
+    const QString           text =
+        BugReportText::compose(information, failure, {}, PersonalPaths::ofThisComputer()).text;
+
+    EXPECT_EQ(wordsIn(text, personalNames(information.operatingSystem)), QStringList())
+        << text.toStdString();
+    EXPECT_TRUE(QDir(home).isRoot() ||
+                text.contains(QStringLiteral("Message: cannot open ~/a.ork, ~\n")))
+        << text.toStdString();
+    EXPECT_FALSE(text.contains(QStringLiteral("secret"))) << text.toStdString();
+    EXPECT_FALSE(text.contains(QtStrings::fromPath(directory().path()))) << text.toStdString();
+    EXPECT_FALSE(text.contains(QCoreApplication::applicationDirPath())) << text.toStdString();
 }
 
 }  // namespace

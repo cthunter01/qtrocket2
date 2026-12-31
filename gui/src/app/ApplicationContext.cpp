@@ -1,5 +1,6 @@
 #include "QtRocket/gui/app/ApplicationContext.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <filesystem>
 #include <memory>
@@ -20,11 +21,13 @@
 #include "QtRocket/gui/dialogs/simulation/LandingDispersionDialog.h"
 #include "QtRocket/gui/dialogs/simulation/SimulationConfigDialog.h"
 #include "QtRocket/gui/settings/SettingsPreferences.h"
+#include "QtRocket/gui/settings/UiPreferences.h"
 #include "QtRocket/gui/util/PollingSimulationExecutor.h"
 #include "QtRocket/gui/util/PreferencesOpener.h"
 #include "QtRocket/gui/util/PreferencesTab.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/SimulationDialogs.h"
+#include "QtRocket/gui/util/SystemInformation.h"
 #include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/material/BuiltinMaterials.h"
 #include "QtRocket/material/MaterialPreferences.h"
@@ -178,10 +181,13 @@ ApplicationContext::ApplicationContext(std::unique_ptr<SettingsPreferences> pref
     makeUserDirectories();
     loadMotorDatabase();
     loadComponentPresets();
-    m_startupData = {.defaultUserThrustCurveDirectory = m_dataPaths.userThrustCurveDirectory(),
-                     .defaultUserComponentDirectory   = m_dataPaths.userComponentDirectory(),
-                     .motorDatabaseVersion =
-                         MotorDatabaseMetadataIO::readDatabaseVersion(m_dataPaths.motorMetadata())};
+    // The loads have counted the user's files in m_startupData already.
+    m_startupData.defaultUserThrustCurveDirectory = m_dataPaths.userThrustCurveDirectory();
+    m_startupData.defaultUserComponentDirectory   = m_dataPaths.userComponentDirectory();
+    m_startupData.motorDatabaseVersion =
+        MotorDatabaseMetadataIO::readDatabaseVersion(m_dataPaths.motorMetadata());
+    // The program took it from the same store before it made the QApplication (gui/main.cpp).
+    m_startupData.uiScale = UiPreferences::uiScale(*m_preferences);
     m_services.setStartupData(m_startupData);
     m_loadingContext.setMotorFinder(&m_motorFinder);
     m_loadingContext.setApplicationMaterials(&m_materials);
@@ -202,6 +208,8 @@ ApplicationContext::ApplicationContext(std::unique_ptr<SettingsPreferences> pref
     m_services.setTemporaryFiles(&m_temporaryFiles);
     // Step 12: no probe here.
     m_services.setView3DBackend(&m_view3DBackend);
+    // Step 9, once the services are whole.
+    m_prompts->setSystemInformationSource([this] { return SystemInformation::gather(m_services); });
 }
 
 ApplicationContext::~ApplicationContext() = default;
@@ -256,10 +264,14 @@ void ApplicationContext::loadMotorDatabase()
                 return m_preferences->getUserThrustCurveFiles(directory);
             });
         const std::size_t bundledProblems = loader.getProblems().size();
+        const int         bundledMotors   = loader.getMotorCount();
         loader.loadUserDefinedMotors(files);
         const std::span<const MotorDatabaseLoader::Problem> problems =
             std::span(loader.getProblems()).subspan(bundledProblems);
         m_userThrustCurveProblems.assign(problems.begin(), problems.end());
+        m_startupData.userThrustCurves = {
+            .loaded   = static_cast<std::size_t>(loader.getMotorCount() - bundledMotors),
+            .problems = problems.size()};
         for (const MotorDatabaseLoader::Problem& problem : problems)
         {
             if (problem.refusedFile)
@@ -281,13 +293,19 @@ void ApplicationContext::loadComponentPresets()
     {
         loader.loadPresetComponents(*bundled);
     }
+    const std::size_t bundledPresets = loader.getPresetCount();
     loader.loadUserComponents(userFiles(
         *m_preferences, PreferenceKeys::kUserComponentPresetsKey,
         m_dataPaths.userComponentDirectory(), [this](const std::filesystem::path& directory) {
             return m_preferences->getUserComponentPresetFiles(directory);
         }));
-    m_presets                 = loader.takeDatabase();
-    m_componentPresetProblems = loader.getProblems();
+    m_presets                          = loader.takeDatabase();
+    m_componentPresetProblems          = loader.getProblems();
+    m_startupData.userComponentPresets = {
+        .loaded   = loader.getPresetCount() - bundledPresets,
+        .problems = static_cast<std::size_t>(std::ranges::count(
+            m_componentPresetProblems, ComponentPresetDatabaseLoader::Origin::USER,
+            &ComponentPresetDatabaseLoader::Problem::origin))};
     for (const ComponentPresetDatabaseLoader::Problem& problem : m_componentPresetProblems)
     {
         // showLoadingErrorDialog() of loadUserFile() and loadUserDirectory().

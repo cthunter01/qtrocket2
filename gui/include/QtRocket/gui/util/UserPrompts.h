@@ -16,6 +16,7 @@
 #include "QtRocket/file/svg/SvgExportOptions.h"
 #include "QtRocket/gui/util/CsvOptionValues.h"
 #include "QtRocket/gui/util/Guard.h"
+#include "QtRocket/gui/util/SystemInformation.h"
 #include "QtRocket/material/Material.h"
 #include "QtRocket/material/MaterialGroup.h"
 #include "QtRocket/motor/IgnitionEvent.h"
@@ -1331,6 +1332,22 @@ public:
     /// acts on the answer.
     [[nodiscard]] virtual InternalErrorAnswer showInternalError(QWidget*              parent,
                                                                 const Guard::Failure& failure) = 0;
+
+    /// Where systemInformation() gets the facts from.
+    using SystemInformationSource = std::function<SystemInformation()>;
+
+    /// Makes systemInformation() ask @p source from now on (an empty one: none). The application's
+    /// services give one (app/ApplicationContext), which goes with the prompts they own. What it
+    /// refers to must outlive its use here.
+    void setSystemInformationSource(SystemInformationSource source);
+
+    /// The facts for the bug report of an internal error, gathered now: a source's, the services'
+    /// facts among them, or without one what the program knows alone (SystemInformation::gather():
+    /// an error of the start, before there are services, app/StartupGuard).
+    [[nodiscard]] SystemInformation systemInformation() const;
+
+private:
+    SystemInformationSource m_systemInformation;
 };
 
 }  // namespace QtRocket::Gui

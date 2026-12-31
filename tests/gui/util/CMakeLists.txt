@@ -1,6 +1,7 @@
 # The tests of the GUI area util (gui/src/util): XTests.cpp for the class X, lower_snake_case_tests.cpp
 # for tests about no one class, in alphabetical order (ignoring case).
 target_sources(QtRocket_gui_tests PRIVATE
+    BugReportTextTests.cpp
     BuildInfoTests.cpp
     CaliperColorsTests.cpp
     ColorConversionTests.cpp
@@ -33,13 +34,16 @@ target_sources(QtRocket_gui_tests PRIVATE
     SimulationIconsTests.cpp
     SimulationStatusColorsTests.cpp
     SimulationStatusTextTests.cpp
+    StartupTimesTests.cpp
     SvgIconEngineTests.cpp
     SvgPictures.cpp
+    SystemInformationTests.cpp
     TableSortKeysTests.cpp
     TemporaryFilesTests.cpp
     TextureCreationServiceTests.cpp
     ThemeColorsTests.cpp
     ThemePalettesTests.cpp
+    UserPromptsTests.cpp
     View3DBackendTests.cpp
     WaitCursorTests.cpp
 )

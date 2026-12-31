@@ -1,6 +1,7 @@
 # GUI area util: helpers every other area may use (ownership, strings, icons, services and the like).
 # Each source with its header (${gui_include_dir}/util/X.h): AUTOMOC reads only the headers listed here.
 target_sources(QtRocket_gui PRIVATE
+    BugReportText.cpp ${gui_include_dir}/util/BugReportText.h
     BuildInfo.cpp ${gui_include_dir}/util/BuildInfo.h
     CaliperColors.cpp ${gui_include_dir}/util/CaliperColors.h
     ColorConversion.cpp ${gui_include_dir}/util/ColorConversion.h
@@ -39,14 +40,16 @@ target_sources(QtRocket_gui PRIVATE
     SimulationIcons.cpp ${gui_include_dir}/util/SimulationIcons.h
     SimulationStatusColors.cpp ${gui_include_dir}/util/SimulationStatusColors.h
     SimulationStatusText.cpp ${gui_include_dir}/util/SimulationStatusText.h
+    StartupTimes.cpp ${gui_include_dir}/util/StartupTimes.h
     SvgIconEngine.cpp ${gui_include_dir}/util/SvgIconEngine.h
+    SystemInformation.cpp ${gui_include_dir}/util/SystemInformation.h
     TableSortKeys.cpp ${gui_include_dir}/util/TableSortKeys.h
     TemporaryFiles.cpp ${gui_include_dir}/util/TemporaryFiles.h
     TextureCreationService.cpp ${gui_include_dir}/util/TextureCreationService.h
     ThemeColors.cpp ${gui_include_dir}/util/ThemeColors.h
     ${gui_include_dir}/util/ThemeController.h
     ThemePalettes.cpp ${gui_include_dir}/util/ThemePalettes.h
-    ${gui_include_dir}/util/UserPrompts.h
+    UserPrompts.cpp ${gui_include_dir}/util/UserPrompts.h
     ${gui_include_dir}/util/View3DAvailability.h
     View3DBackend.cpp ${gui_include_dir}/util/View3DBackend.h
     ${gui_include_dir}/util/View3DFrame.h
