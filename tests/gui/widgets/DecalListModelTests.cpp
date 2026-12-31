@@ -49,6 +49,7 @@
 #include "binding/BindingTestSupport.h"
 #include "configdialog/ConfigDialogTestSupport.h"
 #include "document/TestAttachments.h"
+#include "util/SvgPictures.h"
 #include "widgets/DecalTestSupport.h"
 
 namespace QtRocket::Gui
@@ -436,6 +437,29 @@ TEST_F(DecalListModelTest, PreviewPicturesFitIntoTheirBoundNeverEnlarged)
     EXPECT_EQ(missing.title, QStringLiteral("decals/missing.png"));
     EXPECT_FALSE(missing.placeholder);
     EXPECT_TRUE(missing.image.isNull());
+}
+
+TEST_F(DecalListModelTest, AnSvgPictureIsListedWithoutAPicture)
+{
+    const ExampleDesign example(ExampleDesign::kSimpleModelRocket);
+    OpenRocketDocument& document = example.document();
+    for (const Gui::Test::SvgPicture& picture : Gui::Test::svgPictures())
+    {
+        static_cast<void>(document.getDecalImage(
+            std::make_shared<QtRocket::Test::MemoryAttachment>(picture.name, picture.bytes)));
+    }
+    const AppearanceSection section(componentNamed(document, "Nose cone"));
+    const DecalListModel    model(document, section.selection(), Side::OUTSIDE, nullptr);
+    EXPECT_FALSE(
+        model.previewData(rowOf(model, QStringLiteral("decals/BodyStripe.png"))).image.isNull());
+    for (const Gui::Test::SvgPicture& picture : Gui::Test::svgPictures())
+    {
+        const DecalListModel::PreviewData data =
+            model.previewData(rowOf(model, QString::fromStdString(picture.name)));
+        EXPECT_EQ(data.title.toStdString(), picture.name);
+        EXPECT_FALSE(data.placeholder) << picture.name;
+        EXPECT_TRUE(data.image.isNull()) << picture.name;
+    }
 }
 
 TEST_F(DecalListModelTest, PreviewSizeScalesDownToTheBoundAndRoundsEachSide)

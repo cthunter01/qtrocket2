@@ -1,5 +1,5 @@
 # The Windows package (included by cmake/Packaging.cmake): one .zip with both programs in bin/, Qt's DLLs beside them, its
-# plugins in plugins/ and the data and documents in share/.
+# plugins in plugins/, the data and documents in share/, and at the top what to read before the first start.
 set(QTROCKET_APP_COMPONENTS gui cli data docs rocketplot_licenses deploy)
 
 if(QTROCKET_BUILD_GUI AND QTROCKET_DEPLOY_QT)
@@ -29,6 +29,10 @@ if(QTROCKET_BUILD_GUI AND QTROCKET_DEPLOY_QT)
         # As for QtRocket (Target.cmake): the tests run offscreen, and this program is made after Target.cmake.
         qt_import_plugins(QtRocket_gui_tests INCLUDE Qt6::QOffscreenIntegrationPlugin EXCLUDE Qt6::QSvgPlugin)
     endif()
+    # The questions Windows asks about a program that is not signed. CRLF: its older editors show nothing else as a new line.
+    configure_file("${QTROCKET_PACKAGING_DIR}/READ ME FIRST.txt.in" "${CMAKE_CURRENT_BINARY_DIR}/READ ME FIRST.txt"
+                   @ONLY NEWLINE_STYLE CRLF)
+    install(FILES "${CMAKE_CURRENT_BINARY_DIR}/READ ME FIRST.txt" DESTINATION . COMPONENT deploy)
 endif()
 
 # Windows' "Extract All" makes a folder named after the .zip, so there is none inside it.

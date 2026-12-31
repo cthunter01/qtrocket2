@@ -1,0 +1,37 @@
+// What Windows shows of @packaged_program@.exe: its icon, and its version under Properties > Details (Target.cmake). No
+// header is included, so that every resource compiler can read this file; the numbers are winver.h's VOS_NT_WINDOWS32 and
+// VFT_APP. The file is UTF-8:
+#pragma code_page(65001)
+
+// Qt gives its windows the icon of this name (QWindowsWindowClassRegistry); Explorer takes the first one there is.
+IDI_ICON1 ICON "@QTROCKET_PACKAGING_DIR@/icon-windows.ico"
+
+1 VERSIONINFO
+FILEVERSION     @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+PRODUCTVERSION  @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+FILEFLAGSMASK   0x3FL
+FILEFLAGS       0x0L
+FILEOS          0x40004L
+FILETYPE        0x1L
+FILESUBTYPE     0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        // English (United States), Unicode
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName",      "@PROJECT_NAME@"
+            VALUE "FileDescription",  "@program_description@"
+            VALUE "FileVersion",      "@PROJECT_VERSION@"
+            VALUE "InternalName",     "@packaged_program@"
+            VALUE "LegalCopyright",   "@program_copyright@"
+            VALUE "OriginalFilename", "@packaged_program@.exe"
+            VALUE "ProductName",      "@PROJECT_NAME@"
+            VALUE "ProductVersion",   "@PROJECT_VERSION@"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END

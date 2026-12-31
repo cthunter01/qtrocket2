@@ -59,6 +59,7 @@
 #include "TestTempDir.h"
 #include "dialogs/DesignTabSurfaceLines.h"
 #include "document/TestAttachments.h"
+#include "util/SvgPictures.h"
 #include "widgets/DecalTestSupport.h"
 
 namespace QtRocket::Gui
@@ -174,6 +175,20 @@ TEST_F(ExportDecalSelectionDialogTest, PreviewFallsBackWhenImageBytesCannotBeRea
     const QLabel&                    preview = dialog.previewLabel();
     EXPECT_TRUE(preview.pixmap().isNull());
     EXPECT_TRUE(preview.text().contains(QStringLiteral("Preview unavailable.")));
+}
+
+TEST_F(ExportDecalSelectionDialogTest, AnSvgPictureHasNoPreviewButIsOffered)
+{
+    ScriptedUserPrompts prompts;
+    for (const Gui::Test::SvgPicture& picture : Gui::Test::svgPictures())
+    {
+        const std::shared_ptr<DecalImage> decal = decalOf(picture.name, picture.bytes);
+        const ExportDecalSelectionDialog  dialog({decal}, prompts);
+        EXPECT_TRUE(dialog.previewLabel().pixmap().isNull()) << picture.name;
+        EXPECT_EQ(dialog.previewLabel().text(), QStringLiteral("Preview unavailable."))
+            << picture.name;
+        EXPECT_EQ(dialog.selectedDecals(), Decals{decal}) << picture.name;
+    }
 }
 
 TEST_F(ExportDecalSelectionDialogTest, SelectNoneAndSelectAllButtonsUpdateTheSelectionModel)

@@ -1,0 +1,25 @@
+QtRocket @PROJECT_VERSION@ for Windows
+
+1. If you see this inside the zip file, close it, right-click the zip and
+   choose "Extract All". QtRocket does not start from inside the zip.
+
+2. Open the folder "bin" and start QtRocket.exe.
+
+3. If "Windows protected your PC" appears, click "More info", then
+   "Run anyway".
+
+Why Windows asks: QtRocket is not code-signed, so Windows does not know who
+made it. That does not mean something bad was found, and it is no promise
+that all is well. Continue only if this file comes from
+
+    https://github.com/cthunter01/qtrocket2/releases
+
+There you also find the checksums to compare your download with.
+
+If Windows says "Smart App Control blocked an app that may be unsafe":
+QtRocket does not run on this PC for now. There is no exception for a single
+program, and we do not suggest turning the protection off for QtRocket.
+
+If your virus scanner names a threat: do not start QtRocket. Please tell us:
+
+    https://github.com/cthunter01/qtrocket2/issues
