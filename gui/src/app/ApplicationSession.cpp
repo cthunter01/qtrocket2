@@ -84,8 +84,7 @@ ApplicationSession::ApplicationSession(Application&                        appli
         m_recentFiles = std::make_unique<RecentFiles>(m_context->services().preferences());
         m_windows =
             std::make_unique<WindowManager>(m_context->services(), options.lastWindowBehaviour);
-        connect(m_windows.get(), &WindowManager::exitRequested, this,
-                [this] { Q_EMIT exitRequested(0); });
+        connect(m_windows.get(), &WindowManager::exitRequested, this, [this] { requestExit(0); });
         m_configDialogRequests = std::make_unique<ConfigDialogRequests>(*m_windows);
         // BasicFrame's Tools menu: each item's request file serves it (and enables it).
         m_componentAnalysisRequests = std::make_unique<ComponentAnalysisRequests>(*m_windows);
@@ -140,13 +139,14 @@ ApplicationSession::ApplicationSession(Application&                        appli
             connect(m_windows.get(), &WindowManager::windowOpened, this, options.firstWindowShown,
                     Qt::SingleShotConnection);
         }
-        if (!openFiles(options.files, nullptr))
+        if (!openFiles(options.files, nullptr) && !m_exitWhileStarting.has_value())
         {
             reopenIfNoWindow();
         }
 
         // 5. What the user is to know of the start.
-        if (const std::vector<MainWindow*> open = m_windows->windows(); !open.empty())
+        if (const std::vector<MainWindow*> open = m_windows->windows();
+            !open.empty() && !m_exitWhileStarting.has_value())
         {
             showStartupProblems(*open.back());
         }
@@ -157,6 +157,15 @@ ApplicationSession::ApplicationSession(Application&                        appli
             QTimer::singleShot(std::chrono::milliseconds(0), this,
                                guarded([this] { static_cast<void>(m_windows->quit()); },
                                        QStringLiteral("Quit after start")));
+        }
+
+        // 7. An exit asked for until now, which nobody could hear.
+        m_starting = false;
+        if (m_exitWhileStarting.has_value())
+        {
+            QTimer::singleShot(
+                std::chrono::milliseconds(0), this,
+                [this, returnCode = *m_exitWhileStarting] { Q_EMIT exitRequested(returnCode); });
         }
     }
     catch (...)
@@ -254,7 +263,19 @@ void ApplicationSession::showInternalError(const Guard::Failure& failure)
     if (m_context->prompts().showInternalError(parent, failure) ==
         UserPrompts::InternalErrorAnswer::QUIT)
     {
-        Q_EMIT exitRequested(kInternalErrorExitCode);
+        requestExit(kInternalErrorExitCode);
+    }
+}
+
+void ApplicationSession::requestExit(int returnCode)
+{
+    if (!m_starting)
+    {
+        Q_EMIT exitRequested(returnCode);
+    }
+    else if (!m_exitWhileStarting.has_value())
+    {
+        m_exitWhileStarting = returnCode;
     }
 }
 

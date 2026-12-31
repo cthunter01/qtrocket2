@@ -434,6 +434,46 @@ TEST_F(ApplicationSessionTest, AQuitEventClosesTheWindowsAsFileQuitDoes)
     EXPECT_EQ(exits.at(0).at(0).toInt(), 0);
 }
 
+TEST_F(ApplicationSessionTest, AQuitDuringAMessageOfTheStartEndsTheApplicationOnceItsEventLoopRuns)
+{
+    // Nobody hears exitRequested() while the constructor runs, and the start would go on: without a
+    // window, or with a New design nobody asked for.
+    auto                            hooked   = std::make_unique<Gui::Test::HookedUserPrompts>();
+    Gui::Test::ScriptedUserPrompts& scripted = hooked->scripted();
+    hooked->beforeNextMessage([] { EXPECT_TRUE(sendQuit()); });
+    ApplicationSession::Options startOptions = options();
+    startOptions.files                       = {directory().resolve("missing.ork")};
+    const ApplicationSession& session =
+        start(makeContext(std::move(hooked), scripted), startOptions);
+    QSignalSpy exits(&session, &ApplicationSession::exitRequested);
+    EXPECT_EQ(session.windows().windowCount(), 0U);
+    ASSERT_EQ(scripted.prompts().size(), 1U);
+    EXPECT_EQ(scripted.prompts().front().texts.value(1),
+              QStringLiteral("File not found: missing.ork"));
+
+    ASSERT_TRUE(exits.wait());
+    EXPECT_EQ(exits.count(), 1);
+    EXPECT_EQ(exits.at(0).at(0).toInt(), 0);
+}
+
+TEST_F(ApplicationSessionTest, QuitInAnErrorDialogOfTheStartEndsTheApplicationWithItsExitCode)
+{
+    auto                            hooked   = std::make_unique<Gui::Test::HookedUserPrompts>();
+    Gui::Test::ScriptedUserPrompts& scripted = hooked->scripted();
+    hooked->beforeNextMessage([] { Guard::reportErrorCondition(QStringLiteral("a broken icon")); });
+    scripted.answerInternalError(UserPrompts::InternalErrorAnswer::QUIT);
+    ApplicationSession::Options startOptions = options();
+    startOptions.files                       = {directory().resolve("missing.ork")};
+    const ApplicationSession& session =
+        start(makeContext(std::move(hooked), scripted), startOptions);
+    QSignalSpy exits(&session, &ApplicationSession::exitRequested);
+    EXPECT_EQ(scripted.prompts().size(), 2U);
+
+    ASSERT_TRUE(exits.wait());
+    EXPECT_EQ(exits.count(), 1);
+    EXPECT_EQ(exits.at(0).at(0).toInt(), ApplicationSession::kInternalErrorExitCode);
+}
+
 TEST_F(ApplicationSessionTest, AFileTheSystemAsksToOpenTakesThePlaceOfTheNewDesign)
 {
     // OSXSetup's open-file handler: BasicFrame.open(file, lastFrameInstance).

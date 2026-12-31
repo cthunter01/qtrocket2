@@ -70,7 +70,10 @@ class MainWindow;
 ///    preset files that could not be loaded (UserPrompts::showDatabaseProblems(), one message
 ///    for all, with the texts of OpenRocket's warnings);
 /// 6. for the tests of the program: with Options::quitAfterStart, a quit as File > Quit does
-///    as soon as the event loop runs.
+///    as soon as the event loop runs;
+/// 7. an exit asked for in one of the questions and messages until now (Quit in the internal error
+///    dialog, a quit of the platform) is requested once the event loop runs (exitRequested());
+///    after it, no New design was opened and no problem of the start shown.
 ///
 /// Deviations: a report from another thread does not wait for the dialog (SwingExceptionHandler
 /// waits for an uncaught exception's, invokeAndWait()), so that a worker the GUI thread waits for
@@ -198,12 +201,16 @@ Q_SIGNALS:
     /// The event loop is to end with @p returnCode: 0 when the windows were closed (the last
     /// one on Linux and Windows, or all of them by Quit), kInternalErrorExitCode when the user
     /// quit from the internal error dialog. main() connects it to QCoreApplication::exit(),
-    /// queued, so that the slot that asked returns first.
+    /// queued, so that the slot that asked returns first. An exit asked for while the constructor
+    /// runs, in an error dialog or a message of the start, comes from the event loop afterwards.
     void exitRequested(int returnCode);
 
 private:
     /// The error hook: the internal error dialog, and its Quit.
     void showInternalError(const Guard::Failure& failure);
+    /// exitRequested(@p returnCode), after the constructor when it still runs: nobody can be
+    /// connected before.
+    void requestExit(int returnCode);
     /// What the user is to know of the start (step 5 of the class comment), over @p window:
     /// showMotorDatabaseProblems(), then showDatabaseProblems() (unless the window was closed
     /// meanwhile).
@@ -250,6 +257,10 @@ private:
     bool m_reopening{false};
     /// Whether openFiles() runs.
     bool m_openingFiles{false};
+    /// Whether the constructor runs, and the first exit asked for meanwhile: no further window or
+    /// message of the start is opened then.
+    bool               m_starting{true};
+    std::optional<int> m_exitWhileStarting;
 };
 
 }  // namespace QtRocket::Gui
