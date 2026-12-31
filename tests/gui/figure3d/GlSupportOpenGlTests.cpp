@@ -3,7 +3,8 @@
 // probes: the platform gate is bypassed through the backend's injected platform name), finds what
 // the fixture's context is, builds OpenRocket's main program and gives the fixture's context back;
 // its verdict follows the profile (the offscreen platform's GLX gives a compatibility profile
-// whatever is asked, xcb, cocoa and windows the core profile); the backend probes once.
+// whatever is asked, xcb, cocoa and windows the core profile) and, on macOS 26 and newer, the
+// renderer (Qt refuses Apple's software renderer in windows); the backend probes once.
 
 #include <QOpenGLContext>
 #include <QOpenGLFunctions_3_2_Core>
@@ -46,11 +47,13 @@ struct CountingRealProbe
 };
 
 /// Expects @p availability to be the verdict on a context like the fixture's (@p info): available
-/// with the core profile, else unavailable for the compatibility profile.
+/// with the core profile, unless Qt refuses its renderer in windows, else unavailable for the
+/// compatibility profile.
 void expectVerdictOfTheProfile(const View3DAvailability& availability,
                                const OpenGlContextInfo&  info)
 {
-    EXPECT_EQ(availability.available, isCoreProfile(info))
+    const bool refused = GlSupport::qtRefusesWidgetsHere(QString::fromStdString(info.renderer));
+    EXPECT_EQ(availability.available, isCoreProfile(info) && !refused)
         << availability.reason.toStdString() << " (" << info.version << ")";
     EXPECT_EQ(availability.renderer.toStdString(), info.renderer);
     EXPECT_EQ(availability.version.toStdString(), info.version);

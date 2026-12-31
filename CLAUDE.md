@@ -39,7 +39,9 @@ with GoogleTest. Cross-platform: Linux (GCC, Clang), macOS (Apple Clang) and Win
   `tsan` llvmpipe on one thread, `LP_NUM_THREADS=0`, as its own worker threads race where TSan cannot see); by hand:
   `QTROCKET_TEST_OPENGL=1 QT_QPA_PLATFORM=offscreen xvfb-run -a build/clang-debug/bin/QtRocket_gui_tests
   --gtest_filter='*OpenGl*.*'` (without `QT_QPA_PLATFORM` the test program takes offscreen; it keeps Xvfb's
-  `DISPLAY` only with `QTROCKET_TEST_OPENGL`); macOS: cocoa with Apple's software renderer; Windows:
+  `DISPLAY` only with `QTROCKET_TEST_OPENGL`); macOS: cocoa with Apple's software renderer (from
+  macOS 26 on Qt refuses it in a `QOpenGLWidget`, `GlSupport::qtRefusesWidgets()`: the suites that show one skip);
+  Windows:
   `QT_OPENGL=software` (`opengl32sw.dll`, whose Mesa 11.2.2, the same in Qt 6.12.1 as in 6.8.3, gives OpenGL 3.0 without
   the core profile: the suites skip, and CI's Windows job leaves them out). Without a context it skips, and fails where
   `QTROCKET_REQUIRE_OPENGL` is set (Linux CI); `-DQTROCKET_OPENGL_TESTS=OFF` (or that environment variable, OFF, at

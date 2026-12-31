@@ -42,6 +42,9 @@ struct GlProbeReport
     /// an offscreen context under X11 reports the format asked for in QOpenGLContext::format(),
     /// not the one it got.
     int profileMask = 0;
+    /// Whether Qt draws no OpenGL in a window with this context's renderer
+    /// (GlSupport::qtRefusesWidgets()), although the context works.
+    bool widgetsRefused = false;
     /// GL_MAX_TEXTURE_SIZE: the largest texture's width and height, in texels, when the context
     /// has OpenGL 3.2 core functions, else 0. The 3D view's texture lookup takes it
     /// (DecalTextureLookup: an image larger is not drawn, as OpenRocket's Texture checks it).

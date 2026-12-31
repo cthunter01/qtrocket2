@@ -154,7 +154,8 @@ the core's and the GUI's halves), macOS (`ci-clang`) and Windows (`ci-msvc`), wi
 on Linux (Arch Linux's packages) and Qt 6.12.1, the oldest Qt supported, on macOS and Windows. A ninth job checks
 the formatting (clang-format). A push to a branch named `packaging/...` starts none of them. The tests that draw with
 OpenGL (`gui.opengl`) run on Linux under Xvfb (Mesa's llvmpipe) and must pass there; macOS runs them too (Apple's
-software renderer), and skips them where no OpenGL context can be made. Windows CI leaves them out: Qt's software
+software renderer), and skips them where no OpenGL context can be made, and those that need a window on macOS 26 and
+newer, where Qt refuses that renderer in one. Windows CI leaves them out: Qt's software
 OpenGL there (opengl32sw) is OpenGL 3.0, without the 3.2 core profile the 3D view needs.
 The `tsan` preset runs in no CI job: it is run locally after a change to the simulations or their threads.
 

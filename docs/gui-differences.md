@@ -1884,7 +1884,8 @@ there are 192 to 198, 209, 230 to 254 and 263 (see Printing among the bugs above
   separator line, which cannot be chosen; OpenRocket draws a separator entry of its own (`figure/RocketPanel.h`).
 - The pan mode's toggle, beside the zoom buttons, is a tool button like them: pressed, it has the platform
   style's look, where OpenRocket's theme outlines and tints it in purple (`figure/RocketPanel.h`).
-- When OpenGL cannot show the 3D view (no OpenGL 3.2 with the core profile, a shader the driver refuses), the
+- When OpenGL cannot show the 3D view (no OpenGL 3.2 with the core profile, a shader the driver refuses, macOS 26
+  or newer without a graphics processor, as in a virtual machine, where Qt refuses Apple's software OpenGL), the
   view shows OpenRocket's "3D view unavailable" with the first sentence of its detail followed by the reason,
   where OpenRocket sends the user to its debug log. It shows it also when OpenGL fails while the view draws,
   where OpenRocket reports an internal error and its view stops without the panel, and an OpenGL error left over

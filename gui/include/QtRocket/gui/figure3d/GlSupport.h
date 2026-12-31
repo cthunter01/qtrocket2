@@ -3,6 +3,7 @@
 #include <array>
 #include <string_view>
 
+#include <QOperatingSystemVersion>
 #include <QString>
 
 #include "QtRocket/gui/figure3d/GlProbeReport.h"
@@ -53,9 +54,22 @@ public:
     /// never on the offscreen or the minimal platform but in a gl suite.
     [[nodiscard]] static GlProbeReport probe();
 
+    /// Whether Qt refuses to draw OpenGL in a window with the renderer @p renderer (GL_RENDERER) on
+    /// @p system, in a program for Apple silicon when @p appleSilicon: Apple's software renderer on
+    /// macOS 26 and newer, where it crashes in common operations (Qt 6.12.1,
+    /// QCocoaIntegration::hasCapability(OpenGL)). A Mac without a graphics processor for macOS has
+    /// it, as a virtual machine. A QOpenGLWidget then warns and shows nothing, although its context
+    /// works, and Qt has no public function that says so before. A pure function.
+    [[nodiscard]] static bool qtRefusesWidgets(const QString&                 renderer,
+                                               const QOperatingSystemVersion& system,
+                                               bool                           appleSilicon);
+    /// qtRefusesWidgets() on this machine.
+    [[nodiscard]] static bool qtRefusesWidgetsHere(const QString& renderer);
+
     /// Whether @p report allows a 3D view: a context was made, it is desktop OpenGL with OpenGL
     /// 3.2 core functions, its version is 3.2 or newer, its profile is the core profile
-    /// (GL_CONTEXT_PROFILE_MASK) and the main program was built; else the reason (in English,
+    /// (GL_CONTEXT_PROFILE_MASK), Qt draws it in a window (qtRefusesWidgets()) and the main program
+    /// was built; else the reason (in English,
     /// with the driver's version and log where they say why, and for a context that could not be
     /// made Qt's warnings, "<failure> (Qt: <warnings>)"). The renderer and version are the
     /// context's whenever one was made. A pure function.

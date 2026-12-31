@@ -26,6 +26,7 @@
 
 #include "GuiTestSupport.h"
 #include "QtRocket/gui/figure3d/GlFunctions.h"
+#include "QtRocket/gui/figure3d/GlSupport.h"
 #include "QtRocket/gui/figure3d/QtMessageHold.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Error.h"
@@ -197,6 +198,15 @@ QImage OpenGlTest::readFramebuffer(GLuint framebuffer, QSize size) const
         std::memcpy(image.scanLine(row), &pixels[first], rowBytes);
     }
     return image;
+}
+
+std::optional<std::string> OpenGlTest::widgetsRefused() const
+{
+    if (!GlSupport::qtRefusesWidgetsHere(QString::fromStdString(m_info.renderer)))
+    {
+        return std::nullopt;
+    }
+    return std::format("Qt draws no QOpenGLWidget with {} on this macOS", m_info.renderer);
 }
 
 std::optional<std::string> OpenGlTest::makeContextCurrent()

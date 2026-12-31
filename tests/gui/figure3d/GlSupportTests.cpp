@@ -1,5 +1,6 @@
 #include "QtRocket/gui/figure3d/GlSupport.h"
 
+#include <QOperatingSystemVersion>
 #include <QString>
 
 #include <gtest/gtest.h>
@@ -125,6 +126,38 @@ TEST_F(GlSupportTest, ACompatibilityProfileIsUnavailable)
                              "the 3D view needs desktop OpenGL 3.2 with the core profile"));
     report.profileMask = 0;
     EXPECT_FALSE(GlSupport::availability(report).available);
+}
+
+TEST_F(GlSupportTest, QtRefusesApplesSoftwareRendererInWindowsFromMacOs26On)
+{
+    const QString                 software = QStringLiteral("Apple Software Renderer");
+    const QOperatingSystemVersion macOs15(QOperatingSystemVersion::MacOS, 15, 7);
+    const QOperatingSystemVersion macOs26(QOperatingSystemVersion::MacOS, 26, 0);
+    const QOperatingSystemVersion macOs27(QOperatingSystemVersion::MacOS, 27, 1);
+    EXPECT_TRUE(GlSupport::qtRefusesWidgets(software, macOs26, true));
+    EXPECT_TRUE(GlSupport::qtRefusesWidgets(software, macOs27, true));
+    // A graphics processor, an older macOS, the half for Intel's processors, another system.
+    EXPECT_FALSE(GlSupport::qtRefusesWidgets(QStringLiteral("Apple M1"), macOs26, true));
+    EXPECT_FALSE(GlSupport::qtRefusesWidgets(software, macOs15, true));
+    EXPECT_FALSE(GlSupport::qtRefusesWidgets(software, macOs26, false));
+    EXPECT_FALSE(GlSupport::qtRefusesWidgets(
+        software, QOperatingSystemVersion(QOperatingSystemVersion::Windows, 26, 0), true));
+}
+
+TEST_F(GlSupportTest, ARendererQtRefusesInWindowsIsUnavailable)
+{
+    GlProbeReport report                  = capableReport();
+    report.renderer                       = QStringLiteral("Apple Software Renderer");
+    report.version                        = QStringLiteral("4.1 APPLE-23.1.1");
+    report.widgetsRefused                 = true;
+    const View3DAvailability availability = GlSupport::availability(report);
+    EXPECT_FALSE(availability.available);
+    EXPECT_EQ(availability.renderer, report.renderer);
+    EXPECT_EQ(
+        availability.reason,
+        QStringLiteral("macOS gives only its software OpenGL (Apple Software Renderer), which "
+                       "Qt does not draw with on macOS 26 and newer: the 3D view needs a "
+                       "graphics processor"));
 }
 
 TEST_F(GlSupportTest, OpenGlEsIsUnavailable)

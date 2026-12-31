@@ -100,6 +100,12 @@ protected:
     /// FrameCoverage (U-M6-4).
     [[nodiscard]] QImage readFramebuffer(GLuint framebuffer, QSize size) const;
 
+    /// Why no QOpenGLWidget can draw with the context's renderer, although the context works
+    /// (GlSupport::qtRefusesWidgets(): Apple's software renderer on macOS 26 and newer, as on
+    /// GitHub's machines), or nothing: a suite that shows a 3D view asks before it makes a widget,
+    /// which would warn, and skips.
+    [[nodiscard]] std::optional<std::string> widgetsRefused() const;
+
 private:
     /// Makes the surface and the context and makes it current, then checkContext(): the reason
     /// why there is no context for the gl suites, or nothing.

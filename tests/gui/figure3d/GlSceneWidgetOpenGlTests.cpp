@@ -510,6 +510,10 @@ protected:
             GTEST_SKIP() << "no QOpenGLWidget on the Qt platform " << platform.toStdString()
                          << " (it warns when it is made)";
         }
+        if (const std::optional<std::string> refused = widgetsRefused(); refused.has_value())
+        {
+            GTEST_SKIP() << *refused;
+        }
         // Before the test's widget can warn: on xcb a widget gets a context, elsewhere (cocoa) it
         // may not, which skips the suite.
         if (platform != QStringLiteral("xcb"))

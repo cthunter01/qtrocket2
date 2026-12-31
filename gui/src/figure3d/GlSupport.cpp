@@ -11,9 +11,11 @@
 #include <QOffscreenSurface>
 #include <QOpenGLContext>
 #include <QOpenGLFunctions_3_2_Core>
+#include <QOperatingSystemVersion>
 #include <QString>
 #include <QSurface>
 #include <QSurfaceFormat>
+#include <QSysInfo>
 
 #include "QtRocket/gui/figure3d/GlErrors.h"
 #include "QtRocket/gui/figure3d/GlFunctions.h"
@@ -109,6 +111,7 @@ void examineContext(const QOpenGLContext& context, GlProbeReport& report)
     report.vendor         = openGlText(gl, GL_VENDOR);
     report.renderer       = openGlText(gl, GL_RENDERER);
     report.version        = openGlText(gl, GL_VERSION);
+    report.widgetsRefused = GlSupport::qtRefusesWidgetsHere(report.renderer);
     gl->glGetIntegerv(GL_MAJOR_VERSION, &report.majorVersion);
     gl->glGetIntegerv(GL_MINOR_VERSION, &report.minorVersion);
     gl->glGetIntegerv(GL_CONTEXT_PROFILE_MASK, &report.profileMask);
@@ -182,6 +185,23 @@ GlProbeReport GlSupport::probe()
     return report;
 }
 
+bool GlSupport::qtRefusesWidgets(const QString& renderer, const QOperatingSystemVersion& system,
+                                 bool appleSilicon)
+{
+    constexpr int kFirstRefusedMacOs = 26;
+    return appleSilicon && system.type() == QOperatingSystemVersion::MacOS &&
+           system.majorVersion() >= kFirstRefusedMacOs &&
+           renderer.contains(QStringLiteral("Apple Software Renderer"));
+}
+
+bool GlSupport::qtRefusesWidgetsHere(const QString& renderer)
+{
+    // The processor the program was built for, as Qt asks: each half of a universal program its
+    // own.
+    return qtRefusesWidgets(renderer, QOperatingSystemVersion::current(),
+                            QSysInfo::buildCpuArchitecture() == QStringLiteral("arm64"));
+}
+
 View3DAvailability GlSupport::availability(const GlProbeReport& report)
 {
     if (!report.contextFailure.isEmpty())
@@ -223,6 +243,13 @@ View3DAvailability GlSupport::availability(const GlProbeReport& report)
     {
         return unavailable(QStringLiteral("a %1 profile (%2): %3")
                                .arg(profileName(report.profileMask), report.version, needs()));
+    }
+    if (report.widgetsRefused)
+    {
+        return unavailable(
+            QStringLiteral("macOS gives only its software OpenGL (%1), which Qt does not draw with "
+                           "on macOS 26 and newer: the 3D view needs a graphics processor")
+                .arg(report.renderer));
     }
     if (!report.mainProgramBuilt)
     {
