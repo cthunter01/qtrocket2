@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <filesystem>
 #include <functional>
 #include <memory>
@@ -1117,6 +1118,22 @@ TEST_F(ApplicationSessionTest, TellsWhenTheFirstWindowIsShownBeforeTheMessagesOf
         startOptions);
     EXPECT_EQ(order, (std::vector<std::string>{"window", "message"}));
     EXPECT_EQ(scripted.prompts().size(), 1U);
+}
+
+TEST_F(ApplicationSessionTest, TellsWhenTheFirstWindowIsShownBeforeTheOtherFilesAreOpened)
+{
+    ApplicationSession::Options startOptions = options();
+    startOptions.files = {writeDesign("first.ork", "Mars"), writeDesign("second.ork", "Venus")};
+    std::vector<std::ptrdiff_t> windowsShown;
+    startOptions.firstWindowShown = [&] {
+        const QWidgetList windows = QApplication::topLevelWidgets();
+        windowsShown.push_back(std::ranges::count_if(windows, [](const QWidget* widget) {
+            return widget->isVisible() && qobject_cast<const MainWindow*>(widget) != nullptr;
+        }));
+    };
+    const ApplicationSession& session = start(startOptions);
+    EXPECT_EQ(session.windows().windowCount(), 2U);
+    EXPECT_EQ(windowsShown, std::vector<std::ptrdiff_t>{1});
 }
 
 }  // namespace

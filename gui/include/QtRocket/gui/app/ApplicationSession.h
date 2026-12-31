@@ -104,8 +104,9 @@ public:
         /// Quit as File > Quit does as soon as the event loop runs (the program's test hook:
         /// the environment variable QTROCKET_TEST_QUIT_AFTER_START, gui/main.cpp).
         bool quitAfterStart = false;
-        /// Called once when the first window is shown (after step 4, before the messages of step
-        /// 5), when there is one: gui/main.cpp takes the time of the start there (StartupTimes).
+        /// Called once, when the first window is shown (in step 4: the other files of the command
+        /// line are still to be opened then): gui/main.cpp takes the time of the start there
+        /// (StartupTimes).
         std::function<void()> firstWindowShown;
     };
 

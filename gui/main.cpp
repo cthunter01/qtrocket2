@@ -202,18 +202,21 @@ int startApplication(QtRocket::Gui::Application& application, ApplicationSession
                      QtRocket::Gui::StartupTimes times)
 {
     splash.open();
-    const QtRocket::Gui::StartupWorkTimer              dataWork(clock);
+    // Each timer goes when its part is over: it sees every event of the program.
+    auto work = std::make_unique<QtRocket::Gui::StartupWorkTimer>(clock);
     std::unique_ptr<QtRocket::Gui::ApplicationContext> services = makeContext();
     QtRocket::Gui::ApplicationContext&                 context  = *services;
-    times.data                                                  = dataWork.elapsed();
+    times.data                                                  = work->elapsed();
+    work.reset();
     context.setStartupTimes(times);
     if (const std::optional<int> exitCode = splash.wait(); exitCode.has_value())
     {
         return *exitCode;
     }
-    const QtRocket::Gui::StartupWorkTimer windowWork(clock);
+    work                     = std::make_unique<QtRocket::Gui::StartupWorkTimer>(clock);
     options.firstWindowShown = [&] {
-        times.firstWindow = windowWork.elapsed();
+        times.firstWindow = work->elapsed();
+        work.reset();
         context.setStartupTimes(times);
     };
     const ApplicationSession session(application, std::move(services), options);

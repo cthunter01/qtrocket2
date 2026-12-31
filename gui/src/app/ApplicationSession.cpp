@@ -135,6 +135,11 @@ ApplicationSession::ApplicationSession(Application&                        appli
 
         // 4. SwingStartup.handleCommandLine(), else BasicFrame.reopen() when no window opened
         // meanwhile (BasicFrame.isFramesEmpty()).
+        if (options.firstWindowShown)
+        {
+            connect(m_windows.get(), &WindowManager::windowOpened, this, options.firstWindowShown,
+                    Qt::SingleShotConnection);
+        }
         if (!openFiles(options.files, nullptr))
         {
             reopenIfNoWindow();
@@ -143,10 +148,6 @@ ApplicationSession::ApplicationSession(Application&                        appli
         // 5. What the user is to know of the start.
         if (const std::vector<MainWindow*> open = m_windows->windows(); !open.empty())
         {
-            if (options.firstWindowShown)
-            {
-                options.firstWindowShown();
-            }
             showStartupProblems(*open.back());
         }
 
