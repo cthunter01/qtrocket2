@@ -8,12 +8,15 @@
 #include <QApplication>
 #include <QCoreApplication>
 #include <QEvent>
+#include <QFileInfo>
 #include <QFileOpenEvent>
 #include <QGuiApplication>
 #include <QMetaEnum>
 #include <QMetaObject>
 #include <QObject>
+#include <QStandardPaths>
 #include <QString>
+#include <QtContainerFwd>
 
 #include "QtRocket/gui/plot/PlotTheme.h"
 #include "QtRocket/gui/util/BuildInfo.h"
@@ -39,6 +42,17 @@ namespace
     return QStringLiteral("the %1 event of %2").arg(event, receiver);
 }
 
+/// Tells Qt the program's menu entry (Application::installedDesktopEntry()) and gives @p argc back:
+/// before the QApplication, whose constructor makes the program known to the desktop's portal under
+/// that name. Told later, Qt asks the portal in vain where its platform theme has asked something
+/// before (GNOME and XFCE, Qt 6.12.1: "Connection already associated with an application ID").
+[[nodiscard]] int& namedForTheDesktop(int& argc)
+{
+    QGuiApplication::setDesktopFileName(Application::installedDesktopEntry(
+        QStandardPaths::standardLocations(QStandardPaths::ApplicationsLocation)));
+    return argc;
+}
+
 /// Reports @p error, which an event handler threw; never throws.
 void reportNotifyFailure(const std::exception_ptr& error, QEvent::Type type,
                          const char* receiverClass) noexcept
@@ -56,7 +70,7 @@ void reportNotifyFailure(const std::exception_ptr& error, QEvent::Type type,
 
 }  // namespace
 
-Application::Application(int& argc, char** argv) : QApplication(argc, argv)
+Application::Application(int& argc, char** argv) : QApplication(namedForTheDesktop(argc), argv)
 {
     QCoreApplication::setApplicationName(BuildInfo::applicationName());
     QCoreApplication::setOrganizationName(BuildInfo::organizationName());
@@ -73,6 +87,24 @@ Application::~Application() = default;
 Application* Application::current() noexcept
 {
     return qobject_cast<Application*>(QCoreApplication::instance());
+}
+
+QString Application::applicationId()
+{
+    return QStringLiteral(QTROCKET_APPLICATION_ID);
+}
+
+QString Application::installedDesktopEntry(const QStringList& directories)
+{
+    const QString file = QStringLiteral("/%1.desktop").arg(applicationId());
+    for (const QString& directory : directories)
+    {
+        if (QFileInfo(directory + file).isFile())
+        {
+            return applicationId();
+        }
+    }
+    return {};
 }
 
 bool Application::notify(QObject* receiver, QEvent* event)

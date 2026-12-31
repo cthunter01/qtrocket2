@@ -1,5 +1,6 @@
 # Run by cpack (generator External, CPACK_EXTERNAL_PACKAGE_SCRIPT) when the components are installed below
-# CPACK_TEMPORARY_DIRECTORY/usr (the prefix of PackageContents.cmake.in): makes the AppImage of them.
+# CPACK_TEMPORARY_DIRECTORY/usr (the prefix of PackageContents.cmake.in): makes the AppImage of them. cpack puts
+# a .json beside the AppImage, which this generator writes for scripts like this one. It is no part of the package.
 set(appimage ${CPACK_TOPLEVEL_DIRECTORY}/${CPACK_PACKAGE_FILE_NAME}.AppImage)
 execute_process(
     COMMAND bash ${CMAKE_CURRENT_LIST_DIR}/make-appimage.sh

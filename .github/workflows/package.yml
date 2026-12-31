@@ -1,12 +1,13 @@
 # Builds the packages, each with the Qt that ships in it, and proves that they start on machines that never had Qt. It
-# publishes nothing: the packages are artifacts of the run. Another workflow can call it, as Release is to do; it does not
-# yet.
+# publishes nothing: the packages are artifacts of the run. Another workflow can call it, as Release does, and say
+# which tests to run. It finds the packages in the artifacts package-linux, package-macos and package-windows, which hold
+# nothing else: what only the proofs need goes into artifacts of other names, which do not begin with "package-".
 #
 # With all tests: every Sunday, by hand or called unless "programs" is chosen, and on every push to a branch packaging/...,
 # which is made to try the packaging. CI tests the same code, but only here do the tests run in the very build that ships.
 # Without them, the programs only: on pushes to main and pull requests that change how the packages are made (packaging/, the
-# CMake files, the start and the places of the data, a shipped file that comes or goes). Every other change waits for
-# Sunday. packaging/choose-tests.sh decides.
+# CMake files, the start and the places of the data, the check of Qt's notices, a shipped file that comes or goes). Every
+# other change waits for Sunday. packaging/choose-tests.sh decides.
 #
 # The systems do not wait for each other and do not stop each other: each has a build job and, on other machines, prove
 # jobs of its own. Machines are named with their version: a new image is a change of ours, not a surprise.
@@ -93,6 +94,9 @@ jobs:
         run: cmake --preset dist-linux -DQTROCKET_BUILD_TESTS="$ALL_TESTS"
       - name: Build
         run: cmake --build --preset ${{ env.ALL_TESTS == 'true' && 'dist-linux' || 'package-linux' }}
+      # A window that draws with OpenGL, as the 3D view does: the proof runs it with the Qt in the package.
+      - name: Build the OpenGL probe
+        run: cmake --build --preset dist-linux --target QtRocket_glprobe
       - name: Test
         if: env.ALL_TESTS == 'true'
         run: ctest --preset dist-linux
@@ -100,12 +104,26 @@ jobs:
         run: |
           cpack --preset dist-linux
           cpack --preset dist-linux-cli
+      # The notices are those of the very Qt in the package (tools/qt-notices/README.md).
+      - name: Check the notices of Qt's parts
+        run: >-
+          python3 -I tools/qt-notices/qt_notices.py --check --qt "linux=$CMAKE_PREFIX_PATH"
+          --package build/dist-linux/package/_CPack_Packages
+      # Those of the AppImage's other parts are of the versions this machine has (packaging/licenses/README.md).
+      - name: Check the licences of the AppImage's other parts
+        run: packaging/licenses/check-appimage.sh "$CMAKE_PREFIX_PATH"
       - uses: actions/upload-artifact@v7
         with:
           name: package-linux
           path: |
             build/dist-linux/package/*.AppImage
             build/dist-linux/package/*.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v7
+        with:
+          name: probe-linux
+          path: build/dist-linux/glprobe/QtRocket_glprobe
           if-no-files-found: error
           retention-days: 14
 
@@ -127,10 +145,11 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          name: package-linux
+          pattern: '*-linux'   # the packages and the probe
           path: package
+          merge-multiple: true
       - name: Prove
-        run: packaging/linux/start-clean.sh "$PWD/package" "$RUNNER_TEMP/proof"
+        run: packaging/linux/start-clean.sh "$PWD/package" "$RUNNER_TEMP/proof" "$PWD/package/QtRocket_glprobe"
 
   macos:
     name: macos / build
@@ -155,6 +174,9 @@ jobs:
         run: cmake --preset dist-macos -DQTROCKET_BUILD_TESTS="$ALL_TESTS"
       - name: Build
         run: cmake --build --preset ${{ env.ALL_TESTS == 'true' && 'dist-macos' || 'package-macos' }}
+      # A window that draws with OpenGL, as the 3D view does: the proof runs it with the Qt in the package.
+      - name: Build the OpenGL probe
+        run: cmake --build --preset dist-macos --target QtRocket_glprobe
       - name: Test
         if: env.ALL_TESTS == 'true'
         run: ctest --preset dist-macos
@@ -167,10 +189,21 @@ jobs:
             sleep 20
           done
           cpack --preset dist-macos-cli
+      # The notices are those of the very Qt in the package (tools/qt-notices/README.md).
+      - name: Check the notices of Qt's parts
+        run: >-
+          python3 -I tools/qt-notices/qt_notices.py --check --qt "macos=$QT_ROOT_DIR"
+          --package build/dist-macos/package/_CPack_Packages
       - uses: actions/upload-artifact@v7
         with:
           name: package-macos
           path: build/dist-macos/package/QtRocket-*
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v7
+        with:
+          name: probe-macos
+          path: build/dist-macos/glprobe/QtRocket_glprobe
           if-no-files-found: error
           retention-days: 14
 
@@ -188,10 +221,13 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          name: package-macos
+          pattern: '*-macos'   # the packages and the probe
           path: package
+          merge-multiple: true
       - name: Prove
-        run: cmake -DPACKAGE_DIR=package -DWORK_DIR="$RUNNER_TEMP/proof" -P packaging/ProvePackage.cmake
+        run: >-
+          cmake -DPACKAGE_DIR=package -DWORK_DIR="$RUNNER_TEMP/proof" -DGLPROBE=package/QtRocket_glprobe
+          -P packaging/ProvePackage.cmake
 
   windows:
     name: windows / build
@@ -251,6 +287,11 @@ jobs:
         run: ctest --preset dist-windows
       - name: Package
         run: cpack --preset dist-windows
+      # The notices are those of the very Qt in the package (tools/qt-notices/README.md).
+      - name: Check the notices of Qt's parts
+        run: >-
+          python -I tools/qt-notices/qt_notices.py --check --qt 'windows=${{ steps.setup.outputs.qt }}'
+          --package build/dist-windows/package/_CPack_Packages
       - uses: actions/upload-artifact@v7
         with:
           name: package-windows
@@ -273,5 +314,6 @@ jobs:
         with:
           name: package-windows
           path: package
+      # Without the OpenGL probe: these machines have no OpenGL 3.2, which it needs.
       - name: Prove
         run: cmake -DPACKAGE_DIR=package "-DWORK_DIR=$env:RUNNER_TEMP/proof" -P packaging/ProvePackage.cmake

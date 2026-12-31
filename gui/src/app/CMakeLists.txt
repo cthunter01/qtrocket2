@@ -12,3 +12,6 @@ target_sources(QtRocket_gui PRIVATE
     StartupGuard.cpp ${gui_include_dir}/app/StartupGuard.h
     WindowPreferencesOpener.cpp ${gui_include_dir}/app/WindowPreferencesOpener.h
 )
+# The program's identifier (the top-level CMakeLists.txt) goes to the one file that reads it.
+set_source_files_properties(Application.cpp TARGET_DIRECTORY QtRocket_gui PROPERTIES
+    COMPILE_DEFINITIONS "QTROCKET_APPLICATION_ID=\"${QTROCKET_APPLICATION_ID}\"")

@@ -2,13 +2,14 @@
 # In a clean container without Qt, as root: installs what every desktop of the distribution has, starts an X server and a
 # Wayland compositor without a screen, and proves the packages there (packaging/ProvePackage.cmake).
 #
-#   packaging/linux/start-clean.sh <directory of the packages> <work directory>
+#   packaging/linux/start-clean.sh <directory of the packages> <work directory> [<QtRocket_glprobe of the same build>]
 #
 # The libraries below are those of host-libraries.txt by the distributions' package names, and Mesa's software OpenGL.
 # Nothing else may go into the lists to make a start succeed: a library that desktops lack belongs into the AppImage.
 set -euo pipefail
-packages=${1:?usage: start-clean.sh <packages> <work directory>}
-work=${2:?usage: start-clean.sh <packages> <work directory>}
+packages=${1:?usage: start-clean.sh <packages> <work directory> [<glprobe>]}
+work=${2:?usage: start-clean.sh <packages> <work directory> [<glprobe>]}
+glprobe=${3:-}
 here=$(cd "$(dirname "$0")" && pwd)
 
 # shellcheck source=/dev/null
@@ -31,10 +32,13 @@ case "$ID ${ID_LIKE:-}" in
         exit 1
         ;;
 esac
+# Not "| grep -q", here and below: grep ends at the first match, the program that still writes to it then fails, and pipefail
+# makes "not found" of that.
+libraries=$(ldconfig -p)
 for library in libQt6Core.so.6 libxcb-cursor.so.0; do   # not clean: what the AppImage lacks could come from here
-    if ldconfig -p | grep -q "$library "; then echo "This machine has $library already" >&2; fi
+    if [[ $libraries == *"$library "* ]]; then echo "This machine has $library already" >&2; fi
 done
-if ldconfig -p | grep -q 'libQt6Core\.so\.6 '; then exit 1; fi
+if [[ $libraries == *"libQt6Core.so.6 "* ]]; then exit 1; fi
 
 export HOME="$work-home" XDG_RUNTIME_DIR="$work-run" LC_ALL=C.UTF-8
 mkdir -p "$HOME" "$XDG_RUNTIME_DIR"
@@ -55,8 +59,10 @@ Xvfb :9 -screen 0 1600x1000x24 > "$HOME/xvfb.log" 2>&1 &
 wait_for_socket /tmp/.X11-unix/X9 "$HOME/xvfb.log"
 # Weston 12 and newer must be asked for OpenGL.
 renderer=()
-if weston --help 2> /dev/null | grep -q -- '--renderer'; then renderer=(--renderer=gl); fi
+weston_options=$(weston --help 2> /dev/null || true)
+if [[ $weston_options == *--renderer* ]]; then renderer=(--renderer=gl); fi
 weston --backend=headless-backend.so "${renderer[@]}" --socket=wayland-clean --idle-time=0 > "$HOME/weston.log" 2>&1 &
 wait_for_socket "$XDG_RUNTIME_DIR/wayland-clean" "$HOME/weston.log"
 
-DISPLAY=:9 WAYLAND_DISPLAY=wayland-clean cmake -DPACKAGE_DIR="$packages" -DWORK_DIR="$work" -P "$here/../ProvePackage.cmake"
+DISPLAY=:9 WAYLAND_DISPLAY=wayland-clean cmake -DPACKAGE_DIR="$packages" -DWORK_DIR="$work" -DGLPROBE="$glprobe" \
+    -P "$here/../ProvePackage.cmake"

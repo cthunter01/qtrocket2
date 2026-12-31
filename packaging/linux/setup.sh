@@ -18,6 +18,7 @@ dnf config-manager --set-enabled crb
 packages=(
     # The compiler, and what the build and make-appimage.sh call
     gcc-toolset-16-gcc-c++ git ninja-build python3-pip binutils diffutils file findutils patchelf which
+    appstream desktop-file-utils libxml2
     # The headers which Qt's own need
     libX11-devel libxkbcommon-devel mesa-libEGL-devel mesa-libGL-devel vulkan-headers
     # The libraries which Qt's plugins need: the tests load them, and the AppImage takes some along (bundled-libraries.txt)

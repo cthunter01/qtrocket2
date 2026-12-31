@@ -19,6 +19,8 @@ if(QTROCKET_BUILD_GUI AND QTROCKET_DEPLOY_QT)
         EXCLUDE_PLUGIN_TYPES egldeviceintegrations generic networkinformation printsupport sqldrivers tls
         EXCLUDE_PLUGINS qsvg qgtk3 qeglfs qlinuxfb qminimal qminimalegl qvkkhrdisplay qvnc)
     install(SCRIPT ${deploy_script} COMPONENT deploy)
+    # The licences of what the AppImage brings along besides Qt: ICU, bundled-libraries.txt and its start program.
+    install(DIRECTORY ${PROJECT_SOURCE_DIR}/packaging/licenses/appimage DESTINATION ${CMAKE_INSTALL_DOCDIR} COMPONENT deploy)
 endif()
 
 # appimagetool and the AppImage's start program, both of a fixed version (setup.sh downloads them).

@@ -34,7 +34,8 @@ namespace
 [[nodiscard]] CsvOptionValues defaultValues(std::size_t optionCount)
 {
     CsvOptionValues values;
-    values.commentOptions.assign(optionCount, GuiPreferenceKeys::kCsvOptionDefault);
+    // Not assign(): GCC 14 warns there of a null pointer that cannot be (-Wnull-dereference).
+    values.commentOptions = std::vector<bool>(optionCount, GuiPreferenceKeys::kCsvOptionDefault);
     return values;
 }
 

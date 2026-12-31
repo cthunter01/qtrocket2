@@ -55,14 +55,22 @@ if [ -s "$work/unknown.txt" ]; then
     exit 1
 fi
 
+# The desktop's files, by the desktops' own checkers. appimagetool would look for the AppStream file under an older name.
+check() { "$@" > "$work/check.log" 2>&1 || { echo "make-appimage.sh: $*" >&2; cat "$work/check.log" >&2; exit 1; }; }
+check desktop-file-validate "$app/usr/share/applications/$application_id.desktop"
+check appstreamcli validate --no-net "$app/usr/share/metainfo/$application_id.metainfo.xml"
+check xmllint --noout "$app/usr/share/mime/packages/$application_id.xml"
+
 # What an AppImage has at its top: the program as AppRun, the desktop entry and the icon it names.
 ln -sfn usr/bin/QtRocket "$app/AppRun"
 ln -sfn "usr/share/applications/$application_id.desktop" "$app/$application_id.desktop"
 cp "$app/usr/share/icons/hicolor/256x256/apps/$application_id.png" "$app/$application_id.png"
 ln -sfn "$application_id.png" "$app/.DirIcon"
+# All of it belongs to root in the AppImage: everybody reads it, whatever this machine's umask is.
+chmod -R u+rwX,go+rX,go-w "$app"
 
 # appimagetool is an AppImage itself, and a container has no FUSE to mount it with. Without --runtime-file it would download
-# the newest start program. --no-appstream: there is no AppStream file to check yet.
+# the newest start program. It compresses with zstd. No address to look for updates at is in the AppImage, as none is given.
 cp "$tools/appimagetool-x86_64.AppImage" "$work/appimagetool"
 chmod 755 "$work/appimagetool"
 ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 TMPDIR=$work "$work/appimagetool" --no-appstream \
