@@ -16,7 +16,8 @@ prove_files("zip" "${root}" bin/QtRocket.exe bin/QtRocket_cli.exe
 # the DLL is only missing, the next check says so.
 if(EXISTS "${root}/bin/Qt6Core.dll")
     prove_files("zip: Qt's plugins" "${root}/plugins" platforms/qoffscreen.dll platforms/qwindows.dll
-        styles/qmodernwindowsstyle.dll imageformats/qgif.dll imageformats/qjpeg.dll)
+        styles/qmodernwindowsstyle.dll imageformats/qgif.dll imageformats/qico.dll imageformats/qjpeg.dll
+        iconengines/qsvgicon.dll)
 else()
     message(NOTICE "        no Qt6Core.dll: Qt's plugins cannot be looked for")
 endif()

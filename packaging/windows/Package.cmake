@@ -5,16 +5,26 @@ set(QTROCKET_APP_COMPONENTS gui cli data docs rocketplot_licenses deploy)
 if(QTROCKET_BUILD_GUI AND QTROCKET_DEPLOY_QT)
     get_target_property(qt_library_type Qt6::Core TYPE)
     if(NOT qt_library_type STREQUAL "STATIC_LIBRARY")   # else Qt is in QtRocket.exe already
-        # qoffscreen is for the proof of the package. Left out: Qt Network with its plugins, the software OpenGL (too old
-        # for the 3D view), Direct3D's compilers, which QtRocket does not use, and qsvg: an SVG picture in a stranger's
-        # design would reach Qt's SVG reader.
-        qt_generate_deploy_app_script(TARGET QtRocket OUTPUT_SCRIPT deploy_script
-            NO_TRANSLATIONS NO_COMPILER_RUNTIME
-            INCLUDE_PLUGINS qoffscreen
-            EXCLUDE_PLUGIN_TYPES generic networkinformation tls
-            EXCLUDE_PLUGINS qsvg
-            DEPLOY_TOOL_OPTIONS --no-opengl-sw --no-system-d3d-compiler --no-system-dxc-compiler)
-        install(SCRIPT ${deploy_script} COMPONENT deploy)
+        # Qt's files by name, without Qt's windeployqt: it tells a release build from a debug build by the DLLs of Microsoft's
+        # C++ runtime, of which build-qt.ps1's Qt needs none, takes QtRocket.exe and Qt's own DLLs for debug builds and looks
+        # for qwindowsd.dll (Qt 6.12.1, windeployqt/peheaderinfo.cpp: determineDebug()). A DLL missing here is found by the
+        # proof of the package (check-imports.ps1), a plugin by its list (prove.cmake).
+        foreach(library IN ITEMS Core Gui OpenGL OpenGLWidgets Svg Widgets)
+            install(FILES $<TARGET_FILE:Qt6::${library}> DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT deploy)
+        endforeach()
+        # Windows itself, its look, the pictures of textures and decals, and qoffscreen for the proof of the package. Left out:
+        # Direct2D's and the minimal platform, touch screens over the network (generic), Qt Network's plugins, and qsvg: an SVG
+        # picture in a stranger's design would reach Qt's SVG reader.
+        foreach(plugin IN ITEMS platforms/QWindowsIntegrationPlugin platforms/QOffscreenIntegrationPlugin
+                styles/QModernWindowsStylePlugin imageformats/QGifPlugin imageformats/QICOPlugin imageformats/QJpegPlugin
+                iconengines/QSvgIconPlugin)
+            cmake_path(GET plugin PARENT_PATH folder)
+            cmake_path(GET plugin FILENAME name)
+            install(FILES $<TARGET_FILE:Qt6::${name}> DESTINATION plugins/${folder} COMPONENT deploy)
+        endforeach()
+        # Where Qt finds its plugins, from bin/.
+        file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/qt.conf CONTENT "[Paths]\nPrefix = ..\nPlugins = plugins\n")
+        install(FILES ${CMAKE_CURRENT_BINARY_DIR}/qt.conf DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT deploy)
     elseif(TARGET QtRocket_gui_tests)
         # As for QtRocket (Target.cmake): the tests run offscreen, and this program is made after Target.cmake.
         qt_import_plugins(QtRocket_gui_tests INCLUDE Qt6::QOffscreenIntegrationPlugin EXCLUDE Qt6::QSvgPlugin)
