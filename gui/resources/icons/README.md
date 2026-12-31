@@ -44,7 +44,7 @@ present versions in March and April 2026), which names no other origin, so they 
 | File | Used | From OpenRocket |
 | --- | --- | --- |
 | `app/icon-*.png` | the windows' icon, and the AppImage's for the Linux desktop | `pix/icon/icon-016.png`, `-048`, `-064`, `-128`, `-256` |
-| `packaging/windows/icon-windows.ico` | in `QtRocket.exe`; not compiled into `QtRocket_gui` | `pix/icon/icon-windows.ico`, byte for byte |
+| `packaging/windows/icon-windows.ico` | in `QtRocket.exe` and `QtRocket_cli.exe`; not compiled into `QtRocket_gui` | `pix/icon/icon-windows.ico`, byte for byte |
 | `packaging/macos/QtRocket.icns` | in the macOS application; not compiled into `QtRocket_gui` | `pix/icon/macos-squircle.icns`, byte for byte |
 
 Which icons are here: those the Milestone 2 GUI shows (the File and Edit menus, the tree's markers, the figure's

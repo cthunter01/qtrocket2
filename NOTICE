@@ -83,8 +83,9 @@ Qt contains software and data of other authors. The file QT-THIRD-PARTY-NOTICES.
 packaging/licenses/QT-THIRD-PARTY-NOTICES.txt) names every such part that is in the packages, with its copyright and
 its licence. Two of them ask for these words in a program's documentation:
 
-- FreeType, in the packages for Windows and macOS: Portions of this software are copyright (C) 2026 The FreeType
-  Project (www.freetype.org). All rights reserved. This software is based in part on the work of the FreeType Team.
+- FreeType, whole in the packages for Windows and macOS, and in all of them its rasterizer inside Qt Gui: Portions of
+  this software are copyright (C) 2026 The FreeType Project (www.freetype.org). All rights reserved. This software is
+  based in part on the work of the FreeType Team.
 - The Independent JPEG Group's software, in all of them, as part of libjpeg-turbo: this software is based in part on
   the work of the Independent JPEG Group.
 
@@ -93,8 +94,8 @@ beginning the start program of the AppImage project, type2-runtime 20251108. The
 Copyright (C) 2001-2007 Miklos Szeredi and others; libfuse and its use there are covered by the GNU Lesser General
 Public License, version 2.1. The licences of all these parts are in the directory appimage beside this file (in the
 source packaging/licenses/appimage/), whose README.txt names each part, its version and its origin. The sources of
-libfuse and of the start program, fuse-3.15.0.tar.xz and type2-runtime-20251108.tar.gz, are on QtRocket's release page,
-too.
+libfuse, of the start program and of squashfuse, which it contains as well, are on QtRocket's release page, too:
+fuse-3.15.0.tar.xz, type2-runtime-20251108.tar.gz and squashfuse-0.5.2.tar.gz.
 
 The GUI's plots are drawn by rocketplot 0.8.0
 (https://github.com/cthunter01/rocketplot), which it contains (built from source with it,

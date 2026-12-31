@@ -7,8 +7,8 @@ QT-THIRD-PARTY-NOTICES.txt there. The packages for Windows and macOS hold none o
 Each file here is the licence file of the part's own source, byte for byte, at the version that is in the AppImage.
 
 
-1. ICU, which Qt uses: usr/lib/libicudata.so.73, libicui18n.so.73 and libicuuc.so.73
-------------------------------------------------------------------------------------
+1. ICU, which Qt uses: usr/lib/libicudata.so.73.2, libicui18n.so.73.2 and libicuuc.so.73.2
+------------------------------------------------------------------------------------------
 
 icu.txt                  ICU 73.2 (Unicode licence)
                          icu4c/LICENSE of https://github.com/unicode-org/icu, tag release-73-2
@@ -70,7 +70,9 @@ mimalloc.txt             mimalloc 2.1.7 (MIT licence)
 libfuse, Copyright (C) 2001-2007 Miklos Szeredi and others, and its use in the start program are covered by the GNU
 Lesser General Public License, version 2.1 (libfuse.txt), which lets you change libfuse and use the start program with
 your own version of it. For that, QtRocket's release page, https://github.com/cthunter01/qtrocket2/releases, carries
-beside the AppImage libfuse's source (fuse-3.15.0.tar.xz) and the start program's (type2-runtime-20251108.tar.gz), which
-holds the change it makes to libfuse (patches/libfuse/mount.c.diff) and the scripts that build it. A start program built
-that way takes the place of the one in the AppImage: unpack the AppImage with --appimage-extract, and pack the directory
-squashfs-root again with appimagetool (https://github.com/AppImage/appimagetool) and its option --runtime-file.
+beside the AppImage libfuse's source (fuse-3.15.0.tar.xz), squashfuse's (squashfuse-0.5.2.tar.gz) and the start
+program's (type2-runtime-20251108.tar.gz), which holds the change it makes to libfuse (patches/libfuse/mount.c.diff) and
+the scripts that build it. These build it in Alpine Linux 3.21, which provides musl, Zstandard, zlib and mimalloc; their
+sources are at the addresses above. A start program built that way takes the place of the one in the AppImage: unpack
+the AppImage with --appimage-extract, and pack the directory squashfs-root again with appimagetool
+(https://github.com/AppImage/appimagetool) and its option --runtime-file.

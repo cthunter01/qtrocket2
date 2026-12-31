@@ -17,16 +17,30 @@ Qt nor these files.
 
 ## release-sources.txt
 
-One line for each file, `<SHA-256>  <file name>  <address>`; a line that begins with `#` is a comment. Why these four:
+One line for each file, `<SHA-256>  <file name>  <address>`; a line that begins with `#` is a comment. Why these five:
 
 - Qt's `qtbase` and `qtsvg` of the version in the packages: who passes on Qt's libraries passes on their source, from
   the same place (section 6 d of the GPL 3, whose terms the LGPL 3 takes over).
-- `fuse-3.15.0.tar.xz`: libfuse, which is linked into the AppImage's start program: LGPL 2.1, section 6.
-- `type2-runtime-20251108.tar.gz`: the start program's own source, with its change to libfuse
-  (`patches/libfuse/mount.c.diff`) and the scripts that build it. LGPL 2.1 wants the libfuse that is really in it, and
-  that it can be linked anew with a changed one. GitHub makes this archive from the commit of the tag `20251108` when it
-  is asked for; if it ever packs it differently, the checksum no longer fits and the release stops: compare the files,
-  then write the new checksum down.
+- `fuse-3.15.0.tar.xz`: libfuse, which is linked into the AppImage's start program. Section 6 of the LGPL 2.1 wants the
+  libfuse that is really in it, and that the program can be linked anew with a changed one. So the program's own sources
+  are here, too:
+- `type2-runtime-20251108.tar.gz`: the start program itself, with its change to libfuse
+  (`patches/libfuse/mount.c.diff`) and the scripts that build it.
+- `squashfuse-0.5.2.tar.gz`: the library with which it reads the AppImage. The start program's script
+  `scripts/common/install-dependencies.sh` fetches the same file and names the same SHA-256.
+
+Not here are musl, Zstandard, zlib and mimalloc, which the scripts take as packages of Alpine Linux 3.21 (without
+naming their versions). Their licences do not ask for the source; `appimage/README.txt` says where it is.
+
+GitHub makes the archives of type2-runtime and squashfuse from a commit when it is asked for them. If it ever packs one
+differently, the checksum no longer fits and the release stops: compare the files, then write the new checksum down.
+
+## The versions in appimage/README.txt
+
+`check-appimage.sh <directory of Qt>` compares them, and those in `NOTICE`, with what the AppImage is made of: the
+packages of the build machine that hold the libraries of `../linux/bundled-libraries.txt`, Qt's ICU, and the start
+program that `../linux/setup.sh` downloads. It runs on that machine, which `setup.sh` has prepared. A new version stops
+it: then look at the licence texts again.
 
 ## Renewing them
 
@@ -35,8 +49,9 @@ One line for each file, `<SHA-256>  <file name>  <address>`; a line that begins 
 - **Another build machine for Linux, or another library in `../linux/bundled-libraries.txt`**: the version is that of
   the package (`rpm -qf` of the library), the text that of its source package.
 - **Another start program (`../linux/setup.sh`)**: its `scripts/common/install-dependencies.sh` names libfuse's and
-  squashfuse's version. The others are those of the Alpine Linux it was built in (3.21, `scripts/docker/Dockerfile`);
-  `strings` shows zstd's and zlib's in the program. Then `release-sources.txt`, the release page and `NOTICE`.
+  squashfuse's version and SHA-256. The others are those of the Alpine Linux it was built in (3.21,
+  `scripts/docker/Dockerfile`); `strings` shows zstd's and zlib's in the program. Then `release-sources.txt`, the
+  release page and `NOTICE`.
 
 ## Where each text is from
 
