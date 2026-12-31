@@ -19,8 +19,8 @@ namespace QtRocket::Gui
 /// Replaced, wherever they stand in the text:
 /// - the home directory by "~", also inside a longer path (a backup of it holds the user's name as
 ///   well), and the temporary directory by "<temporary directory>", each as it is given and in its
-///   canonical spelling (without symbolic links), the longest first: on Windows the temporary
-///   directory lies in the home directory;
+///   canonical spelling (without symbolic links; on Windows with its short names and with the long
+///   ones), the longest first: on Windows the temporary directory lies in the home directory;
 /// - by "~" too, the home directory under another root, a path that ends like it with two names:
 ///   /home/ann for /var/home/ann, to which it can be a link, and D:\Users\ann, \Users\ann and
 ///   \\pc\C$\Users\ann for C:\Users\ann;

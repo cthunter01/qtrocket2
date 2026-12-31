@@ -5,6 +5,7 @@
 
 #include <QChar>
 #include <QDir>
+#include <QFileInfo>
 #include <QString>
 #include <QUrl>
 #include <Qt>
@@ -334,11 +335,29 @@ TEST(PersonalPaths, TheCanonicalSpellingIsReplacedToo)
     {
         GTEST_SKIP() << "no symbolic links here: " << error.message();
     }
+    // On Windows the temporary directory may have a short name (CI's, C:\Users\RUNNER~1), which
+    // QFileInfo keeps and the file system does not.
     const PersonalPaths paths({.home = QtStrings::fromPath(link), .temporary = QString()});
     const QString       canonical = QtStrings::fromPath(std::filesystem::canonical(real));
     EXPECT_EQ(paths.replaceIn(QtStrings::fromPath(link)), QStringLiteral("~"));
     EXPECT_EQ(paths.replaceIn(canonical), QStringLiteral("~"));
     EXPECT_EQ(paths.replaceIn(QDir::fromNativeSeparators(canonical)), QStringLiteral("~"));
+}
+
+TEST(PersonalPaths, TheCanonicalSpellingOfTheTemporaryDirectoryIsReplacedToo)
+{
+    const QtRocket::Test::TempDir directory;
+    const QString                 named = QtStrings::fromPath(directory.path());
+    const PersonalPaths           paths({.home = QString(), .temporary = named});
+    const QString                 replaced = paths.replaceIn(named);
+    EXPECT_NE(replaced, named);
+    const QFileInfo info(named);
+    for (const QString& spelling :
+         {info.canonicalFilePath(),
+          QtStrings::fromPath(std::filesystem::canonical(directory.path()))})
+    {
+        EXPECT_EQ(paths.replaceIn(spelling), replaced) << spelling.toStdString();
+    }
 }
 
 TEST(PersonalPaths, ThisComputersHomeDirectoryIsReplaced)

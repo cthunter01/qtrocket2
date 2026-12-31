@@ -55,10 +55,21 @@ constexpr QStringView kEndsHere =
 }
 
 /// The canonical spelling of @p directory, normalized(): empty for one that does not exist, and for
-/// an empty path, which would be the current directory.
+/// an empty path, which would be the current directory. Qt's, which on Windows keeps the short
+/// names it was given: "C:/Users/ANNSMI~1/x".
 [[nodiscard]] QString canonicalOf(const QString& directory)
 {
     return directory.isEmpty() ? QString() : normalized(QFileInfo(directory).canonicalFilePath());
+}
+
+/// The same as the file system spells it: on Windows with the long names, "C:/Users/Ann Smith/x",
+/// and with the server's name for a network drive. Elsewhere canonicalOf()'s.
+[[nodiscard]] QString canonicalOfTheFileSystem(const QString& directory)
+{
+    std::error_code             error;
+    const std::filesystem::path canonical =
+        std::filesystem::canonical(QtStrings::toPath(directory), error);
+    return error ? QString() : normalized(QtStrings::fromPath(canonical));
 }
 
 /// Whether the normalized() path @p path is an absolute one below a root.
@@ -257,15 +268,17 @@ std::vector<PersonalPaths::Place> PersonalPaths::placesOf(const Directories& dir
         }
     };
     const QString home = normalized(directories.home);
-    for (const QString& spelling : {home, canonicalOf(directories.home),
-                                    homeAsNamed(home, normalized(directories.temporary),
-                                                normalized(directories.temporaryAsNamed))})
+    for (const QString& spelling :
+         {home, canonicalOf(directories.home), canonicalOfTheFileSystem(directories.home),
+          homeAsNamed(home, normalized(directories.temporary),
+                      normalized(directories.temporaryAsNamed))})
     {
         addOwned(spelling);
         addOwned(directoryOfTheUser(spelling));
     }
     for (const QString& spelling :
-         {directories.temporary, canonicalOf(directories.temporary), directories.temporaryAsNamed})
+         {directories.temporary, canonicalOf(directories.temporary),
+          canonicalOfTheFileSystem(directories.temporary), directories.temporaryAsNamed})
     {
         add(spelling, kTemporary);
     }
