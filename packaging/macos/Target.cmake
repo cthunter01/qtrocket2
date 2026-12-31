@@ -48,8 +48,9 @@ if(packaged_program STREQUAL "QtRocket")
         cmake_path(GET data_file PARENT_PATH subdirectory)
         bundle_file(${PROJECT_SOURCE_DIR}/data/${data_file} Resources/QtRocket/${subdirectory})
     endforeach()
-    # The licences and notices, each a file of the repository.
-    set(bundled_documents LICENSE NOTICE README.md)
+    # The licences and notices, each a file of the repository, together as NOTICE says. The last two are Qt's.
+    set(bundled_documents LICENSE NOTICE README.md packaging/licenses/LGPL-3.0.txt
+                          packaging/licenses/QT-THIRD-PARTY-NOTICES.txt)
     foreach(document IN LISTS bundled_documents)
         bundle_file(${PROJECT_SOURCE_DIR}/${document} Resources/licenses)
     endforeach()

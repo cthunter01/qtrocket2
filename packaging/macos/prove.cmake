@@ -1,7 +1,8 @@
 # The proof of the macOS packages (included by packaging/ProvePackage.cmake): the disk image with QtRocket.app and the
 # command-line tool's archive, both for Apple's and Intel's processors.
 #
-# What it leaves in the variable proved_3d_view, for the last line of the proof: how the 3D view was tried, or why not.
+# What it leaves in the variable proved_3d_view, for the last line of the proof: what of the 3D view was tried. No start
+# here opens it.
 set(oldest_macos 14.4)
 file(STRINGS "${source_dir}/CMakeLists.txt" application_id REGEX "^set[(]QTROCKET_APPLICATION_ID [^)]+[)]")
 string(REGEX REPLACE "^set[(]QTROCKET_APPLICATION_ID ([^)]+)[)].*$" "\\1" application_id "${application_id}")
@@ -167,22 +168,22 @@ function(prove_design_arguments what program)
                     QTROCKET_TEST_USER_DATA_DIRECTORY=${WORK_DIR}/run/user)
 endfunction()
 
-# prove_3d_view(<what> <bundle> <variable>)
-# Qt's part of the 3D view: the small program QtRocket_glprobe (packaging/glprobe) shows a QOpenGLWidget and reads its
-# colour back. It is the one -DGLPROBE names, or else lies beside the packages. It runs in a copy of the bundle, beside
-# the program: Qt finds its frameworks and plugins from the bundle of the running program, and the bundle under proof
-# keeps its seal. The variable says how that ended.
+# prove_opengl_in_bundle(<what> <bundle> <variable>)
+# What the 3D view needs of Qt, not the 3D view itself: the small program QtRocket_glprobe (packaging/glprobe) shows a
+# QOpenGLWidget and reads its colour back. It is the one -DGLPROBE names, or else lies beside the packages. It runs in a
+# copy of the bundle, beside the program: Qt finds its frameworks and plugins from the bundle of the running program, and
+# the bundle under proof keeps its seal. The variable says how that ended.
 #
 # A failure counts on Apple silicon below macOS 26 only. From macOS 26 on Qt refuses the OpenGL of a Mac without a
 # graphics processor (GlSupport::qtRefusesWidgets()), and nobody has seen yet what GitHub's Macs with Intel's processor
 # draw.
-function(prove_3d_view what bundle variable)
+function(prove_opengl_in_bundle what bundle variable)
     set(probe "${GLPROBE}")
     if(probe STREQUAL "")
         set(probe "${PACKAGE_DIR}/QtRocket_glprobe")
     endif()
     if(NOT EXISTS "${probe}")
-        note("${what}: the 3D view: not tried, as there is no ${probe}")
+        note("${what}: Qt's OpenGL in a window: not tried, as there is no ${probe}")
         set(${variable} "not tried" PARENT_SCOPE)
         return()
     endif()
@@ -200,16 +201,16 @@ function(prove_3d_view what bundle variable)
     string(STRIP "${output}\n${error}" output)
     set(machine "macOS ${system}, ${processor}")
     if(result STREQUAL "0" AND output MATCHES "OpenGL")
-        proof_passed("${what}: the 3D view on ${machine}: ${output}")
-        set(${variable} "Qt draws with OpenGL on ${machine}" PARENT_SCOPE)
+        proof_passed("${what}: Qt's OpenGL in a window on ${machine}: ${output}")
+        set(${variable} "not opened, but Qt draws with OpenGL in a window, on ${machine}" PARENT_SCOPE)
         return()
     endif()
     if(processor STREQUAL "arm64" AND system VERSION_LESS 26)
-        proof_failed("${what}: the 3D view on ${machine}: ${result}\n${output}")
+        proof_failed("${what}: Qt's OpenGL in a window on ${machine}: ${result}\n${output}")
     else()
-        note("${what}: the 3D view on ${machine}, where it may fail: ${result}\n${output}")
+        note("${what}: Qt's OpenGL in a window on ${machine}, where it may fail: ${result}\n${output}")
     endif()
-    set(${variable} "Qt does not draw with OpenGL on ${machine}" PARENT_SCOPE)
+    set(${variable} "not opened, and Qt does not draw with OpenGL in a window, on ${machine}" PARENT_SCOPE)
 endfunction()
 
 # show_open_with(<what> <bundle> <design>)
@@ -306,7 +307,8 @@ prove_same_file("app: the icon" "${app}/Contents/Resources/QtRocket.icns" "${CMA
 # Where a program of a bundle looks for its data (util/ShippedDataDirectory).
 set(bundled_data "${app}/Contents/Resources/QtRocket")
 prove_data("app" "${bundled_data}")
-prove_files("app: licences" "${app}/Contents/Resources/licenses" LICENSE NOTICE README.md rocketplot-LICENSE)
+prove_files("app: licences" "${app}/Contents/Resources/licenses" LICENSE NOTICE README.md LGPL-3.0.txt
+    QT-THIRD-PARTY-NOTICES.txt rocketplot-LICENSE)
 # Qt starts without most of its plugins and says nothing: the look of macOS, JPEG and GIF pictures (textures, decals).
 # qsvg is there too, as macdeployqt cannot leave it out (Package.cmake).
 prove_files("app: Qt's plugins" "${app}/Contents/PlugIns" platforms/libqcocoa.dylib styles/libqmacstyle.dylib
@@ -330,7 +332,7 @@ prove_run("app: tool: a RockSim design" PROGRAM "${app}/Contents/MacOS/QtRocket_
 prove_gui_version("app" "${app}/Contents/MacOS/QtRocket")
 prove_gui_start("app: start on the desktop" "${app}/Contents/MacOS/QtRocket")
 prove_design_arguments("app: start with an .ork and an .rkt file" "${app}/Contents/MacOS/QtRocket")
-prove_3d_view("app" "${app}" proved_3d_view)
+prove_opengl_in_bundle("app" "${app}" proved_3d_view)
 
 show_open_with("app" "${app}" "${source_dir}/data/examples/A simple model rocket.ork")
 # Last, as the mark stays on the program.
