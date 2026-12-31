@@ -166,11 +166,27 @@ TEST_F(StartupSplashTest, DoesNotWaitAfterALongerLoading)
     expectElapsed(loaded, 0ms);
 }
 
-TEST_F(StartupSplashTest, WhatTheSystemAsksWhileALongLoadingBlocksIsHeard)
+TEST_F(StartupSplashTest, AQuitPostedWhileALongLoadingBlocksIsHeard)
 {
     const std::unique_ptr<StartupSplash> splash = makeSplash();
     splash->open();
     QMetaObject::invokeMethod(QCoreApplication::instance(), &sendQuit, Qt::QueuedConnection);
+    clock().advance(4000ms);
+    EXPECT_EQ(splash->wait(), std::optional<int>(0));
+}
+
+TEST_F(StartupSplashTest, WhatTheSystemSentWhileALongLoadingBlocksIsHeard)
+{
+    // Windows' event loop sends what is posted, among it the end of a wait without time left, and
+    // then fetches the system's messages. What an event posts while it is sent comes after both on
+    // every system, and stands for such a message here.
+    const std::unique_ptr<StartupSplash> splash = makeSplash();
+    splash->open();
+    const auto close = [&] { splash->window()->close(); };
+    QMetaObject::invokeMethod(
+        splash->window(),
+        [&] { QMetaObject::invokeMethod(splash->window(), close, Qt::QueuedConnection); },
+        Qt::QueuedConnection);
     clock().advance(4000ms);
     EXPECT_EQ(splash->wait(), std::optional<int>(0));
 }
@@ -252,6 +268,22 @@ TEST_F(StartupSplashTest, GoesSoonWhenTheOtherWindowIsNeverPainted)
     const std::chrono::milliseconds shown = clock().elapsed();
     ASSERT_TRUE(QTest::qWaitFor([&] { return splash->window() == nullptr; }));
     expectElapsed(shown, StartupSplash::kLongestOverlap);
+}
+
+TEST_F(StartupSplashTest, StaysWhileTheOtherDesignsOfTheStartOpen)
+{
+    // No event loop runs then: the first window cannot be painted, nor a click on the splash heard.
+    const std::unique_ptr<StartupSplash> splash = makeSplash();
+    splash->open();
+    EXPECT_EQ(splash->wait(), std::nullopt);
+    QWidget window;
+    window.resize(200, 100);
+    window.show();
+    clock().advance(2 * StartupSplash::kLongestOverlap);
+    EXPECT_NE(splash->window(), nullptr);
+    const std::chrono::milliseconds opened = clock().elapsed();
+    ASSERT_TRUE(QTest::qWaitFor([&] { return splash->window() == nullptr; }));
+    expectElapsed(opened, 0ms);
 }
 
 TEST_F(StartupSplashTest, AQuestionTakesItsPlaceAndTheWaitEndsWithTheAnswer)

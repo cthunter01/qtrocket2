@@ -1000,6 +1000,40 @@ TEST_F(ApplicationSessionTest, TheFirstWindowTakesThePlaceOfTheSplash)
     EXPECT_EQ(session.windows().windowCount(), 1U);
 }
 
+TEST_F(ApplicationSessionTest, ClosingTheSplashBesideTheFirstWindowQuits)
+{
+    Gui::Test::ManualStartupClock        clock;
+    const std::unique_ptr<StartupSplash> splash = openSplash(clock);
+    EXPECT_EQ(splash->wait(), std::nullopt);
+    const ApplicationSession& session = start();
+    const QSignalSpy          exits(&session, &ApplicationSession::exitRequested);
+    ASSERT_NE(splash->window(), nullptr);
+    EXPECT_TRUE(splash->window()->close());
+    ASSERT_TRUE(QTest::qWaitFor([&] { return exits.count() == 1; }));
+    EXPECT_EQ(exits.at(0).at(0).toInt(), 0);
+    EXPECT_EQ(session.windows().windowCount(), 0U);
+    EXPECT_TRUE(prompts().prompts().empty());
+}
+
+TEST_F(ApplicationSessionTest, TheQuitKeyOnTheSplashBesideTheFirstWindowAsksAboutAnUnsavedDesign)
+{
+    // As File > Quit: Cancel keeps the design, and the splash goes as it would have.
+    Gui::Test::ManualStartupClock        clock;
+    const std::unique_ptr<StartupSplash> splash = openSplash(clock);
+    EXPECT_EQ(splash->wait(), std::nullopt);
+    const ApplicationSession& session = start();
+    const QSignalSpy          exits(&session, &ApplicationSession::exitRequested);
+    firstWindow(session).document().getRocket().setName("Mars");
+    prompts().answerSaveChanges(UserPrompts::SaveChangesAnswer::CANCEL);
+    ASSERT_NE(splash->window(), nullptr);
+    QTest::keyClick(splash->window(), Qt::Key_Q, Qt::ControlModifier);
+    ASSERT_TRUE(QTest::qWaitFor(
+        [&] { return splash->window() == nullptr && !prompts().prompts().empty(); }));
+    EXPECT_EQ(prompts().prompts().size(), 1U);
+    EXPECT_EQ(exits.count(), 0);
+    EXPECT_EQ(session.windows().windowCount(), 1U);
+}
+
 TEST_F(ApplicationSessionTest, AFileTheSystemAsksForBesideTheSplashOpensAsTheFirstWindow)
 {
     // macOS: the QFileOpenEvent of the design that starts the application comes in the first turns

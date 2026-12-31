@@ -30,15 +30,18 @@ namespace QtRocket::Gui
 /// program that has it, or that the user used last, bring a window to the front
 /// (SetForegroundWindow()); Wayland's desktops ask the same (xdg_activation_v1). So Java does it
 /// too, whose splash closes with the first window it shows. A window that is never painted, as the
-/// desktop does not show it, takes the splash away kLongestOverlap after it was opened, so that the
-/// splash hides no message.
+/// desktop does not show it, takes the splash away after an event loop has run for kLongestOverlap,
+/// so that the splash hides no message.
 ///
 /// No events are handled while the services are made. What the user does meanwhile, and what the
 /// system asks (a design to open: Application keeps it for the session), counts in wait().
 ///
 /// While this object lives, a QEvent::Quit (the macOS Dock and Cmd+Q, the end of an X11 session)
 /// is a quit(0) wherever no hook of the session's replaces it: the start ends without a window. At
-/// the end of a Windows session no QEvent::Quit comes: Windows ends the program itself.
+/// the end of a Windows session no QEvent::Quit comes: Windows ends the program itself. Closing the
+/// splash or pressing Ctrl+Q on it is a quit(0) too, until wait() is over. After that, while the
+/// splash still stands beside the first windows, it sends the application a QEvent::Quit, which
+/// the session answers as File > Quit.
 ///
 /// Never a QSplashScreen: its show() waits a second for an event that comes after it (Qt 6.12.1,
 /// waitForWidgetMapped() in its own show event).
@@ -54,7 +57,8 @@ public:
     static constexpr std::chrono::milliseconds kLeastTime{3000};
     /// How long open() waits at most for the splash to be painted.
     static constexpr std::chrono::milliseconds kLongestPaintWait{200};
-    /// How long the splash stays at most beside another window that is not painted.
+    /// How long the splash stays at most beside another window that is not painted, while an event
+    /// loop runs.
     static constexpr std::chrono::milliseconds kLongestOverlap{500};
 
     /// How long a start of the program shows the splash: kLeastTime; nullopt, no splash, on Qt's
@@ -82,8 +86,8 @@ public:
     /// takes longer paints it in wait().
     void open();
 
-    /// Runs the event loop until the splash has been visible for its time, and for one turn at
-    /// least, for what came while the services were made; without a first painting the time counts
+    /// Runs the event loop until the splash has been visible for its time, and at least until all
+    /// is handled that came while the services were made; without a first painting the time counts
     /// from open(). Returns earlier when the user clicks on the splash or presses a key, when
     /// another window takes its place (an internal error of another thread) and at a quit(). The
     /// splash is still there afterwards, for the first window to take its place.
@@ -109,6 +113,8 @@ private:
     void endLoop();
     /// Until when the splash stays.
     [[nodiscard]] StartupClock::TimePoint end() const;
+    /// The user closed the splash or pressed the shortcut of File > Quit on it.
+    void quitAsked();
     /// The splash was painted for the first time.
     void noteVisible();
     /// @p window was opened: the splash goes once it is painted.
@@ -132,6 +138,8 @@ private:
     /// Whether the user clicked on the splash or pressed a key.
     bool               m_dismissed{false};
     std::optional<int> m_exitCode;
+    /// Whether wait() is over and the start goes on: a quit is the session's from now on.
+    bool m_startGoesOn{false};
 };
 
 }  // namespace QtRocket::Gui

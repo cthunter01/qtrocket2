@@ -7,6 +7,7 @@
 #include <utility>
 
 #include <QApplication>
+#include <QCoreApplication>
 #include <QEvent>
 #include <QEventLoop>
 #include <QMetaObject>
@@ -19,6 +20,7 @@
 #include "QtRocket/gui/app/Application.h"
 #include "QtRocket/gui/app/SplashWindow.h"
 #include "QtRocket/gui/app/StartupClock.h"
+#include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/util/BugError.h"
 
 namespace QtRocket::Gui
@@ -74,7 +76,7 @@ void StartupSplash::open()
         m_dismissed = true;
         endLoop();
     });
-    connect(m_window.get(), &SplashWindow::quitRequested, this, [this] { quit(0); });
+    connect(m_window.get(), &SplashWindow::quitRequested, this, &StartupSplash::quitAsked);
     m_application->installEventFilter(this);
     m_visibleSince = m_clock->now();
     m_window->show();
@@ -84,17 +86,27 @@ void StartupSplash::open()
 
 std::optional<int> StartupSplash::wait()
 {
+    if (m_window != nullptr && !m_exitCode.has_value())
+    {
+        // Every message the system has kept, before a loop that may be due to end at once: Windows'
+        // loop would then end without having fetched one (Qt 6.12.1,
+        // QEventDispatcherWin32::processEvents()). What Qt makes of them may wait for the loop's
+        // next turn, the one below.
+        QCoreApplication::processEvents();
+    }
     while (m_window != nullptr && !m_exitCode.has_value())
     {
         const auto left = std::chrono::ceil<std::chrono::milliseconds>(end() - m_clock->now());
-        m_clock->callAfter(std::max(left, std::chrono::milliseconds(0)), *this,
-                           [this] { endLoop(); });
+        m_clock->callAfter(m_dismissed ? std::chrono::milliseconds(0)
+                                       : std::max(left, std::chrono::milliseconds(0)),
+                           *this, [this] { endLoop(); });
         runLoop();
         if (m_dismissed || m_clock->now() >= end())
         {
             break;
         }
     }
+    m_startGoesOn = !m_exitCode.has_value();
     return m_exitCode;
 }
 
@@ -147,6 +159,18 @@ StartupClock::TimePoint StartupSplash::end() const
     return m_visibleSince + m_time.value_or(std::chrono::milliseconds(0));
 }
 
+void StartupSplash::quitAsked()
+{
+    if (!m_startGoesOn)
+    {
+        quit(0);
+        return;
+    }
+    // As the system's Quit, which the session answers as File > Quit. Posted: the session closes
+    // the windows and may ask about a design, and this window still handles the event that asked.
+    QCoreApplication::postEvent(m_application, makeQtOwned<QEvent>(QEvent::Quit));
+}
+
 void StartupSplash::noteVisible()
 {
     m_visibleSince = m_clock->now();
@@ -158,7 +182,11 @@ void StartupSplash::noteVisible()
 void StartupSplash::followWindow(QWidget& window)
 {
     m_successor = &window;
-    m_clock->callAfter(kLongestOverlap, *this, [this] { takeAway(); });
+    // The time counts from the next turn of an event loop: until then (other designs may still
+    // open) nothing can be painted, and what the user asked of the splash is not heard yet.
+    m_clock->callAfter(std::chrono::milliseconds(0), *this, [this] {
+        m_clock->callAfter(kLongestOverlap, *this, [this] { takeAwaySoon(); });
+    });
 }
 
 void StartupSplash::takeAwaySoon()
