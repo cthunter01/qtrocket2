@@ -1,112 +1,442 @@
-# Cuts a release when run by hand (never on a push): Actions > Release > Run workflow, or
-#     gh workflow run release.yml [-f prerelease=true] [--ref <branch>]
-# The version is project(VERSION) in CMakeLists.txt: raise it and push before running this.
-# Runs all of CI and builds the dist-linux, dist-macos and dist-windows archives (CMakePresets.json). Only when
-# all of that passes does it tag the commit v<version> and publish a GitHub release with the archives and a
-# SHA256SUMS file.
+# Makes a release of main in two steps, each started by hand: Actions > Release > Run workflow, or
+#
+#   gh workflow run release.yml                    a draft: every file of the release, seen by those who may push
+#   gh workflow run release.yml -f mode=publish    makes that very draft public
+#
+# Draft: runs CI, unless it was green for this commit already, and the workflow Package with all tests, and collects the
+# packages, the sources that the licences ask for (packaging/licenses/release-sources.txt), SHA256SUMS and the release page
+# (.github/release-notes.md) in a draft. It sets no tag and leaves nothing public. The version is project(VERSION) in
+# CMakeLists.txt: raise it and push it first. Below 1.0 the release is a pre-release.
+#
+# Publish: builds nothing. It checks that the draft has the files that a draft run of this commit made, attests QtRocket's
+# packages (a public record of their checksums, for ever), sets the tag v<version> and makes the draft public.
+#
+# Push nothing to main from the draft on until it is published. The attestation names the commit the run was started on as
+# the packages' source, so Publish refuses a draft of an older commit. By GitHub's documentation a workflow also may neither
+# make nor publish a release of a commit whose files in .github/workflows differ from main's; both runs look for that, too.
+#
+# Never publish the draft with the button "Publish release" of GitHub's page: it makes the draft public without these checks
+# and without the packages' attestation.
+#
+# When a run stops half-way (packaging/check-release-files.sh checks the files; "Re-run failed jobs" is a button of the run,
+# or: gh run rerun <run> --failed):
+# - gate: nothing was made. The message says what to do. When CI failed for want of a machine, re-run its failed jobs and
+#   start Release once CI is green, or all of CI runs again here.
+# - ci, package: nothing was made. Re-run the failed jobs when a machine or a download failed: finished jobs keep their
+#   results, the packages for 14 days. After a correction, start again.
+# - draft: when the draft itself could not be made completely, delete it (gh release delete <tag> --yes) and re-run the failed
+#   job: the packages are not built again. A finished draft that is not wanted is deleted the same way, before a new run.
+# - check: nothing was changed.
+# - attest: nothing is public but perhaps the record of the checksums. Re-run the failed job.
+# - publish: the tag may be set and the draft still be one. Re-run the failed job: it takes the tag when it names this commit.
+#   When it says that main has other workflow files by now, this draft cannot be published any more. Delete the tag, if it is
+#   set (gh api --method DELETE repos/<owner>/<repository>/git/refs/tags/<tag>), and the draft, and make a new one.
+#   Once the release is public, there is no way back: a repair gets a new version.
+#
+# To try a change of this file without starting it: packaging/release-tests/run.py.
 name: Release
+run-name: ${{ inputs.mode == 'publish' && 'Release, publish the draft' || 'Release, make a draft' }}
 
 on:
   workflow_dispatch:
     inputs:
-      prerelease:
-        description: Mark the release as a pre-release
-        type: boolean
-        default: false
+      mode:
+        description: 'draft: build everything and make a draft. publish: make the tested draft public'
+        type: choice
+        options: [draft, publish]
+        default: draft
 
-permissions:
-  contents: read
+permissions: {}
 
+# A second run waits for the first.
 concurrency: release
 
+defaults:
+  run:
+    shell: bash   # with pipefail
+
+env:
+  GH_REPO: ${{ github.repository }}   # for gh where there is no checkout
+
 jobs:
-  version:
-    name: version
-    runs-on: ubuntu-latest
+  gate:
+    name: gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write   # nothing is written: GitHub shows a draft only to those who may
+      actions: read
     outputs:
+      version: ${{ steps.version.outputs.version }}
       tag: ${{ steps.version.outputs.tag }}
+      title: ${{ steps.version.outputs.title }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+      ci: ${{ steps.ci.outputs.ci }}
+      page: ${{ steps.page.outputs.page }}
     steps:
+      - name: Only from main
+        run: |
+          if [[ $GITHUB_REF != refs/heads/main ]]; then
+            echo "::error::Release runs from main only, not from $GITHUB_REF"
+            exit 1
+          fi
       - uses: actions/checkout@v7
-      - name: Read project(VERSION) and check its tag is new
+        with:
+          persist-credentials: false
+      - name: Read the version
         id: version
         run: |
           version=$(sed -nE 's/^[[:space:]]*project\([[:alnum:]_]+[[:space:]]+VERSION[[:space:]]+([0-9.]+).*/\1/p' CMakeLists.txt)
-          if [[ -z $version ]]; then
-            echo "::error file=CMakeLists.txt::found no 'project(<name> VERSION x.y.z' line"
+          if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error file=CMakeLists.txt::The version '$version' has not three numbers, as in project(QtRocket VERSION 0.9.0"
             exit 1
           fi
-          tag=v$version
-          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
-            echo "::error file=CMakeLists.txt::$tag already exists; raise VERSION in project() and push first"
+          prerelease=false
+          if [[ $version == 0.* ]]; then prerelease=true; fi
+          {
+            echo "version=$version"
+            echo "tag=v$version"
+            echo "title=QtRocket ${version%.0}"
+            echo "prerelease=$prerelease"
+          } | tee -a "$GITHUB_OUTPUT"
+      - name: Refuse a version that has a tag or a release
+        if: inputs.mode == 'draft'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: &refuse-an-existing-version |
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" \
+                --jq '.[] | select(.ref == "refs/tags/" + env.TAG) | .ref')
+          releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+                     --jq '.[] | select(.tag_name == env.TAG) | if .draft then .html_url else "public" end')
+          if [[ -n $tag || $releases == *public* ]]; then
+            echo "::error file=CMakeLists.txt::$TAG exists already. Raise VERSION in project(), push, and start again"
+            if [[ $releases != *public* ]]; then
+              echo "::notice::There is a tag, but no public release. Only if a publication that stopped half-way left it: delete" \
+                   "it (gh api --method DELETE repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG) and start again"
+            fi
             exit 1
           fi
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "Releasing $tag from $GITHUB_REF_NAME at $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          if [[ -n $releases ]]; then
+            echo "::error::There is a draft for $TAG already: ${releases//$'\n'/, }. Publish it (mode publish), or delete it" \
+                 "(gh release delete $TAG --yes) and start again"
+            exit 1
+          fi
+      # GitHub shows every line break of a release page: in release-notes.md each paragraph is one line.
+      - name: Fill in the release page
+        id: page
+        if: inputs.mode == 'draft'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
+        run: |
+          qt_version=$(sed -nE "s/^  QT_RELEASE_VERSION: '([0-9.]+)'$/\1/p" .github/workflows/package.yml)
+          if [[ -z $qt_version ]]; then
+            echo "::error file=.github/workflows/package.yml::There is no line \"  QT_RELEASE_VERSION: '<version>'\""
+            exit 1
+          fi
+          sed -e "s/@VERSION@/$VERSION/g" -e "s/@QT_VERSION@/$qt_version/g" .github/release-notes.md > page.md
+          if [[ $PRERELEASE == false ]] && grep -i 'trial version' page.md; then
+            echo "::error file=.github/release-notes.md::The page of $VERSION still speaks of a trial version"
+            exit 1
+          fi
+          packaging/check-release-files.sh --page "$VERSION" page.md
+          { echo 'page<<END_OF_PAGE'; cat page.md; echo END_OF_PAGE; } >> "$GITHUB_OUTPUT"
+      - name: Was CI green for this commit?
+        id: ci
+        if: inputs.mode == 'draft'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          runs=$(gh run list --workflow ci.yml --branch main --event push --commit "$GITHUB_SHA" \
+                 --json status,conclusion --jq '.[] | .status + " " + .conclusion')
+          if grep -qx 'completed success' <<< "$runs"; then
+            ci=green
+          else
+            ci=wanted
+            if [[ -n $runs ]] && grep -qv '^completed ' <<< "$runs"; then
+              echo "::warning::CI is still running for this commit, and this run starts all of it once more. To save that," \
+                   "cancel this run and start it when CI is green"
+            fi
+          fi
+          echo "ci=$ci" | tee -a "$GITHUB_OUTPUT"
 
   ci:
-    needs: version
+    needs: gate
+    if: inputs.mode == 'draft' && needs.gate.outputs.ci != 'green'
+    permissions:
+      contents: read
     uses: ./.github/workflows/ci.yml
 
-  build:
-    name: build / ${{ matrix.preset }}
-    needs: version
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          # A pinned image, not ubuntu-latest: the executable needs at least the glibc it was built against
-          # (2.39 here), so a newer image would silently drop older distributions.
-          - { preset: dist-linux, runner: ubuntu-24.04 }
-          - { preset: dist-macos, runner: macos-latest }
-          - { preset: dist-windows, runner: windows-latest }
-    steps:
-      - name: Make g++ GCC 14 (Ubuntu 24.04's default, GCC 13, has no <print>)
-        if: runner.os == 'Linux'
-        run: sudo ln -sf /usr/bin/g++-14 /usr/local/bin/g++
-      - name: Install Ninja
-        if: runner.os == 'macOS'
-        run: brew install ninja
-      - uses: ilammy/msvc-dev-cmd@v1
-        if: runner.os == 'Windows'
-      - uses: actions/checkout@v7
-      - name: Configure, build, test and package
-        run: cmake --workflow --preset ${{ matrix.preset }}
-      - uses: actions/upload-artifact@v7
-        with:
-          name: ${{ matrix.preset }}
-          path: |
-            build/${{ matrix.preset }}/package/*.tar.gz
-            build/${{ matrix.preset }}/package/*.zip
-          if-no-files-found: error
+  package:
+    needs: gate
+    if: inputs.mode == 'draft'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/package.yml
+    with:
+      tests: all
 
-  release:
-    name: release
-    needs: [version, ci, build]
-    runs-on: ubuntu-latest
+  draft:
+    name: draft
+    needs: [gate, ci, package]
+    # ci is skipped when CI was green before. Without !cancelled() a skipped job would skip this one, too.
+    if: >-
+      !cancelled() && inputs.mode == 'draft' && needs.gate.result == 'success' && needs.package.result == 'success'
+      && (needs.ci.result == 'success' || needs.ci.result == 'skipped')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: package-*
+          path: release
+          merge-multiple: true
+      - name: Add the sources that the licences ask for
+        run: |
+          while read -r sum name address || [[ -n $sum ]]; do
+            if [[ -z $sum || $sum == '#'* ]]; then continue; fi
+            curl -sSfL --retry 5 --retry-delay 10 -o "release/$name" "$address"
+            echo "$sum  release/$name" | sha256sum -c -
+          done < packaging/licenses/release-sources.txt
+      - name: Write the checksums
+        working-directory: release
+        run: sha256sum -- * > SHA256SUMS
+      - name: Write down the release page
+        env:
+          PAGE: ${{ needs.gate.outputs.page }}
+        run: echo "$PAGE" > page.md
+      - name: Check the files and the page
+        env:
+          VERSION: ${{ needs.gate.outputs.version }}
+        run: packaging/check-release-files.sh release "$VERSION" page.md
+      # Publish looks for these checksums: a draft whose files were exchanged later is not one of ours.
+      - name: Keep the checksums for the publication
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-checksums
+          path: release/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 90
+          overwrite: true
+      # Again, hours after the first time.
+      - name: Refuse a version that has a tag or a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.gate.outputs.tag }}
+        run: *refuse-an-existing-version
+      - name: Is this still the newest commit of main?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.gate.outputs.tag }}
+          OTHERWISE: '::warning::This draft can be looked at, but not be published: Publish wants the newest commit of main'
+        run: &refuse-other-workflows-on-main |
+          main=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ $main != "$GITHUB_SHA" ]]; then
+            echo "main is at $main now, this run at $GITHUB_SHA"
+            # The checksum of the folder .github/workflows in a commit
+            workflows() {
+              gh api "repos/$GITHUB_REPOSITORY/contents/.github?ref=$1" --jq '.[] | select(.name == "workflows") | .sha'
+            }
+            ours=$(workflows "$GITHUB_SHA")
+            theirs=$(workflows "$main")
+            if [[ -z $ours || $ours != "$theirs" ]]; then
+              echo "::error::main has other workflow files by now, and GitHub then lets no workflow make or publish a release" \
+                   "of $GITHUB_SHA. If they are there, delete the tag (gh api --method DELETE" \
+                   "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG) and the draft (gh release delete $TAG --yes). Then start" \
+                   "Release again, with the mode draft"
+              exit 1
+            fi
+            echo "$OTHERWISE"
+          fi
+      - name: Make the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.gate.outputs.tag }}
+          TITLE: ${{ needs.gate.outputs.title }}
+          PRERELEASE: ${{ needs.gate.outputs.prerelease }}
+        run: |
+          if ! url=$(gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "$TITLE" --prerelease="$PRERELEASE" \
+                     --notes-file page.md -- release/*); then
+            echo "::error::The draft was not made, or not completely. If there is one, delete it (gh release delete $TAG" \
+                 "--yes), then re-run the failed job"
+            exit 1
+          fi
+          {
+            echo "The draft of $TITLE: $url"
+            echo
+            echo "Only those who may push to this repository see it. There is no tag $TAG yet. To make this draft public, push"
+            echo "nothing to main and run Release with the mode publish within 90 days. Do not use the button \"Publish release\""
+            echo "of GitHub's page: it would make the draft public without the checks and without the proof of origin. To drop it:"
+            echo "\`gh release delete $TAG --yes\`"
+            echo
+            echo '```'
+            cat release/SHA256SUMS
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  check:
+    name: check
+    needs: gate
+    if: inputs.mode == 'publish'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write   # nothing is written: GitHub shows a draft only to those who may
+      actions: read
+    outputs:
+      release: ${{ steps.draft.outputs.release }}
+      files: ${{ steps.files.outputs.files }}
+      packages: ${{ steps.files.outputs.packages }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.gate.outputs.tag }}
+      VERSION: ${{ needs.gate.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Find the draft
+        id: draft
+        run: |
+          refuse() { echo "::error::$*"; exit 1; }
+          releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+                     --jq '.[] | select(.tag_name == env.TAG) | [.id, .draft, .target_commitish, .html_url] | @tsv')
+          if [[ -z $releases ]]; then
+            refuse "There is no draft for $TAG. Run Release with the mode draft first"
+          fi
+          if [[ $(wc -l <<< "$releases") != 1 ]]; then
+            refuse "There is more than one release for $TAG. Delete the drafts that nobody has tested:" \
+                   "$(cut -f 4 <<< "$releases" | paste -s -d ' ')"
+          fi
+          IFS=$'\t' read -r release draft commit url <<< "$releases"
+          if [[ $draft != true ]]; then
+            refuse "$TAG is public already: $url"
+          fi
+          if [[ $commit != "$GITHUB_SHA" ]]; then
+            refuse "The draft is of the commit $commit, but main is at $GITHUB_SHA. What was tested can only be published while" \
+                   "main has not moved on: delete the draft (gh release delete $TAG --yes), and the tag if an earlier run set it" \
+                   "(the header of release.yml says how), and make a new one"
+          fi
+          # A tag is there when an earlier run set it and got no further.
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" \
+                --jq '.[] | select(.ref == "refs/tags/" + env.TAG) | .ref')
+          if [[ -n $tag ]]; then
+            tagged=$(gh api "repos/$GITHUB_REPOSITORY/commits/tags/$TAG" --jq .sha)
+            if [[ $tagged != "$commit" ]]; then
+              refuse "The tag $TAG exists already and names the commit $tagged, not the draft's, $commit"
+            fi
+          fi
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+      - name: Fetch its page and its files
+        env:
+          RELEASE: ${{ steps.draft.outputs.release }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE" --jq .body > page.md
+          gh release download "$TAG" --dir release
+      - name: Check the files and the page
+        run: packaging/check-release-files.sh release "$VERSION" page.md
+      - name: Find the run that made these files
+        run: |
+          runs=$(gh run list --workflow release.yml --branch main --event workflow_dispatch --commit "$GITHUB_SHA" \
+                 --status success --limit 100 --json databaseId --jq '.[].databaseId')
+          for run in $runs; do
+            rm -rf made
+            if gh run download "$run" --name release-checksums --dir made && cmp made/SHA256SUMS release/SHA256SUMS; then
+              echo "The files are those of the run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run" \
+                | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          done
+          echo "::error::No successful draft run of this commit made files with these checksums: the draft is older than 90" \
+               "days, its run failed, or somebody exchanged a file. Delete it (gh release delete $TAG --yes) and make a new one"
+          exit 1
+      # What the next jobs work with. GitHub's own checksums of the files are in the list that publish compares again.
+      - name: Hand over the checksums
+        id: files
+        env:
+          RELEASE: ${{ steps.draft.outputs.release }}
+        run: |
+          files=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE" --jq '.assets[] | .digest + "  " + .name' | LC_ALL=C sort)
+          if [[ $files != "$(cd release && sha256sum -- * | sed 's/^/sha256:/' | LC_ALL=C sort)" ]]; then
+            echo "::error::GitHub lists other files or checksums for the draft than it gave out: $files"
+            exit 1
+          fi
+          {
+            echo 'files<<END'
+            echo "$files"
+            echo END
+            echo 'packages<<END'
+            grep '  QtRocket-' release/SHA256SUMS
+            echo END
+          } >> "$GITHUB_OUTPUT"
+
+  # A job of its own, so that a failure after it does not write a second record.
+  attest:
+    name: attest
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Write down the packages' checksums
+        env:
+          PACKAGES: ${{ needs.check.outputs.packages }}
+        run: echo "$PACKAGES" | tee packages.txt
+      - uses: actions/attest@v4
+        with:
+          subject-checksums: packages.txt
+
+  publish:
+    name: publish
+    needs: [gate, check, attest]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: write
     env:
-      TAG: ${{ needs.version.outputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.gate.outputs.tag }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          path: dist
-          merge-multiple: true
-      - name: Tag ${{ needs.version.outputs.tag }}
-        run: |
-          git config user.name "$GITHUB_ACTOR"
-          git config user.email "$GITHUB_ACTOR_ID+$GITHUB_ACTOR@users.noreply.github.com"
-          git tag -a "$TAG" -m "Release $TAG" "$GITHUB_SHA"
-          git push origin "refs/tags/$TAG"
-      - name: Publish the GitHub release
+      - name: Is it still the draft that was checked?
         env:
-          GH_TOKEN: ${{ github.token }}
-          PRERELEASE: ${{ inputs.prerelease }}
+          RELEASE: ${{ needs.check.outputs.release }}
+          FILES: ${{ needs.check.outputs.files }}
         run: |
-          cd dist
-          sha256sum -- * > SHA256SUMS
-          url=$(gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes \
-                --prerelease="$PRERELEASE" -- *)
-          echo "Published $url" >> "$GITHUB_STEP_SUMMARY"
+          files=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE" --jq '.assets[] | .digest + "  " + .name' | LC_ALL=C sort)
+          if [[ $files != "$FILES" ]]; then
+            echo "::error::The files of the draft have changed since they were checked. Nothing was published"
+            exit 1
+          fi
+      # Before the tag is set: GitHub would refuse the next step but one.
+      - name: Has main other workflow files by now?
+        env:
+          OTHERWISE: This does not matter, as the workflow files are the same
+        run: *refuse-other-workflows-on-main
+      - name: Set the tag
+        run: |
+          # It is there already when this job failed after this step before.
+          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$GITHUB_SHA" --silent ||
+            echo "GitHub did not make the tag. Is it there already?"
+          tagged=$(gh api "repos/$GITHUB_REPOSITORY/commits/tags/$TAG" --jq .sha)
+          if [[ $tagged != "$GITHUB_SHA" ]]; then
+            echo "::error::The tag $TAG names the commit $tagged, not $GITHUB_SHA. The draft was not published"
+            exit 1
+          fi
+      - name: Make the draft public
+        env:
+          PRERELEASE: ${{ needs.gate.outputs.prerelease }}
+        run: |
+          # gh looks for the tag (--verify-tag) only when --tag names it.
+          gh release edit "$TAG" --tag "$TAG" --verify-tag --draft=false --prerelease="$PRERELEASE"
+          # This address knows only what is public.
+          url=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq .html_url)
+          echo "$TAG is public: $url" | tee -a "$GITHUB_STEP_SUMMARY"
