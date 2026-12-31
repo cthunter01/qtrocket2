@@ -85,7 +85,8 @@ public:
 
     /// Receives every report. It may open a dialog (a nested event loop); a failure reported
     /// while it runs goes to the standard error instead (OpenRocket ignores an exception while it
-    /// handles one). Whatever it throws is caught and written to the standard error.
+    /// handles one). So does whatever it throws, a failure like any other, and with it the failure
+    /// it was given, which it has not shown.
     using Hook = std::function<void(const Failure&)>;
 
     Guard() = delete;
@@ -106,9 +107,9 @@ public:
 
     /// The last failures reported since the program started or forgetRecentFailures(), from any
     /// thread, the latest last: also those that reached no hook, as they were reported while it
-    /// ran. One reported again is counted (Failure::isSameAs()) and becomes the latest; an eleventh
-    /// takes the place of the first. Keeping one allocates no memory, for a paint event that fails
-    /// thousands of times and for a std::bad_alloc.
+    /// ran, and what a hook threw. One reported again is counted (Failure::isSameAs()) and becomes
+    /// the latest; an eleventh takes the place of the first. Keeping one allocates no memory, for a
+    /// paint event that fails thousands of times and for a std::bad_alloc.
     [[nodiscard]] static std::vector<RecentFailure> recentFailures();
 
     /// Forgets the recentFailures(): the tests' fixture, so that no test reads another's.

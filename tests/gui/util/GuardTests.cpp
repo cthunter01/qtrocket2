@@ -178,12 +178,37 @@ TEST_F(GuardTest, AFailureWhileTheHookRunsDoesNotReachTheHookAgain)
     EXPECT_EQ(calls, 1);
 }
 
+/// A hook that fails, as an error dialog that cannot be shown.
+void failAsAHook(const Guard::Failure& /*failure*/)
+{
+    throw std::runtime_error("hook");
+}
+
 TEST_F(GuardTest, WhatTheHookThrowsStaysInTheReport)
 {
-    Guard::Hook previous =
-        Guard::setHook([](const Guard::Failure& /*failure*/) { throw std::runtime_error("hook"); });
+    Guard::Hook previous = Guard::setHook(&failAsAHook);
     EXPECT_NO_THROW(Guard::reportErrorCondition(QStringLiteral("first")));
     static_cast<void>(Guard::setHook(std::move(previous)));
+    // The next bug report tells why no dialog showed the first one.
+    const std::vector<Guard::RecentFailure> kept = Guard::recentFailures();
+    ASSERT_EQ(kept.size(), 2U);
+    EXPECT_EQ(kept.front().failure.message, QStringLiteral("first"));
+    EXPECT_EQ(kept.back().failure.kind, Kind::EXCEPTION);
+    EXPECT_EQ(kept.back().failure.message, QStringLiteral("hook"));
+    EXPECT_EQ(kept.back().failure.context, QStringLiteral("Reporting an internal error"));
+}
+
+TEST_F(GuardTest, AHookThatThrewIsCalledAgain)
+{
+    int         calls    = 0;
+    Guard::Hook previous = Guard::setHook([&calls](const Guard::Failure& /*failure*/) {
+        ++calls;
+        throw std::runtime_error("hook");
+    });
+    Guard::reportErrorCondition(QStringLiteral("first"));
+    Guard::reportErrorCondition(QStringLiteral("second"));
+    static_cast<void>(Guard::setHook(std::move(previous)));
+    EXPECT_EQ(calls, 2);
 }
 
 TEST_F(GuardTest, SetHookReturnsTheHookItReplaces)
@@ -301,8 +326,8 @@ TEST_F(GuardTest, KeepsAFailureReportedWhileTheHookRuns)
     });
     Guard::reportErrorCondition(QStringLiteral("first"));
     static_cast<void>(Guard::setHook(std::move(previous)));
-    EXPECT_EQ(keptFailures(),
-              QStringList({QStringLiteral("first x1"), QStringLiteral("nested x1")}));
+    EXPECT_EQ(keptFailures(), QStringList({QStringLiteral("first x1"), QStringLiteral("nested x1"),
+                                           QStringLiteral("the hook x1")}));
 }
 
 TEST_F(GuardTest, KeepsTheFailuresOfOtherThreads)

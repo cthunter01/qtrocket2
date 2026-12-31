@@ -175,7 +175,13 @@ void Guard::report(const Failure& failure) noexcept
         {
             Failure reported = failure;
             reported.kept    = true;
-            scope.hook()(reported);
+            // What the hook throws is a failure while it runs, like any other; and the one it was
+            // given has not been shown then.
+            if (!run([&] { scope.hook()(reported); },
+                     QStringLiteral("Reporting an internal error")))
+            {
+                writeToStandardError(describe(failure));
+            }
         }
         else
         {
