@@ -32,10 +32,13 @@
 #include "QtRocket/gui/main/DesignPanel.h"
 #include "QtRocket/gui/main/MainMenus.h"
 #include "QtRocket/gui/main/MainWindow.h"
+#include "QtRocket/gui/main/WidgetUserPrompts.h"
 #include "QtRocket/gui/simulation/SimulationPanel.h"
 #include "QtRocket/gui/simulation/SimulationTableView.h"
 #include "QtRocket/gui/tree/DocumentSelectionModel.h"
+#include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/QtStrings.h"
+#include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/gui/widgets/IconButton.h"
 #include "QtRocket/logging/Message.h"
 #include "QtRocket/logging/Warning.h"
@@ -52,6 +55,7 @@
 #include "QtRocket/simulation/extension/SimulationExtension.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Error.h"
+#include "RecordingGuardHook.h"
 #include "TestTempDir.h"
 #include "exit/InteropApplication.h"
 #include "exit/ScenarioInput.h"
@@ -211,6 +215,19 @@ struct LookAndClose
     return found;
 }
 
+/// Reports an internal error whose message is @p message and shows the program's dialog for it,
+/// which @p look looks at (the application of these tests answers from a script).
+void showAnErrorOf(const std::string& message, const LookAndClose& look)
+{
+    const Gui::Test::RecordingGuardHook hook;
+    Guard::reportErrorCondition(QtStrings::fromUtf8(message));
+    ASSERT_EQ(hook.failures().size(), 1U);
+    const Gui::Test::NextModalDialog dialog(look);
+    WidgetUserPrompts                prompts;
+    EXPECT_EQ(prompts.showInternalError(nullptr, hook.failures().front()),
+              UserPrompts::InternalErrorAnswer::CONTINUE);
+}
+
 TEST_F(DesignTextIntegrationTest, NoWindowOfADesignLoadsAPictureItsTextsName)
 {
     ComponentConfigDialog::forgetPreviousDialogs();
@@ -274,6 +291,17 @@ TEST_F(DesignTextIntegrationTest, NoWindowOfADesignLoadsAPictureItsTextsName)
     EXPECT_EQ(dialogs,
               "SimulationConfigDialog\nSimulationConfigDialog\nLandingDispersionDialog\n"
               "PrintDialog\nPreferencesDialog\n");
+    EXPECT_EQ(found, "");
+
+    // An error message may hold a design's text: the internal error dialog and the bug report.
+    dialogs.clear();
+    showAnErrorOf(name, LookAndClose{.found = &found, .dialogs = &dialogs});
+    {
+        const Gui::Test::NextModalDialog look(LookAndClose{.found = &found, .dialogs = &dialogs});
+        EXPECT_EQ(Input::triggerAction(menus.bugReportAction(), "Bug report"), "");
+        Input::settleAndDelete();
+    }
+    EXPECT_EQ(dialogs, "InternalErrorDialog\nBugReportDialog\n");
     EXPECT_EQ(found, "");
 
     // The dialogs that stay open beside the window.
