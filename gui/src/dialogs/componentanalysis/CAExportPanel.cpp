@@ -64,12 +64,13 @@ namespace
         const CAExportPanel::Settings::Variable* const kept =
             initialSettings.has_value() ? initialSettings->find(*type) : nullptr;
         rows.push_back(
-            {.name      = caDataTypeText(*type),
-             .unitGroup = &type->getUnitGroup(),
-             .selected  = kept != nullptr
-                              ? kept->selected
-                              : CsvOptionPreferences::isComponentAnalysisDataTypeExportSelected(
-                                    preferences, *type)});
+            {.name       = caDataTypeText(*type),
+             .unitGroup  = &type->getUnitGroup(),
+             .selected   = kept != nullptr
+                               ? kept->selected
+                               : CsvOptionPreferences::isComponentAnalysisDataTypeExportSelected(
+                                     preferences, *type),
+             .nameIsHtml = true});
     }
     return rows;
 }

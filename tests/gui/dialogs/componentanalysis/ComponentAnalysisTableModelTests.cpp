@@ -28,6 +28,7 @@
 
 #include <gtest/gtest.h>
 
+#include "DesignTextChecks.h"
 #include "GuiTestSupport.h"
 #include "QtRocket/aero/BarrowmanCalculator.h"
 #include "QtRocket/aero/FlightConditions.h"
@@ -59,8 +60,14 @@ using Table                           = ComponentAnalysisTableModel::Table;
 class EstesTables
 {
 public:
-    EstesTables() : m_document(Gui::Test::caEstesAlphaIIIDocument())
+    /// @p stageName: the name of the design's stage, its own without one.
+    explicit EstesTables(const std::optional<std::string>& stageName = std::nullopt)
+      : m_document(Gui::Test::caEstesAlphaIIIDocument())
     {
+        if (stageName.has_value())
+        {
+            m_document->getRocket().getChild(0).setName(*stageName);
+        }
         const Rocket& rocket = m_document->getRocket();
         CAParameters  parameters(rocket, 0.0, m_preferences);
         parameters.setAOA(std::numbers::pi / 36);
@@ -456,6 +463,23 @@ TEST_F(ComponentAnalysisTableModelTest, TheHeatMapGoesFromGreenToRed)
     EXPECT_FALSE(ComponentAnalysisTableModel::dragHeatColor(std::numeric_limits<double>::infinity())
                      .has_value());
     EXPECT_FALSE(ComponentAnalysisTableModel::dragHeatColor(1e300).has_value());
+}
+
+TEST_F(ComponentAnalysisTableModelTest, AComponentsToolTipIsPlainText)
+{
+    const std::string           name = Gui::Test::pictureName();
+    const EstesTables           tables(name);
+    ComponentAnalysisTableModel model(Table::STABILITY);
+    model.setTables(tables.tables());
+    int found = 0;
+    for (int row = 0; row < model.rowCount(); ++row)
+    {
+        const QModelIndex cell = model.index(row, 0);
+        EXPECT_TRUE(Gui::Test::showsPlainly(cell.data(Qt::ToolTipRole).toString(),
+                                            cell.data(Qt::DisplayRole).toString()));
+        found += cell.data(Qt::DisplayRole).toString() == QtStrings::fromUtf8(name) ? 1 : 0;
+    }
+    EXPECT_EQ(found, 1);
 }
 
 }  // namespace

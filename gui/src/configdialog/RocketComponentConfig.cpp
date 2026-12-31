@@ -581,7 +581,8 @@ void addOverrideBlock(BindingScope& scope, QGridLayout& grid, int row, const Ove
             StyledLabel::Style::BOLD);
         label->setTextFormat(block.richText ? Qt::RichText : Qt::PlainText);
         label->setFontColor(ThemeColors::Key::DARK_ERROR);
-        label->setToolTip(withName(block.overriddenByTip, *block.overriddenBy, block.richText));
+        const QString tip = withName(block.overriddenByTip, *block.overriddenBy, block.richText);
+        label->setToolTip(block.richText ? tip : QtStrings::plainToolTip(tip));
         label->setObjectName(block.checkProperty + QStringLiteral("By"));
         checksGrid->addWidget(label, 2, 1);
     }

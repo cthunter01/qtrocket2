@@ -23,8 +23,10 @@
 
 #include <gtest/gtest.h>
 
+#include "DesignTextChecks.h"
 #include "GuiTestSupport.h"
 #include "NextModalDialog.h"
+#include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/UserPrompts.h"
 
 namespace QtRocket::Gui
@@ -170,6 +172,16 @@ TEST_F(DetailDialogTest, AWrappedMessageScrollsWhenItIsTallerThanTwoThirdsOfTheS
     // The scroll bar beside the lines.
     EXPECT_GT(area->width(), kWidth);
     EXPECT_LT(dialog.sizeHint().height(), screenHeight);
+}
+
+TEST_F(DetailDialogTest, ALineIsHtmlOnlyWithTheTagsOfQtRocketsOwnMessages)
+{
+    // OptionDialog::isHtml().
+    const QString name = QStringLiteral("<html>") + QtStrings::fromUtf8(Gui::Test::pictureName());
+    const DetailDialog dialog({name}, QStringLiteral("Details"), QStringLiteral("Error"),
+                              Severity::ERROR);
+    ASSERT_EQ(dialog.messageLabels().size(), 1);
+    EXPECT_TRUE(Gui::Test::showsPlainly(*dialog.messageLabels().front(), name));
 }
 
 }  // namespace

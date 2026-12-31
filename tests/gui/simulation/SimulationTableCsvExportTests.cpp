@@ -22,20 +22,25 @@
 
 #include <gtest/gtest.h>
 
+#include "DesignTextChecks.h"
 #include "GuiTestSupport.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
 #include "QtRocket/gui/simulation/SimulationColumns.h"
 #include "QtRocket/gui/simulation/SimulationTableModel.h"
 #include "QtRocket/gui/simulation/SimulationTableView.h"
+#include "QtRocket/logging/Message.h"
 #include "QtRocket/logging/Warning.h"
 #include "QtRocket/logging/WarningSet.h"
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/simulation/SimulationOptions.h"
+#include "QtRocket/simulation/extension/SimulationExtension.h"
 #include "QtRocket/unit/Unit.h"
 #include "QtRocket/unit/UnitGroup.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Strings.h"
+#include "QtRocket/util/Uuid.h"
+#include "simulation/SimulationStatusSupport.h"
 #include "simulation/SimulationTablePins.h"
 #include "simulation/SimulationTableTestSupport.h"
 #include "unit/DefaultUnitsGuard.h"
@@ -305,6 +310,33 @@ TEST_F(SimulationTableCsvExportTest, RefusesASimulationThatIsNoRow)
     EXPECT_THROW(
         static_cast<void>(SimulationTableCsvExport::copyText(table.view().tableModel(), {nullptr})),
         BugError);
+}
+
+TEST_F(SimulationTableCsvExportTest, CopyNeverEscapesTheNamesOfADesign)
+{
+    // The status of an aborted flight names the components that ended it inside HTML, which Copy
+    // takes away: the names stay as they are.
+    std::unique_ptr<OpenRocketDocument> document =
+        Gui::Test::loadSimulationExample("A simple model rocket.ork");
+    ASSERT_NE(document, nullptr);
+    const std::string name    = Gui::Test::pictureName();
+    const auto        aborted = std::make_shared<Simulation>(
+        document.get(), document->getRocket(), Simulation::Status::UPTODATE, name,
+        SimulationOptions(), std::vector<std::shared_ptr<SimulationExtension>>{},
+        QtRocket::Test::flightAbortedBy(MessageSource(Uuid::random(), name)));
+    aborted->setFlightConfigurationId(document->getSimulation(0)->getFlightConfigurationId());
+    document->addSimulation(aborted, 0);
+    SimulationTableFixture table(std::move(document));
+    ASSERT_EQ(aborted->getStatus(), Simulation::Status::ABORTED);
+
+    const std::vector<std::string> lines =
+        linesOfText(SimulationTableCsvExport::copyText(table.model(), {aborted}));
+    ASSERT_EQ(lines.size(), 2U);
+    EXPECT_TRUE(lines.back().starts_with(
+        "Simulation Aborted: Stage began to tumble under thrust.:  \"" + name + "\"\t"))
+        << lines.back();
+    EXPECT_NE(lines.back().find("\t" + Strings::escapeCsv(name) + "\t"), std::string::npos)
+        << lines.back();
 }
 
 }  // namespace

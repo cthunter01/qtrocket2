@@ -27,9 +27,11 @@
 
 #include <gtest/gtest.h>
 
+#include "DesignTextChecks.h"
 #include "GuiTestSupport.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/ThemeColors.h"
+#include "QtRocket/logging/Message.h"
 #include "QtRocket/logging/MessagePriority.h"
 #include "QtRocket/logging/SimulationAbort.h"
 #include "QtRocket/logging/Warning.h"
@@ -46,6 +48,7 @@
 #include "QtRocket/unit/UnitGroup.h"
 #include "QtRocket/unit/Value.h"
 #include "QtRocket/util/BugError.h"
+#include "QtRocket/util/Uuid.h"
 #include "rocket/TestRockets.h"
 #include "simulation/SimulationStatusSupport.h"
 #include "simulation/SimulationTablePins.h"
@@ -558,6 +561,39 @@ TEST_F(SimulationColumnsTest, DescribesEachStatusIconAsOpenRocketsIcons)
     EXPECT_EQ(SimulationColumns::statusIconText(Status::EXTERNAL), QStringLiteral("Imported data"));
     EXPECT_EQ(SimulationColumns::statusIconText(Status::ABORTED),
               QStringLiteral("Simulation run aborted"));
+}
+
+TEST_F(SimulationColumnsTest, ToolTipsShowTheNamesOfADesignAsPlainText)
+{
+    const Alpha       s;
+    const std::string name = Gui::Test::pictureName();
+    const QString     text = QtStrings::fromUtf8(name);
+    // The name of the simulation, above each of the two tool tips.
+    const std::unique_ptr<Simulation> warned =
+        loaded(s.rocket(), name, Status::LOADED,
+               summaryData({Warning::fromString("Discontinuity:  \"" + name + "\"")}));
+    const QPalette palette = QGuiApplication::palette();
+    EXPECT_TRUE(Gui::Test::showsPlainly(
+        SimulationColumns::statusToolTip(Status::LOADED, *warned, true, palette),
+        text + QStringLiteral("\nLoaded from file\n")));
+    // A warning quotes the components' names, and a file may hold one of any text.
+    EXPECT_TRUE(Gui::Test::showsPlainly(
+        SimulationColumns::warningsToolTip(*warned, true, palette),
+        text + QStringLiteral("\nWarning(s):\nDiscontinuity: \"%1\"").arg(text)));
+
+    // So does the abort of a flight.
+    const std::unique_ptr<Simulation> aborted =
+        loaded(s.rocket(), "Aborted", Status::UPTODATE,
+               QtRocket::Test::flightAbortedBy(MessageSource(Uuid::random(), name)));
+    // HTML shows the two spaces before the names as one.
+    const QString cause =
+        QStringLiteral("Simulation Aborted: Stage began to tumble under thrust.:%1\"%2\"");
+    EXPECT_TRUE(Gui::Test::showsPlainly(
+        SimulationColumns::statusToolTip(Status::ABORTED, *aborted, false, palette),
+        cause.arg(QStringLiteral(" "), text) + QStringLiteral("\n\n")));
+    // The sort text is plain, the name as it is.
+    EXPECT_EQ(SimulationColumns::statusSortText(Status::ABORTED, *aborted),
+              cause.arg(QStringLiteral("  "), text) + QStringLiteral("--"));
 }
 
 }  // namespace

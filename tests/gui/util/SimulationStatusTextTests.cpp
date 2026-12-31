@@ -4,11 +4,14 @@
 #include <memory>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include <QString>
+#include <Qt>
 
 #include <gtest/gtest.h>
 
+#include "DesignTextChecks.h"
 #include "GuiTestSupport.h"
 #include "KeyTranslator.h"
 #include "QtRocket/document/OpenRocketDocument.h"
@@ -16,12 +19,16 @@
 #include "QtRocket/file/GeneralRocketLoader.h"
 #include "QtRocket/file/LoadedDocument.h"
 #include "QtRocket/gui/util/QtStrings.h"
+#include "QtRocket/logging/Message.h"
 #include "QtRocket/logging/SimulationAbort.h"
 #include "QtRocket/simulation/Simulation.h"
 #include "QtRocket/simulation/SimulationOptions.h"
+#include "QtRocket/simulation/extension/SimulationExtension.h"
 #include "QtRocket/util/Error.h"
+#include "QtRocket/util/Uuid.h"
 #include "TestPaths.h"
 #include "file/DesignFileEnvironment.h"
+#include "simulation/SimulationStatusSupport.h"
 
 namespace QtRocket::Gui
 {
@@ -109,6 +116,31 @@ TEST_F(SimulationStatusTextTest, TranslatesTheStatusAndTheCauseWithTheirKeys)
                   cause + "</i><br>");
     EXPECT_EQ(QtStrings::toUtf8(SimulationStatusText::plainDescription(aborted)),
               "Simulation.Status.Description.ABORTED|Simulation Aborted: " + cause);
+}
+
+TEST_F(SimulationStatusTextTest, AnAbortsSourcesAreShownAsPlainText)
+{
+    // The names of the components that ended a flight stand inside the description's HTML, which
+    // the settings dialog shows as rich text and the design view as plain text.
+    const LoadedDesign design(simpleModelRocket());
+    const std::string  name = Gui::Test::pictureName();
+    Simulation aborted(nullptr, design.document().getRocket(), Simulation::Status::UPTODATE,
+                       "Aborted", SimulationOptions(),
+                       std::vector<std::shared_ptr<SimulationExtension>>{},
+                       QtRocket::Test::flightAbortedBy(MessageSource(Uuid::random(), name)));
+    aborted.setFlightConfigurationId(
+        design.document().getSimulation(0)->getFlightConfigurationId());
+    ASSERT_EQ(aborted.getStatus(), Simulation::Status::ABORTED);
+
+    const QString expected =
+        QStringLiteral("Simulation Aborted: Stage began to tumble under thrust.:%1\"%2\"");
+    const QString text = QtStrings::fromUtf8(name);
+    EXPECT_EQ(SimulationStatusText::plainDescription(aborted),
+              expected.arg(QStringLiteral("  "), text));
+    // HTML shows the two spaces before the names as one.
+    EXPECT_TRUE(Gui::Test::showsPlainly(
+        SimulationStatusText::description(aborted),
+        expected.arg(QStringLiteral(" "), text) + QStringLiteral("\n"), Qt::RichText));
 }
 
 }  // namespace

@@ -14,10 +14,12 @@
 namespace QtRocket::Gui
 {
 
-/// Reads a picture inside a design (a decal image's bytes) with Qt's image readers: the one way
-/// from those bytes to pixels, for the 3D view's textures (TextureImage::decode()), the texture
-/// list's hover preview (DecalListModel) and the preview of "Save decal images"
-/// (ExportDecalSelectionDialog).
+/// Reads a decal image of a design with Qt's image readers: the one way from its bytes to pixels,
+/// for the 3D view's textures (TextureImage::decode()), the texture list's hover preview
+/// (DecalListModel) and the preview of "Save decal images" (ExportDecalSelectionDialog). A
+/// picture that a text of a design names (an <img> in a component's name, say) does not come here:
+/// Qt would load it itself, an SVG in a data: URL too, so no text of a design is ever shown as
+/// rich text (QtStrings::plainToolTip(), Strings::escapeMarkup() in the core, Qt::PlainText).
 ///
 /// The format is decided from the bytes alone, whatever the picture is called, and an SVG picture
 /// is refused, a compressed one (.svgz) too: a design comes from anywhere, and an SVG is a whole

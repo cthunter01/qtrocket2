@@ -595,7 +595,7 @@ void AerodynamicLookupDialog::updateSummaryLabel(Table table)
         fullText += QStringLiteral(" (modified)");
     }
     s.summary->setText(QStringLiteral("<html>") + escaped + QStringLiteral("</html>"));
-    s.summary->setToolTip(fullText);
+    s.summary->setToolTip(QtStrings::plainToolTip(fullText));
 }
 
 void AerodynamicLookupDialog::setAreaText(Table table, const QString& text)

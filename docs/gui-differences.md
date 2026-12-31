@@ -27,9 +27,13 @@ source where it is made; the header named in parentheses says more (under `gui/i
    (`configdialog/ComponentConfigDialog.h`).
 5. **An inner tube's "Relative" separation.** OpenRocket stores "absolute" for both choices, so its cluster tab
    always opens on the absolute separation. QtRocket remembers "Relative" (`configdialog/InnerTubeConfig.h`).
-6. **Component names with `<` or `&`.** OpenRocket puts names into its tooltips and labels as HTML, so
-   "My <nose>" shows as "My ". QtRocket shows every name as typed (`tree/ComponentToolTip.h`,
-   `configdialog/ComponentConfigDialog.h`).
+6. **Names with `<` or `&`.** OpenRocket puts names into its tooltips and labels as HTML, so "My <nose>" shows
+   as "My ". QtRocket shows every text of a design as typed, and loads no picture that one names: the names of
+   components, simulations, configurations and custom expressions, the warnings and the aborts of its flights,
+   the files it names (`tree/ComponentToolTip.h`, `configdialog/ComponentConfigDialog.h`,
+   `simulation/SimulationColumns.h`, `util/QtStrings.h`; `plot/PlotToolTip.h` in the core). The Flight
+   simulations tab's Copy, which leaves out the HTML around the status of an aborted simulation, keeps such a
+   name whole too (`simulation/SimulationTableCsvExport.h`).
 7. **Right-click on overlapping components in the figure.** OpenRocket selects the last one under the mouse (the
    one drawn below, such as the body tube under an engine block). QtRocket selects the topmost
    (`figure/RocketPanel.h`).
@@ -1914,10 +1918,11 @@ there are 192 to 198, 209, 230 to 254 and 263 (see Printing among the bugs above
   readers, where OpenRocket's decodes them itself: an image in TGA, PSD, HDR or PIC, which OpenRocket's 3D views
   show, is drawn as the component's colour too, unless a Qt image plugin on the computer reads that format
   (`figure3d/TextureImage.h`).
-- An SVG picture in a design, a compressed one (`.svgz`) too, is never shown, whatever its file is called: the 3D
-  views draw the component's colour, and the texture list and "Save decal images" show no preview. OpenRocket shows
-  none in these places either; QtRocket refuses it also where Qt could read it (`util/DesignImageReader.h`). The
-  picture stays in the design and can be saved with "Save decal images".
+- An SVG picture among a design's decal images, a compressed one (`.svgz`) too, is never shown, whatever its file
+  is called: the 3D views draw the component's colour, and the texture list and "Save decal images" show no preview.
+  OpenRocket shows none in these places either; QtRocket refuses it also where Qt could read it
+  (`util/DesignImageReader.h`). The picture stays in the design and can be saved with "Save decal images". A name
+  that holds a picture as HTML shows as its text (bug 6).
 - A click on a 3D view goes through the design view's click rules with the component under the mouse (a motor
   picks its mount), as in 2D: a double click opens its configuration dialog, a right click its popup menu, and
   Shift or Ctrl (Cmd on macOS) selects several components. Its double click follows the platform's interval (see

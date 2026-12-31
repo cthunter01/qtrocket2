@@ -37,6 +37,10 @@ namespace
 /// 2^63: FloatingDecimal converts the integers below it exactly (MAX_SMALL_BIN_EXP = 62).
 constexpr double kTwoPow63 = 9223372036854775808.0;
 
+/// '&' and '<' as entities (escapeMarkup(), withoutMarkup()).
+constexpr std::string_view kAmpersandEntity = "&amp;";
+constexpr std::string_view kLessThanEntity  = "&lt;";
+
 [[nodiscard]] bool isAsciiDigit(char c) noexcept
 {
     return c >= '0' && c <= '9';
@@ -2091,6 +2095,55 @@ std::string escapeHtml(std::string_view text)
             default:
                 out.push_back(c);
                 break;
+        }
+    }
+    return out;
+}
+
+std::string escapeMarkup(std::string_view text)
+{
+    std::string out;
+    out.reserve(text.size());
+    for (const char c : text)
+    {
+        if (c == '&')
+        {
+            out += kAmpersandEntity;
+        }
+        else if (c == '<')
+        {
+            out += kLessThanEntity;
+        }
+        else
+        {
+            out.push_back(c);
+        }
+    }
+    return out;
+}
+
+std::string withoutMarkup(std::string_view html)
+{
+    const std::string text = removeHtmlTags(html);
+    std::string       out;
+    out.reserve(text.size());
+    std::string_view rest = text;
+    while (!rest.empty())
+    {
+        if (rest.starts_with(kLessThanEntity))
+        {
+            out.push_back('<');
+            rest.remove_prefix(kLessThanEntity.size());
+        }
+        else if (rest.starts_with(kAmpersandEntity))
+        {
+            out.push_back('&');
+            rest.remove_prefix(kAmpersandEntity.size());
+        }
+        else
+        {
+            out.push_back(rest.front());
+            rest.remove_prefix(1);
         }
     }
     return out;

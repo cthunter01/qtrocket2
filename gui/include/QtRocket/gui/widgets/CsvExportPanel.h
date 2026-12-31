@@ -80,6 +80,10 @@ public:
         QString          name;
         const UnitGroup* unitGroup{nullptr};
         bool             selected{false};
+        /// Whether name is QtRocket's own HTML (the component analysis' "<html>Total
+        /// C<sub>D</sub>"); else it is shown as it is (a custom expression's comes from a design's
+        /// file).
+        bool nameIsHtml{false};
     };
 
     /// Where the CSV options and the extra widgets go (Java's separateRowForOptions).

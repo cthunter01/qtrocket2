@@ -141,6 +141,8 @@ void SimulationExtensionList::addRow(const std::shared_ptr<SimulationExtension>&
     auto* lines = makeChild<QVBoxLayout>(row.panel);
     row.name    = makeChild<QLabel>(row.panel, QtStrings::fromUtf8(extension->getName()));
     row.name->setObjectName(QStringLiteral("extensionName"));
+    // The name of a Java code or scripting extension holds a text of the design's file.
+    row.name->setTextFormat(Qt::PlainText);
     lines->addWidget(row.name);
     auto* buttonRow = makeChild<QWidget>(row.panel);
     auto* buttons   = makeChild<QHBoxLayout>(buttonRow);

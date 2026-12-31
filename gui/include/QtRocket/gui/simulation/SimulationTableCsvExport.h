@@ -55,8 +55,8 @@ class SimulationTableModel;
 /// simulations given with a tab between the fields, kCopyDecimalPlaces decimal places and no
 /// exponential notation, with a status column before the others: the header line starts with
 /// "Status" (simpanel.col.Status) and a tab, and every simulation's line with the description of
-/// its status (SimulationColumns::statusDescription() of the table's status, its HTML tags removed:
-/// Strings::removeHtmlTags(); "Loaded from file", "Out of date") and a tab.
+/// its status (SimulationColumns::statusDescription() of the table's status, its HTML removed:
+/// Strings::withoutMarkup(); "Loaded from file", "Out of date") and a tab.
 ///
 /// Deviation (OpenRocket bug 25, fixed): OpenRocket's addStatusColumn() pairs the statuses of the
 /// selected rows with the lines of the exporter's text by position, but the text has no line for

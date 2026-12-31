@@ -7,6 +7,8 @@
 # the test support of the GUI tests is here.
 add_executable(QtRocket_gui_tests
     CustomExpressionColumnChecks.cpp
+    DesignTextChecks.cpp
+    DesignTextChecksTests.cpp
     ExpectedQtMessage.cpp
     ExpectedQtMessageTests.cpp
     ForwardingUserPromptsTests.cpp

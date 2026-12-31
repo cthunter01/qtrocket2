@@ -114,7 +114,8 @@ template <class T>
 }
 
 /// The text of a cause of an abort as Java's Message.toString() gives it, translated: the cause
-/// and, when the abort names sources, ":  " and their quoted names.
+/// and, when the abort names sources, ":  " and their quoted names, as HTML (the names come from
+/// the design's file; a cause's text may hold markup of its own).
 [[nodiscard]] QString abortText(const SimulationAbort& abort)
 {
     // Message.addSourcesToMessageText() (Message::toString()), over the translated cause.
@@ -132,7 +133,8 @@ template <class T>
             text += QLatin1String(", ");
         }
         first = false;
-        text += QLatin1Char('"') + QtStrings::fromUtf8(source.name) + QLatin1Char('"');
+        text +=
+            QLatin1Char('"') + QtStrings::fromUtf8(Message::asHtml(source.name)) + QLatin1Char('"');
     }
     return text;
 }
@@ -149,7 +151,7 @@ void appendWarnings(QString& tip, const std::vector<const Warning*>& warnings, c
     tip += QLatin1String("<br><b>") + colored(key, palette, title) + QLatin1String("</b>");
     for (const Warning* warning : warnings)
     {
-        tip += QLatin1String("<br>") + QtStrings::fromUtf8(warning->toString());
+        tip += QLatin1String("<br>") + QtStrings::fromUtf8(Message::asHtml(warning->toString()));
     }
 }
 
@@ -502,7 +504,7 @@ QString SimulationColumns::statusSortText(Simulation::Status status, const Simul
     // colour plays no part).
     QString tip = statusToolTip(status, simulation, false, QPalette());
     tip.replace(QLatin1String("<br>"), QLatin1String("-"));
-    return QtStrings::fromUtf8(Strings::removeHtmlTags(QtStrings::toUtf8(tip)));
+    return QtStrings::fromUtf8(Strings::withoutMarkup(QtStrings::toUtf8(tip)));
 }
 
 QString SimulationColumns::statusToolTip(Simulation::Status status, const Simulation& simulation,
@@ -511,7 +513,8 @@ QString SimulationColumns::statusToolTip(Simulation::Status status, const Simula
     QString tip = QStringLiteral("<html>");
     if (includeName)
     {
-        tip += QLatin1String("<b>") + QtStrings::fromUtf8(simulation.getName()) +
+        tip += QLatin1String("<b>") +
+               QtStrings::fromUtf8(Strings::escapeMarkup(simulation.getName())) +
                QLatin1String("</b><br>");
     }
     if (simulation.getSimulatedData() == nullptr)
@@ -532,7 +535,8 @@ QString SimulationColumns::warningsToolTip(const Simulation& simulation, bool in
     QString tip = QStringLiteral("<html>");
     if (includeName)
     {
-        tip += QLatin1String("<b>") + QtStrings::fromUtf8(simulation.getName()) +
+        tip += QLatin1String("<b>") +
+               QtStrings::fromUtf8(Strings::escapeMarkup(simulation.getName())) +
                QLatin1String("</b>");
     }
     const std::shared_ptr<FlightData>& data = simulation.getSimulatedData();

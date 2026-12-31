@@ -40,6 +40,7 @@
 
 #include <gtest/gtest.h>
 
+#include "DesignTextChecks.h"
 #include "GuiTestSupport.h"
 #include "QtRocket/aero/lookup/CsvMachAoALookup.h"
 #include "QtRocket/aero/lookup/MachAoALookup.h"
@@ -1008,6 +1009,22 @@ TEST_F(AerodynamicLookupDialogTest, AnEditOfOneTableSurvivesALoadOrClearOfTheOth
     EXPECT_TRUE(edit.dialog().applyAndClose());
     EXPECT_EQ(valuesOf(*options).cd, 2);
     EXPECT_FALSE(options->hasStabilityLookup());
+}
+
+TEST_F(AerodynamicLookupDialogTest, TheSummarysToolTipIsPlainText)
+{
+    // It names the CSV file, whose path comes from the design (the part after the last '/').
+    const std::string name    = R"(<img src="picture.svg"> A & B < C.csv)";
+    const auto        options = std::make_unique<SimulationOptions>();
+    const Lines       drag{"Mach,Cd", "0,1"};
+    options->setDragLookup(pathFromUtf8(name), tableOf(drag, {"cd"}), drag);
+    LookupDialog  dialog(*options);
+    const QLabel& label = dialog.dialog().summaryLabel(Table::DRAG);
+    const QString text  = QtStrings::fromUtf8(name) + QStringLiteral(" - ") +
+                          AerodynamicLookupDialog::formatLookupSummary(*tableOf(drag, {"cd"}));
+    EXPECT_TRUE(Gui::Test::showsPlainly(label.toolTip(), text));
+    EXPECT_TRUE(Gui::Test::showsPlainly(label, text));
+    EXPECT_EQ(Gui::Test::textsThatLoad(dialog.dialog()), QStringList());
 }
 
 }  // namespace

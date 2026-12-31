@@ -321,6 +321,10 @@ void CsvExportPanel::buildTable(bool withExtraColumn)
 
         widgets.nameLabel = makeChild<QLabel>(table, row.name);
         widgets.nameLabel->setObjectName(QStringLiteral("nameLabel"));
+        if (!row.nameIsHtml)
+        {
+            widgets.nameLabel->setTextFormat(Qt::PlainText);
+        }
         grid.addWidget(widgets.nameLabel, gridRow, 1);
 
         widgets.unitSelector = makeChild<UnitSelector>(table, *row.unitGroup);

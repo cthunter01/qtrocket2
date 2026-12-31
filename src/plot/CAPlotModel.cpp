@@ -251,10 +251,12 @@ PlotToolTip CAPlotModel::getToolTip(std::size_t series, std::size_t point) const
                                                   .unit  = std::string(kTimeUnit)},
                                PlotToolTip::Datum{.name  = typeName(filled.getDomainAxisType()),
                                                   .value = plotted.x[point],
-                                                  .unit  = filled.getDomainAxisUnit().getUnit()},
+                                                  .unit  = filled.getDomainAxisUnit().getUnit(),
+                                                  .nameIsHtml = true},
                                PlotToolTip::Datum{.name  = typeName(filled.getType(plotted.row)),
                                                   .value = plotted.y[point],
-                                                  .unit  = plotted.unit});
+                                                  .unit  = plotted.unit,
+                                                  .nameIsHtml = true});
 }
 
 }  // namespace QtRocket

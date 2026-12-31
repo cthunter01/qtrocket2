@@ -136,6 +136,18 @@ TEST(Message, ASourceThatTheRocketDoesNotHaveIsNamedAsOpenRocketsRemovedComponen
               "Gap in rocket airframe:  \"<i>Component Removed From Rocket</i>\"");
 }
 
+// QtRocket's own: names come from a design's file, so that a text shown as HTML holds none of
+// their markup; OpenRocket's own of the removed component stays.
+TEST(Message, AsHtmlKeepsTheMarkupOfTheRemovedComponentAlone)
+{
+    EXPECT_EQ(Message::asHtml("Too fast:  \"Fins\""), "Too fast:  \"Fins\"");
+    EXPECT_EQ(Message::asHtml("Gap:  \"<img src='x'> A & B\""),
+              "Gap:  \"&lt;img src='x'> A &amp; B\"");
+    EXPECT_EQ(
+        Message::asHtml("Gap:  \"<i>A</i>\", \"<i>Component Removed From Rocket</i>\", \"<b>\""),
+        "Gap:  \"&lt;i>A&lt;/i>\", \"<i>Component Removed From Rocket</i>\", \"&lt;b>\"");
+}
+
 TEST(Message, TestComponentIdsFollowTheirTags)
 {
     // The test helper: one Uuid per tag, up to the eight characters that fit in the packed half.

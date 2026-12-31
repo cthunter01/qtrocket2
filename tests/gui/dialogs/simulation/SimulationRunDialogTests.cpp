@@ -30,6 +30,7 @@
 
 #include <gtest/gtest.h>
 
+#include "DesignTextChecks.h"
 #include "ForwardingUserPrompts.h"
 #include "GuiTestSupport.h"
 #include "ManualSimulationExecutor.h"
@@ -713,6 +714,20 @@ TEST_F(SimulationRunDialogThreadsTest, TwoRunsGoAtOnceAndTheDialogsCancelStopsTh
     EXPECT_EQ(runs.second()->getSimulatedData(), secondStored);
     EXPECT_TRUE(prompts.prompts().empty());
     EXPECT_FALSE(executor.isPolling());
+}
+
+TEST_F(SimulationRunDialogTest, NamesTheSimulationAsPlainText)
+{
+    TestGuiServices services;
+    services.executor().setMode(Mode::STEPPED);
+    const TwoSimpleRuns runs;
+    const std::string   name = Gui::Test::pictureName();
+    runs.first()->setName(name);
+    const SimulationRunDialog dialog(services.prompts(), runs.request(services.executor()));
+    const QLabel* const       label = labelOf(dialog, "simLabel");
+    ASSERT_NE(label, nullptr);
+    EXPECT_TRUE(
+        Gui::Test::showsPlainly(*label, QStringLiteral("Running ") + QtStrings::fromUtf8(name)));
 }
 
 }  // namespace

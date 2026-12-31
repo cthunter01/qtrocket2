@@ -53,7 +53,9 @@ public:
     [[nodiscard]] static MessageType messageType(UserPrompts::Severity severity);
 
     /// Whether @p line is rich text: it starts with "<html>", in any case (Swing's
-    /// BasicHTML.isHTMLString()).
+    /// BasicHTML.isHTMLString()), and has no tags but the plain ones of QtRocket's own lines
+    /// (<html>, <body>, <p>, <br>, <b>, <i>, <sub>, <sup>, without attributes): a line may be a
+    /// text of the design's file, which must not name a picture or a style sheet to load.
     [[nodiscard]] static bool isHtml(const QString& line);
 
     /// An empty dialog titled @p title with the icon of @p type; the message and the options are

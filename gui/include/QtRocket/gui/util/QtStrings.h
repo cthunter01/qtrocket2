@@ -53,4 +53,10 @@ namespace QtRocket::Gui::QtStrings
 /// for the texts OpenRocket writes with string concatenation.
 [[nodiscard]] QString javaDoubleText(double value);
 
+/// @p text, which a design's file may have given (a name, a file's name), as a tool tip that shows
+/// it as plain text, as Swing shows a tool tip that does not start with "<html>": Qt takes a text
+/// that looks like markup (Qt::mightBeRichText()) for rich text, and would load the picture an
+/// <img> in it names. @p text itself unless it looks so, else its HTML.
+[[nodiscard]] QString plainToolTip(const QString& text);
+
 }  // namespace QtRocket::Gui::QtStrings

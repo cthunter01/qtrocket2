@@ -81,6 +81,36 @@ TEST(PlotToolTip, PutsTheWarningsBeforeTheEvents)
               "Warning:  Too slow</b></i><br>Apogee, Ground hit<br>Time: 3 s<br></html>");
 }
 
+// The stages, the components, the warnings that quote them and the custom expressions with their
+// units come from the design's file: Java puts them into the HTML as they are, and Qt would load
+// the picture an <img> in one names.
+TEST(PlotToolTip, HoldsNoMarkupOfTheDesigns)
+{
+    const std::string name = R"(<img src="data:image/svg+xml;base64,PHN2Zy8+"> A & B < C)";
+    const std::string html =
+        PlotToolTip::format(name, Datum{.name = "Time", .value = 3.0, .unit = "s"},
+                            Datum{.name = name, .value = 1.0, .unit = name},
+                            Datum{.name = name, .value = 2.0, .unit = name}, {name}, {"Apogee"})
+            .toHtml();
+    const std::string shown =
+        R"(&lt;img src="data:image/svg+xml;base64,PHN2Zy8+"> A &amp; B &lt; C)";
+    EXPECT_EQ(html, "<html><b><i>" + shown + "</i></b><br><b><i>Warning:  " + shown +
+                        "</b></i><br>Apogee<br>" + shown + ": 2 " + shown + "<br>" + shown +
+                        ": 1 " + shown + "<br>Time: 3 s<br></html>");
+}
+
+// The component analysis' types have names in QtRocket's own HTML.
+TEST(PlotToolTip, KeepsTheHtmlOfANameThatIsQtRocketsOwn)
+{
+    const PlotToolTip toolTip = PlotToolTip::format(
+        "Total CD (A & B)", Datum{},
+        Datum{.name = "<html>C<sub>N</sub>", .value = 1.0, .unit = "", .nameIsHtml = true},
+        Datum{.name = "<html>C<sub>D</sub>", .value = 2.0, .unit = "", .nameIsHtml = true});
+    EXPECT_EQ(toolTip.toHtml(),
+              "<html><b><i>Total CD (A &amp; B)</i></b><br><html>C<sub>D</sub>: 2 "
+              "<br><html>C<sub>N</sub>: 1 <br></html>");
+}
+
 TEST(PlotToolTip, WritesItsNumbersAsTheDecimalFormatter)
 {
     for (const double value : {0.0, -0.0, 3.0, 12.3456, 0.012345, -98765.4321, 1e-7, kNaN})

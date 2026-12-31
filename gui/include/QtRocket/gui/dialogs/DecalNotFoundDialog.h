@@ -29,7 +29,8 @@ public:
     /// The width of the message, in pixels (MessageWidthUtil.setMessageWidth(message, 400)).
     static constexpr int kMessageWidth = 400;
 
-    /// The question with @p message, not shown yet.
+    /// The question with @p message (rich text: its "<br>" break the line, anything else in it
+    /// is shown as it is), not shown yet.
     explicit DecalNotFoundDialog(const QString& message, QWidget* parent = nullptr);
     ~DecalNotFoundDialog() override;
     DecalNotFoundDialog(const DecalNotFoundDialog&)            = delete;

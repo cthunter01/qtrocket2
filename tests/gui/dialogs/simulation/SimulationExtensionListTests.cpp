@@ -35,6 +35,7 @@
 
 #include <gtest/gtest.h>
 
+#include "DesignTextChecks.h"
 #include "GuiTestSupport.h"
 #include "NextModalDialog.h"
 #include "QtRocket/document/OpenRocketDocument.h"
@@ -57,6 +58,8 @@
 #include "QtRocket/simulation/extension/SimulationExtensionOutput.h"
 #include "QtRocket/simulation/extension/example/DampingMoment.h"
 #include "QtRocket/simulation/extension/example/StopSimulation.h"
+#include "QtRocket/simulation/extension/impl/JavaCode.h"
+#include "QtRocket/simulation/extension/impl/ScriptingExtension.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Error.h"
 #include "QtRocket/util/Signal.h"
@@ -760,6 +763,23 @@ TEST_F(SimulationExtensionListTest, AConfigurationIsAnEditThatCancelDiscards)
     EXPECT_EQ(extensionNamesOf(settings.simulation()), names);
     EXPECT_EQ(settings.simulation().getStatus(), Simulation::Status::LOADED);
     EXPECT_TRUE(settings.design().document().isSaved());
+}
+
+TEST_F(SimulationExtensionListTest, AnExtensionsNameIsPlainText)
+{
+    // A Java code extension is named after the class the file gives, a script after its language.
+    const Example design("A simple model rocket");
+    ASSERT_NE(design.document(), nullptr);
+    const std::string name = Gui::Test::pictureName();
+    const auto        code = std::make_shared<JavaCode>();
+    code->setClassName(name);
+    const auto script = std::make_shared<ScriptingExtension>();
+    script->setLanguage(name);
+    design.simulations().front()->getSimulationExtensions() = {code, script};
+    const SimulationExtensionList list(design.simulations().front(), nullptr);
+    const QString                 text = QtStrings::fromUtf8(name);
+    EXPECT_TRUE(Gui::Test::showsPlainly(list.nameLabel(0), QStringLiteral("Java code: ") + text));
+    EXPECT_TRUE(Gui::Test::showsPlainly(list.nameLabel(1), text + QStringLiteral(" script")));
 }
 
 }  // namespace

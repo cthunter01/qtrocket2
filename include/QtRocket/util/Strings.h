@@ -355,6 +355,16 @@ template <std::ranges::input_range Range>
 /// StringUtils.escapeHtml: escapes &, <, >, " and ' and turns newlines into "<br>".
 [[nodiscard]] std::string escapeHtml(std::string_view text);
 
+/// @p text, which a design's file gave (a name, a warning that quotes one), as a part of
+/// QtRocket's own HTML: '&' and '<' as entities, so that no tag and no entity of its own is left
+/// in it. '>' and quotes stay as they are (OpenRocket escapes nothing in these texts, and the
+/// goldens hold them), so it may stand between tags only, never in an attribute.
+[[nodiscard]] std::string escapeMarkup(std::string_view text);
+
+/// The plain text of @p html, a line of QtRocket's own HTML around texts that went through
+/// escapeMarkup(): its tags removed (removeHtmlTags()) and those texts as they were before.
+[[nodiscard]] std::string withoutMarkup(std::string_view html);
+
 /// StringUtils.escapeCSV: quotes @p text, doubling its quotes, when it holds a quote, a comma, a
 /// carriage return or a newline; otherwise returns it unchanged.
 [[nodiscard]] std::string escapeCsv(std::string_view text);

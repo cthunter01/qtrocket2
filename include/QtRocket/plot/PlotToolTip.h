@@ -27,6 +27,9 @@ struct PlotToolTip
         /// The number as text (formatNumber()).
         std::string value;
         std::string unit;
+        /// Whether name is QtRocket's own HTML (the component analysis' "<html>Total
+        /// C<sub>D</sub>"), which toHtml() keeps.
+        bool nameIsHtml{false};
     };
 
     /// A named number in a unit before it is written (formatTooltip()'s name, data and unit
@@ -37,6 +40,8 @@ struct PlotToolTip
         /// NaN leaves the line out where Java does (format()).
         double      value{std::numeric_limits<double>::quiet_NaN()};
         std::string unit;
+        /// Value::nameIsHtml of the line.
+        bool nameIsHtml{false};
     };
 
     /// The series' name at the point (Java's dataName).
@@ -55,7 +60,9 @@ struct PlotToolTip
 
     /// Java's HTML: "<html><b><i>name</i></b><br>", then "<b><i>Warning:  text</b></i><br>" for
     /// each warning, the events' names joined by ", " and "<br>", the lines "name: value unit<br>"
-    /// of y, x and the time, and "</html>".
+    /// of y, x and the time, and "</html>". The names, warnings and units come from the design's
+    /// file (stages, components, custom expressions with their units): their '&' and '<' are
+    /// escaped (Strings::escapeMarkup(), Message::asHtml()), which Java's are not.
     [[nodiscard]] std::string toHtml() const;
 
     /// The parts Plot.formatTooltip() writes for the series @p name at the point (@p x, @p y) of

@@ -45,6 +45,7 @@
 
 #include <gtest/gtest.h>
 
+#include "DesignTextChecks.h"
 #include "ForwardingUserPrompts.h"
 #include "GuiTestSupport.h"
 #include "NextModalDialog.h"
@@ -1283,6 +1284,21 @@ TEST_F(SimulationConfigDialogTest, RemembersItsSizeCappedToTheScreen)
     const SimulationConfigDialog& fourth = session.open(editRequest({session.simulation(0)}));
     EXPECT_EQ(fourth.size(), QSize(available.width() - SimulationConfigDialog::kScreenMargin,
                                    available.height() - SimulationConfigDialog::kScreenMargin));
+}
+
+TEST_F(SimulationConfigDialogTest, AMultiSimulationEditNamesItsSimulationsAsPlainText)
+{
+    Session           session;
+    const std::string name = Gui::Test::pictureName();
+    session.simulation(1)->setName(name);
+    const SimulationConfigDialog& dialog =
+        session.open(editRequest({session.simulation(0), session.simulation(1)}));
+    const StyledLabel* const label = dialog.multiSimEditLabel();
+    ASSERT_NE(label, nullptr);
+    EXPECT_TRUE(Gui::Test::showsPlainly(
+        label->toolTip(),
+        QStringLiteral("You are editing the following simulations: \nSimulation 1, ") +
+            QtStrings::fromUtf8(name)));
 }
 
 }  // namespace

@@ -359,7 +359,7 @@ QVariant ComponentAnalysisTableModel::componentData(const Row& row, int role)
         case Qt::ToolTipRole:
         {
             const QString tip = componentCellToolTip(componentText(row), 0);
-            return tip.isNull() ? QVariant() : QVariant(tip);
+            return tip.isNull() ? QVariant() : QVariant(QtStrings::plainToolTip(tip));
         }
         case Qt::DecorationRole:
             // ComponentIcons.getSmallIcon(component): a mass component's type's; none for the

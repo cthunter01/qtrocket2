@@ -2,9 +2,11 @@
 
 #include <cstddef>
 #include <string>
+#include <string_view>
 #include <typeinfo>
 
 #include "QtRocket/util/BugError.h"
+#include "QtRocket/util/Strings.h"
 #include "QtRocket/util/Uuid.h"
 
 namespace QtRocket
@@ -17,6 +19,23 @@ Message::Message(Uuid id) noexcept : m_id(id) { }
 std::string Message::toString() const
 {
     return addSourcesToMessageText(messageDescription(), m_sources);
+}
+
+std::string Message::asHtml(std::string_view text)
+{
+    static constexpr std::string_view kRemoved = MessageSource::kRemovedComponentName;
+    std::string                       html;
+    while (true)
+    {
+        const std::size_t removed = text.find(kRemoved);
+        html += Strings::escapeMarkup(text.substr(0, removed));
+        if (removed == std::string_view::npos)
+        {
+            return html;
+        }
+        html += kRemoved;
+        text.remove_prefix(removed + kRemoved.size());
+    }
 }
 
 std::string Message::addSourcesToMessageText(std::string text, const MessageSources& sources)
