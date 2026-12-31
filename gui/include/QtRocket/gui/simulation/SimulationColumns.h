@@ -240,12 +240,14 @@ public:
     /// Status.getDescription(simulation) for @p status, translated: the description of the
     /// status (Simulation.Status.Description.<status>); for ABORTED, for each branch of the
     /// data whose first SIM_ABORT event has an abort, the description, "<i>: ", the abort's
-    /// text (its cause, translated, with its sources) and "</i><br>".
+    /// text (its cause, translated, with its sources) and "</i><br>". It is HTML, in which the
+    /// sources' names are escaped (Message::asHtml(); Java's are not); Strings::withoutMarkup()
+    /// gives its plain text.
     [[nodiscard]] static QString statusDescription(Simulation::Status status,
                                                    const Simulation&  simulation);
 
     /// What the status column sorts by (Java: StatusLabel.toString()): statusToolTip() without
-    /// the name, each "<br>" replaced by "-" and the HTML tags removed: "Loaded from file-",
+    /// the name, each "<br>" replaced by "-" and the HTML removed: "Loaded from file-",
     /// "No simulation data available." for a simulation without data.
     [[nodiscard]] static QString statusSortText(Simulation::Status status,
                                                 const Simulation&  simulation);
@@ -253,7 +255,8 @@ public:
     /// The tooltip of every cell but the warnings' (SimulationPanel.getSimulationStatusToolTip()):
     /// "<html>", with @p includeName "<b>name</b><br>", then "No simulation data available."
     /// (simpanel.ttip.noData) without data, else statusDescription() in the status's colour
-    /// (util/SimulationStatusColors for @p palette) and "<br>".
+    /// (util/SimulationStatusColors for @p palette) and "<br>". The name is escaped
+    /// (Strings::escapeMarkup(); Java's is not), as in warningsToolTip().
     [[nodiscard]] static QString statusToolTip(Simulation::Status status,
                                                const Simulation& simulation, bool includeName,
                                                const QPalette& palette);
@@ -263,7 +266,8 @@ public:
     /// "<br>" and "No warnings." (simpanel.ttip.noWarnings) in TEXT_DIM without warnings, else for
     /// each priority that has warnings, critical (ERROR), normal (WARNING) and informational
     /// (INFO) ones, "<br><b>" and its title in its colour ("Critical(s):", "Warning(s):",
-    /// "Informational(s):"), "</b>", and "<br>" with Warning::toString() of each of them.
+    /// "Informational(s):"), "</b>", and "<br>" with Warning::toString() of each of them
+    /// (Message::asHtml()).
     [[nodiscard]] static QString warningsToolTip(const Simulation& simulation, bool includeName,
                                                  const QPalette& palette);
 

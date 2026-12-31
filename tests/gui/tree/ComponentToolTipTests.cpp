@@ -8,15 +8,23 @@
 
 #include <gtest/gtest.h>
 
+#include "DesignTextChecks.h"
 #include "GuiTestSupport.h"
+#include "QtRocket/aero/ComponentDrag.h"
 #include "QtRocket/document/OpenRocketDocument.h"
 #include "QtRocket/document/OpenRocketDocumentFactory.h"
+#include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/rocket/BodyTube.h"
+#include "QtRocket/rocket/FlightConfiguration.h"
 #include "QtRocket/rocket/InnerTube.h"
 #include "QtRocket/rocket/MassComponent.h"
 #include "QtRocket/rocket/NoseCone.h"
+#include "QtRocket/rocket/ParallelStage.h"
 #include "QtRocket/rocket/Rocket.h"
 #include "QtRocket/rocket/RocketComponent.h"
+#include "QtRocket/unit/UnitGroup.h"
+#include "QtRocket/util/Error.h"
+#include "aero/BarrowmanTestRockets.h"
 
 namespace QtRocket::Gui
 {
@@ -245,6 +253,38 @@ TEST_F(ComponentToolTipTest, ShowsTheSelectionWhenTheHoveredComponentIsOneOfSeve
               "<html><b>Inner Tube</b> (1.38 g of 1.38 g total)");
     EXPECT_EQ(ComponentToolTip::forComponent(*m_noseCone, one, kDefaultMach).toStdString(),
               "<html><b>Nose Cone</b> (20.4 g)");
+}
+
+TEST_F(ComponentToolTipTest, TheTextOfACdThatCannotBeCalculatedIsPlain)
+{
+    // The error names stages (BarrowmanCalculator::unsupportedStageSelectionText()): one is
+    // active below two inactive ones.
+    const std::string                                  name = Gui::Test::pictureName();
+    const QtRocket::Test::TestBoostersOnBoostersRocket nested;
+    nested.innerStage->setName(name);
+    nested.rocket->getSelectedConfiguration().setOnlyStage(
+        QtRocket::Test::TestBoostersOnBoostersRocket::kInnerStageNumber);
+    // The nose cone's override reaches its sibling when an ancestor's is set
+    // (RocketComponent::updateChildrenCDOverriddenBy(), OpenRocket's walk), and stays there when
+    // the nose cone has none any more.
+    nested.innerNose->setCDOverridden(true);
+    nested.innerNose->setSubcomponentsOverriddenCD(true);
+    nested.innerStage->setSubcomponentsOverriddenCD(false);
+    nested.innerStage->setCDOverridden(true);
+    nested.innerNose->setCDOverridden(false);
+    ASSERT_EQ(nested.innerBody->getCDOverriddenBy(), nested.innerNose);
+    const Result<double> cd = ComponentDrag::getOverrideCD(*nested.innerNose, kDefaultMach);
+    ASSERT_FALSE(cd.has_value());
+    ASSERT_NE(cd.error().message.find(name), std::string::npos) << cd.error().message;
+
+    EXPECT_TRUE(Gui::Test::showsPlainly(
+        ComponentToolTip::singleComponent(*nested.innerBody, kDefaultMach),
+        QStringLiteral("%1 (%2 of %3 total)\nCD overridden by %4 (%5)")
+            .arg(QtStrings::fromUtf8(nested.innerBody->getName()),
+                 QtStrings::defaultUnitText(UnitGroupId::MASS, nested.innerBody->getMass()),
+                 QtStrings::defaultUnitText(UnitGroupId::MASS, nested.innerBody->getSectionMass()),
+                 QtStrings::fromUtf8(nested.innerNose->getName()),
+                 QtStrings::fromUtf8(cd.error().message))));
 }
 
 }  // namespace

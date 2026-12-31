@@ -119,7 +119,7 @@ std::string SimulationTableCsvExport::copyText(
         // OpenRocket bug 25, fixed: the status of this line's own simulation (see the header).
         const Simulation::Status status = model.status(rowIn(model, sim));
         text += '\n';
-        text += Strings::removeHtmlTags(
+        text += Strings::withoutMarkup(
             QtStrings::toUtf8(SimulationColumns::statusDescription(status, sim)));
         text += kCopySeparator;
         text += *line;

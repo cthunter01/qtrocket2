@@ -23,11 +23,12 @@ public:
     /// simulation whose data has SIM_ABORT events, for every branch that has one, that text
     /// followed by "<i>: ", the first abort's text (its cause's translated text,
     /// SimulationAbort.<cause>, with the abort's sources as Message::toString() names them) and
-    /// "</i><br>" (Java: Status.getDescription(sim), Simulation.java:103-132).
+    /// "</i><br>" (Java: Status.getDescription(sim), Simulation.java:103-132). It is HTML, in
+    /// which the sources' names are escaped (Message::asHtml(); Java's are not).
     [[nodiscard]] static QString description(Simulation& simulation);
 
-    /// description() without its markup (Java: StringUtils.removeHTMLTags(), the core's
-    /// Strings::removeHtmlTags()): "Simulation Aborted: No motors ignited" (the design view's
+    /// description() without its markup (Java: StringUtils.removeHTMLTags(); the core's
+    /// Strings::withoutMarkup()): "Simulation Aborted: No motors ignited" (the design view's
     /// line over the flight block, RocketInfo.java:615).
     [[nodiscard]] static QString plainDescription(Simulation& simulation);
 };

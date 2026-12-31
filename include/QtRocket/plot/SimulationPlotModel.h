@@ -99,6 +99,11 @@ class Unit;
 ///   (Java: the first sample of the value of the nearest one, which is the same sample).
 /// - A branch without a time column has no icons (Java's plotIconMarkers() fails there: its
 ///   LinearInterpolator gets no times, NullPointerException).
+/// - The labels of the series, the legend and the axes hold a type's name as it is, where Java
+///   takes every "<...>" out of it (Util.formatHTMLString()). No built-in type's name holds one;
+///   a custom expression's, which the user or a design's file gave, may ("Drag <nose>"), and is
+///   shown as typed (bug 6 of docs/gui-differences.md's first list). The names of the branches
+///   in getSeriesLabels() are Java's.
 /// Kept as Java: the readout tool tips of a branch without a time column leave the time line out
 /// (getToolTip()); a tool tip's time is the stored value in seconds, shown with the name of the
 /// time's default unit (a time unit other than s, which the user can choose, shows the seconds

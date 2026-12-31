@@ -33,6 +33,7 @@
 #include <gtest/gtest.h>
 
 #include "ConfigDialogTestSupport.h"
+#include "DesignTextChecks.h"
 #include "GuiTestSupport.h"
 #include "QtRocket/aero/ComponentDrag.h"
 #include "QtRocket/document/OpenRocketDocument.h"
@@ -1010,6 +1011,36 @@ TEST_F(RocketComponentConfigTest, ThePartsLibraryOfAReleasedPanelDoesNotOpen)
     fins->selectPreset();
     QCoreApplication::processEvents();
     EXPECT_TRUE(services.prompts().presetRequests().empty());
+}
+
+TEST_F(RocketComponentConfigTest, AnOverridersNameIsPlainTextInTheLabelsAndTheirToolTips)
+{
+    const ConfigDialogServices services;
+    const EveryKindDesign      design;
+    RocketComponent&           body = design.component(ComponentKind::BODY_TUBE);
+    const std::string          name = Gui::Test::pictureName();
+    const QString              text = QtStrings::fromUtf8(name);
+    body.setName(name);
+    body.setMassOverridden(true);
+    body.setSubcomponentsOverriddenMass(true);
+    body.setCDOverridden(true);
+    body.setSubcomponentsOverriddenCD(true);
+    const auto panel =
+        panelOf(*design.document, services, design.component(ComponentKind::INNER_TUBE));
+
+    const auto* massBy = childNamed<StyledLabel>(*panel, QStringLiteral("MassOverriddenBy"));
+    ASSERT_NE(massBy, nullptr);
+    EXPECT_TRUE(Gui::Test::showsPlainly(*massBy, QStringLiteral("Mass overridden by ") + text));
+    EXPECT_TRUE(Gui::Test::showsPlainly(
+        massBy->toolTip(),
+        QStringLiteral("The mass of this component is determined by the mass override value of ") +
+            text));
+    const auto* cdBy = childNamed<StyledLabel>(*panel, QStringLiteral("CDOverriddenBy"));
+    ASSERT_NE(cdBy, nullptr);
+    EXPECT_TRUE(Gui::Test::showsPlainly(*cdBy, QStringLiteral("CD overridden by ") + text));
+    EXPECT_TRUE(
+        Gui::Test::showsPlainly(cdBy->toolTip(), QStringLiteral("CD overridden by ") + text));
+    EXPECT_EQ(Gui::Test::textsThatLoad(*panel), QStringList());
 }
 
 }  // namespace

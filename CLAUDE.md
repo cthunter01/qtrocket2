@@ -1018,7 +1018,8 @@ tests; `cmake/Dependencies.cmake` names an older Qt it finds and says what to in
   `gui/main.cpp`'s test hooks: `QTROCKET_TEST_SETTINGS_DIRECTORY`, `QTROCKET_TEST_USER_DATA_DIRECTORY`,
   `QTROCKET_TEST_QUIT_AFTER_START` (the ctests `gui.version`, `gui.help`, `gui.start`, `gui.start-scaled` over a
   preferences file it writes first (`tests/gui/RunGuiStart.cmake`), on Linux `gui.start-data-home`, labels `gui`
-  and `lint`: nothing may reach the standard error)
+  and `lint`: nothing may reach the standard error; on Linux `gui.menu-entry`, label `gui`, runs the test of the
+  program's menu entry, `Application::installedDesktopEntry()`, with an entry installed)
 - External programs and the theme (Milestone 5): programs and links start only through `util/ExternalLauncher`
   (`openUrl()`, `startDetached()`), whose desktop implementation `app/DesktopExternalLauncher` alone uses
   `QDesktopServices` or `QProcess`; no test starts a program or a browser (`TestGuiServices` gives a
@@ -1041,6 +1042,19 @@ tests; `cmake/Dependencies.cmake` names an older Qt it finds and says what to in
   shown verbatim, never through `tr()`; non-ASCII as escapes (no digit right after an octal escape: MSVC's C4125;
   the editing tools can turn a typed `\u` escape into its character: check with `grep -P '[^\x00-\x7F]'`).
   Paths go through `pathFromUtf8`/`pathToUtf8`, never `toStdString()`
+- Texts of a design are never rich text: a name, a comment, a warning, the name of a decal or a file, a custom
+  expression's name and unit come from a stranger's file, and Qt loads what an `<img>` in a rich text names (an SVG in a
+  data: URL, a file, a network share). A label that shows one is `Qt::PlainText`, a tool tip goes through
+  `QtStrings::plainToolTip()`, a text drawn by rocketplot through `rocketplot::literalText()`, and inside QtRocket's own
+  HTML the design's part is escaped: `toHtmlEscaped()`, or the core's `Strings::escapeMarkup()` and `Message::asHtml()`
+  (only `&` and `<`, as the pins hold `>` and quotes; between tags only, never in an attribute).
+  `Strings::withoutMarkup()` gives the plain text back for Copy, CSV and sorting, which are never escaped;
+  `Strings::removeHtmlTags()` is for QtRocket's own HTML names, never for a design's text. A line of `OptionDialog` or
+  `DetailDialog` is HTML only with the attribute-less tags of `OptionDialog::isHtml()`; a type name that is QtRocket's
+  own HTML says so (`nameIsHtml`). Tests: `tests/gui/DesignTextChecks.h` (`pictureName()`, `showsPlainly()`,
+  `textsThatLoad()`), `tests/core/simulation/SimulationStatusSupport.h`'s `flightAbortedBy()` and
+  `DesignTextIntegrationTest` (`app/design_text_integration_tests.cpp`), which opens the windows on a design of such
+  names: a new window or dialog that shows a design's texts goes in there
 - The core's objects: no component pointer survives a `TREE` or `UNDO` event (`Rocket::loadFrom` replaces every
   component: keep ids); never undo, redo or `addUndoPosition` inside a rocket slot (queue it); never `freeze()` a
   frozen rocket; Cancel closes a dialog before it undoes; a pending edit committed before an undo or redo can end

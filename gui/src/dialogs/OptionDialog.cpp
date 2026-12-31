@@ -10,6 +10,7 @@
 #include <QLabel>
 #include <QList>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QShowEvent>
 #include <QSize>
 #include <QSizePolicy>
@@ -76,7 +77,13 @@ OptionDialog::MessageType OptionDialog::messageType(UserPrompts::Severity severi
 
 bool OptionDialog::isHtml(const QString& line)
 {
-    return line.startsWith(QStringLiteral("<html>"), Qt::CaseInsensitive);
+    // The tags of QtRocket's own lines, none of which holds an attribute: a name of a design's file
+    // or an error's text that begins with "<html>" and has another tag, an <img> for one, is no
+    // markup of QtRocket's.
+    static const QRegularExpression kOwnHtml(
+        QStringLiteral("\\A<html>(?:[^<]++|</?(?:html|body|p|br|b|i|sub|sup)>)*+\\z"),
+        QRegularExpression::CaseInsensitiveOption);
+    return kOwnHtml.match(line).hasMatch();
 }
 
 OptionDialog::OptionDialog(MessageType type, const QString& title, QWidget* parent)

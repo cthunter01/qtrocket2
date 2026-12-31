@@ -67,6 +67,7 @@ SimulationRunDialog::SimulationRunDialog(UserPrompts&                           
     auto* layout = makeChild<QVBoxLayout>(this);
     // "spanx, wrap para".
     m_simLabel->setObjectName(QStringLiteral("simLabel"));
+    m_simLabel->setTextFormat(Qt::PlainText);  // it shows a simulation's name
     layout->addWidget(m_simLabel);
     layout->addSpacing(kParagraphGap);
 

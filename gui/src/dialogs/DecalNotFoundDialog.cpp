@@ -13,6 +13,18 @@
 namespace QtRocket::Gui
 {
 
+namespace
+{
+
+/// The label's text of @p message, the text of the core's decalNotFound(): the name of the image
+/// comes from the design's file, so all of it is escaped but the message's own "<br>".
+[[nodiscard]] QString messageHtml(const QString& message)
+{
+    return message.toHtmlEscaped().replace(QStringLiteral("&lt;br&gt;"), QStringLiteral("<br>"));
+}
+
+}  // namespace
+
 DecalNotFoundDialog::DecalNotFoundDialog(const QString& message, QWidget* parent)
   : OptionDialog(MessageType::WARNING,
                  //: ExportDecalDialog.source.title
@@ -23,7 +35,7 @@ DecalNotFoundDialog::DecalNotFoundDialog(const QString& message, QWidget* parent
     setObjectName(QStringLiteral("decalNotFoundDialog"));
     // JOptionPane.showConfirmDialog(YES_NO_OPTION, WARNING_MESSAGE) of the HTML paragraph of
     // MessageWidthUtil.setMessageWidth(message, 400).
-    QLabel* const label = addMessageLine(message);
+    QLabel* const label = addMessageLine(messageHtml(message));
     label->setTextFormat(Qt::RichText);
     label->setWordWrap(true);
     label->setFixedWidth(kMessageWidth);

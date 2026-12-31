@@ -8,6 +8,7 @@
 
 #include <gtest/gtest.h>
 
+#include "DesignTextChecks.h"
 #include "GuiTestSupport.h"
 #include "QtRocket/unit/Unit.h"
 #include "QtRocket/unit/UnitGroup.h"
@@ -70,6 +71,22 @@ TEST_F(QtStringsTest, WritesDoublesAsJava)
     EXPECT_EQ(QtStrings::javaDoubleText(0.5), QStringLiteral("0.5"));
     EXPECT_EQ(QtStrings::javaDoubleText(1.0), QStringLiteral("1.0"));
     EXPECT_EQ(QtStrings::javaDoubleText(1.0e-4), QStringLiteral("1.0E-4"));
+}
+
+TEST_F(QtStringsTest, APlainToolTipShowsItsTextWhateverItHolds)
+{
+    // As it is where Qt takes it for plain text anyway; else escaped, so that Qt shows its tags.
+    for (const QString& text : {QStringLiteral("Body tube"), QStringLiteral("A & B < C"),
+                                QStringLiteral("a -> \"b\""), QString()})
+    {
+        EXPECT_EQ(QtStrings::plainToolTip(text), text);
+    }
+    for (const QString& text :
+         {QtStrings::fromUtf8(Gui::Test::pictureName()), QStringLiteral("My <b>nose</b>"),
+          QStringLiteral("a &lt; b"), QStringLiteral("First & <i>second</i>\nthird")})
+    {
+        EXPECT_TRUE(Gui::Test::showsPlainly(QtStrings::plainToolTip(text), text));
+    }
 }
 
 }  // namespace

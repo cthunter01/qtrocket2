@@ -20,6 +20,7 @@
 #include "QtRocket/gui/dialogs/componentanalysis/CAComponentChooser.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/MakeChild.h"
+#include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/util/Uuid.h"
 
 namespace QtRocket::Gui
@@ -110,7 +111,7 @@ void CAComponentChoice::setChoice(const CADataType& type, std::vector<Uuid> comp
     // too long".
     const QString names = m_chooser->names(m_components);
     m_names->setPlainText(names);
-    m_names->setToolTip(names);
+    m_names->setToolTip(QtStrings::plainToolTip(names));
 }
 
 void CAComponentChoice::chooseComponents()

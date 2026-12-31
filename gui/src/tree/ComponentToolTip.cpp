@@ -41,12 +41,13 @@ QString lengthText(double length)
 }
 
 /// What Java appends for the override CD of @p overrider: Double.toString(getOverrideCD()); the
-/// text of the Error where the CD cannot be calculated (Java: a NullPointerException).
+/// text of the Error where the CD cannot be calculated (Java: a NullPointerException), escaped, as
+/// it names stages.
 QString overrideCdText(const RocketComponent& overrider, double defaultMach)
 {
     const Result<double> cd = ComponentDrag::getOverrideCD(overrider, defaultMach);
     return cd.has_value() ? QtStrings::javaDoubleText(*cd)
-                          : QtStrings::fromUtf8(cd.error().message);
+                          : QtStrings::fromUtf8(Strings::escapeXml(cd.error().message));
 }
 
 /// The comment of @p component as Java appends it: trimmed, escaped as XML and every newline a

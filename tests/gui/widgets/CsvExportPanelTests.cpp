@@ -36,10 +36,12 @@
 
 #include <gtest/gtest.h>
 
+#include "DesignTextChecks.h"
 #include "GuiTestSupport.h"
 #include "QtRocket/gui/settings/CsvOptionPreferences.h"
 #include "QtRocket/gui/util/EnumText.h"
 #include "QtRocket/gui/util/MakeChild.h"
+#include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/util/ThemeColors.h"
 #include "QtRocket/gui/widgets/CsvOptionPanel.h"
 #include "QtRocket/gui/widgets/UnitSelector.h"
@@ -482,6 +484,22 @@ TEST_F(CsvExportPanelTest, DISABLED_MeasureTheConstructionOfTheExportTabsRows)
                  std::chrono::duration<double, std::milli>(built - start).count(),
                  std::chrono::duration<double, std::milli>(laidOut - built).count());
     EXPECT_EQ(made.panel().rowCount(), rows.size());
+}
+
+TEST_F(CsvExportPanelTest, ANameIsPlainTextUnlessItIsHtml)
+{
+    // A custom expression's name comes from the design's file; the component analysis' names are
+    // QtRocket's own HTML.
+    const QString text    = QtStrings::fromUtf8(Gui::Test::pictureName());
+    Rows          rows    = threeRows();
+    rows.at(1).name       = text;
+    rows.at(2).name       = QStringLiteral("<html>Total C<sub>D</sub>");
+    rows.at(2).nameIsHtml = true;
+    ExportPanel           holder(rows);
+    const CsvExportPanel& panel = holder.panel();
+    EXPECT_TRUE(Gui::Test::showsPlainly(*panel.nameLabel(1), text));
+    EXPECT_TRUE(Gui::Test::showsPlainly(*panel.nameLabel(2), QStringLiteral("Total CD")));
+    EXPECT_EQ(Gui::Test::textsThatLoad(panel), QStringList());
 }
 
 }  // namespace QtRocket::Gui

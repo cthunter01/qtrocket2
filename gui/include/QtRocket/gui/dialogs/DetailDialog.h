@@ -27,9 +27,9 @@ namespace QtRocket::Gui
 /// message box.
 ///
 /// The message is JOptionPane's array of lines: each line is a label of its own, plain text,
-/// or rich text when it starts with "<html>" (Swing's rule for a label's text). The parts are
-/// open to the dialogs built on this one (InternalErrorDialog, which brings its own buttons)
-/// and to the tests.
+/// or rich text when it starts with "<html>" (Swing's rule for a label's text, as
+/// OptionDialog::isHtml() reads it). The parts are open to the dialogs built on this one
+/// (InternalErrorDialog, which brings its own buttons) and to the tests.
 class DetailDialog : public QDialog
 {
     Q_OBJECT

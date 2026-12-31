@@ -5,15 +5,20 @@
 
 #include <format>
 #include <memory>
+#include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
 
+#include "QtRocket/logging/Message.h"
+#include "QtRocket/logging/SimulationAbort.h"
 #include "QtRocket/rocket/FlightConfiguration.h"
 #include "QtRocket/rocket/FlightConfigurationId.h"
 #include "QtRocket/rocket/Rocket.h"
+#include "QtRocket/simulation/FlightData.h"
 #include "QtRocket/simulation/FlightDataBranch.h"
 #include "QtRocket/simulation/FlightDataType.h"
 #include "QtRocket/simulation/FlightEvent.h"
@@ -41,6 +46,21 @@ namespace QtRocket::Test
     return std::make_shared<FlightDataBranch>(
         name, std::initializer_list<std::reference_wrapper<const FlightDataType>>{
                   FlightDataType::builtin(FlightDataTypeId::TYPE_TIME)});
+}
+
+/// The data of a flight of one branch that ended at once because the component @p source made it
+/// tumble under thrust: a SIM_ABORT event with that source, as a design's file may hold it.
+[[nodiscard]] inline std::shared_ptr<FlightData> flightAbortedBy(MessageSource source)
+{
+    SimulationAbort abort(SimulationAbort::Cause::TUMBLE_UNDER_THRUST);
+    abort.setSources({std::move(source)});
+    const std::shared_ptr<FlightDataBranch> branch = newBranch();
+    branch->addPoint();
+    branch->setValue(FlightDataType::builtin(FlightDataTypeId::TYPE_TIME), 0.0);
+    branch->addEvent(FlightEvent(FlightEvent::Type::SIM_ABORT, 0.0, nullptr, abort));
+    const std::vector<std::shared_ptr<FlightDataBranch>> branches{branch};
+    return std::make_shared<FlightData>(
+        std::span<const std::shared_ptr<FlightDataBranch>>(branches));
 }
 
 /// A simulation status of a real rocket: the Estes Alpha III in its first test configuration

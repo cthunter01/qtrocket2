@@ -118,6 +118,11 @@ public:
     /// addSourcesToMessageText()).
     [[nodiscard]] std::string toString() const;
 
+    /// @p text, a message's text or a source's name, as a part of HTML: Strings::escapeMarkup(),
+    /// as the names of components and the texts of stored warnings come from a design's file,
+    /// but MessageSource::kRemovedComponentName keeps its markup.
+    [[nodiscard]] static std::string asHtml(std::string_view text);
+
     /// True when @p other describes a worse condition than this message, so that a MessageSet
     /// should let it replace this one (Java: replaceBy()).
     [[nodiscard]] virtual bool replaceBy(const Message& other) const = 0;

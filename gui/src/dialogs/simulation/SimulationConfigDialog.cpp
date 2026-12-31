@@ -461,7 +461,7 @@ void SimulationConfigDialog::buildBottomPanel()
         QString components = tr("<html>You are editing the following simulations: <br>");
         for (std::size_t i = 0; i < m_simulations.size(); ++i)
         {
-            components += QtStrings::fromUtf8(m_simulations.at(i)->getName());
+            components += QtStrings::fromUtf8(m_simulations.at(i)->getName()).toHtmlEscaped();
             if (i < m_simulations.size() - 1)
             {
                 components += QStringLiteral(", ");

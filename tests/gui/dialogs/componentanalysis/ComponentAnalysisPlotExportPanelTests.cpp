@@ -33,6 +33,7 @@
 
 #include <gtest/gtest.h>
 
+#include "DesignTextChecks.h"
 #include "GuiTestSupport.h"
 #include "QtRocket/aero/BarrowmanCalculator.h"
 #include "QtRocket/componentanalysis/CADataBranch.h"
@@ -322,6 +323,22 @@ TEST_F(ComponentAnalysisPlotExportPanelTest, TheTabIsOpenRockets)
               QtStrings::fromUtf8(design.rocket().getName()));
     EXPECT_EQ(exportTab.csvOptions().baseClassName(), "CAExportPanel");
     EXPECT_EQ(exportTab.csvOptions().optionCount(), 2U);
+}
+
+// The types' names are QtRocket's own HTML, which the export's table, whose names are plain text
+// otherwise, is told of.
+TEST_F(ComponentAnalysisPlotExportPanelTest, TheExportShowsNoTagOfItsTypesNames)
+{
+    Gui::Test::CADesignView                        design(Gui::Test::caEstesAlphaIIIDocument());
+    const std::unique_ptr<ComponentAnalysisDialog> dialog = design.makeDialog();
+    const CAExportPanel& exportTab                        = dialog->plotExportPanel().exportTab();
+    ASSERT_EQ(exportTab.rowCount(), 10U);
+    EXPECT_TRUE(Gui::Test::showsPlainly(*exportTab.nameLabel(6), QStringLiteral("Total CD")));
+    for (std::size_t row = 0; row < exportTab.rowCount(); ++row)
+    {
+        EXPECT_TRUE(Gui::Test::showsPlainly(*exportTab.nameLabel(row),
+                                            exportTab.exportCheckBox(row)->accessibleName()));
+    }
 }
 
 TEST_F(ComponentAnalysisPlotExportPanelTest, MinAndMaxBoundEachOtherWithinTheDefaultRange)
@@ -687,6 +704,19 @@ TEST_F(ComponentAnalysisPlotExportPanelTest, ADialogStartsFromTheSettingsTheLast
     EXPECT_TRUE(restored.exportTab().isSelected(3));
     EXPECT_EQ(restored.exportTab().componentChoice(3).components(), std::vector<Uuid>{fins});
     EXPECT_EQ(restored.exportTab().unit(0).getUnit(), "mm");
+}
+
+TEST_F(ComponentAnalysisPlotExportPanelTest, TheChosenComponentsAreNamedAsPlainText)
+{
+    const std::string       name = Gui::Test::pictureName();
+    Gui::Test::CADesignView design(Gui::Test::caEstesAlphaIIIDocument());
+    design.rocket().setName(name);
+    const std::unique_ptr<ComponentAnalysisDialog> dialog = design.makeDialog();
+    const QStringList                              loads  = Gui::Test::textsThatLoad(*dialog);
+    EXPECT_EQ(loads, QStringList());
+    const CAComponentChoice& choice =
+        dialog->plotExportPanel().plotTab().caSelector(0).componentChoice();
+    EXPECT_EQ(choice.namesText(), QtStrings::fromUtf8(name));
 }
 
 }  // namespace

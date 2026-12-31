@@ -6,7 +6,10 @@
 
 #include <QByteArray>
 #include <QByteArrayView>
+#include <QLatin1Char>
 #include <QString>
+#include <QTextDocument>
+#include <Qt>
 
 #include "QtRocket/unit/Unit.h"
 #include "QtRocket/unit/UnitGroup.h"
@@ -59,6 +62,17 @@ QString unitSymbol(const Unit& unit)
 QString javaDoubleText(double value)
 {
     return fromUtf8(Strings::javaDoubleToString(value));
+}
+
+QString plainToolTip(const QString& text)
+{
+    if (!Qt::mightBeRichText(text))
+    {
+        return text;
+    }
+    QString escaped = text.toHtmlEscaped();
+    escaped.replace(QLatin1Char('\n'), QStringLiteral("<br>"));
+    return QStringLiteral("<html>") + escaped + QStringLiteral("</html>");
 }
 
 }  // namespace QtRocket::Gui::QtStrings

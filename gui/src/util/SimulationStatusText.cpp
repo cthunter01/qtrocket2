@@ -8,6 +8,7 @@
 
 #include "QtRocket/gui/util/EnumText.h"
 #include "QtRocket/gui/util/QtStrings.h"
+#include "QtRocket/logging/Message.h"
 #include "QtRocket/logging/SimulationAbort.h"
 #include "QtRocket/simulation/FlightData.h"
 #include "QtRocket/simulation/FlightDataBranch.h"
@@ -22,7 +23,8 @@ namespace
 {
 
 /// The text of @p abort: its cause's translated text with the abort's sources, as
-/// Message::toString() appends them to the English text (Java: abortEvent.getData().toString()).
+/// Message::toString() appends them to the English text (Java: abortEvent.getData().toString()),
+/// as HTML: the sources' names come from the design's file.
 [[nodiscard]] QString abortText(const SimulationAbort& abort)
 {
     const std::string english = abort.messageDescription();
@@ -30,7 +32,7 @@ namespace
     // toString() is the description followed by the sources' names (or the description alone).
     const std::string sources = full.substr(english.size());
     return translatedEnumText(displayKey(abort.cause()), displayName(abort.cause())) +
-           QtStrings::fromUtf8(sources);
+           QtStrings::fromUtf8(Message::asHtml(sources));
 }
 
 }  // namespace
@@ -69,7 +71,7 @@ QString SimulationStatusText::description(Simulation& simulation)
 
 QString SimulationStatusText::plainDescription(Simulation& simulation)
 {
-    return QtStrings::fromUtf8(Strings::removeHtmlTags(QtStrings::toUtf8(description(simulation))));
+    return QtStrings::fromUtf8(Strings::withoutMarkup(QtStrings::toUtf8(description(simulation))));
 }
 
 }  // namespace QtRocket::Gui

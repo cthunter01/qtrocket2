@@ -12,6 +12,7 @@
 
 #include <gtest/gtest.h>
 
+#include "DesignTextChecks.h"
 #include "GuiTestSupport.h"
 #include "NextModalDialog.h"
 #include "QtRocket/document/Attachment.h"
@@ -84,6 +85,19 @@ TEST_F(DecalNotFoundDialogTest, YesLooksForTheFileAndNoOrEscDoNot)
     }
     const Gui::Test::NextModalDialog answer(Answer{.button = QDialogButtonBox::NoButton});
     EXPECT_FALSE(DecalNotFoundDialog::askToLookForFile(nullptr, decalMessage()));
+}
+
+TEST_F(DecalNotFoundDialogTest, ADecalsNameIsShownAsItIs)
+{
+    const std::string         name = Gui::Test::pictureName();
+    const DecalNotFoundDialog dialog(
+        QtStrings::fromUtf8(QtRocket::decalNotFound(name).error().message));
+    ASSERT_EQ(dialog.messageLabels().size(), 1);
+    EXPECT_TRUE(Gui::Test::showsPlainly(
+        *dialog.messageLabels().front(),
+        QStringLiteral("Could not find decal source file '%1'. \n\nWould you like to look for "
+                       "this file?")
+            .arg(QtStrings::fromUtf8(name))));
 }
 
 }  // namespace

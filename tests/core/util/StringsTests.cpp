@@ -466,6 +466,27 @@ TEST(Strings, EscapeHtml)
     EXPECT_EQ("one<br>two", Strings::escapeHtml("one\ntwo"));
 }
 
+// QtRocket's own: a name of a design's file inside QtRocket's HTML, and that HTML as plain text.
+TEST(Strings, EscapeMarkupLeavesNoTagAndNoEntityOfTheTextsOwn)
+{
+    EXPECT_EQ("", Strings::escapeMarkup(""));
+    EXPECT_EQ("&lt;img src=\"a\"> &amp; &amp;lt;", Strings::escapeMarkup("<img src=\"a\"> & &lt;"));
+    // What the goldens' texts hold stays as it is.
+    EXPECT_EQ("Too fast:  \"Fins\" -> 'a'", Strings::escapeMarkup("Too fast:  \"Fins\" -> 'a'"));
+}
+
+TEST(Strings, WithoutMarkupGivesAnEscapedTextBack)
+{
+    EXPECT_EQ("", Strings::withoutMarkup(""));
+    for (const std::string_view name :
+         {"Body tube", "A & B < C", "<img src=\"x\">", "&lt;b&gt; &amp;lt;", "a > b", "&", "<"})
+    {
+        EXPECT_EQ("Aborted: " + std::string(name),
+                  Strings::withoutMarkup("<html><b>Aborted:</b> " + Strings::escapeMarkup(name) +
+                                         "</html>"));
+    }
+}
+
 // ---------------------------------------------------- behaviour OpenRocket did not test
 
 TEST(Strings, DoubleToStringRoundsHalfUpOnDecimalDigits)

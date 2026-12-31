@@ -16,13 +16,13 @@
 #include <QString>
 #include <QStyle>
 #include <QStyleOptionComboBox>
-#include <QTextDocument>
 #include <QWheelEvent>
 #include <QWidget>
 #include <Qt>
 
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/MakeChild.h"
+#include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/gui/widgets/DataTypeAdapter.h"
 #include "QtRocket/gui/widgets/FlightDataTypeAdapter.h"
 #include "QtRocket/gui/widgets/GroupedSearchPopup.h"
@@ -116,15 +116,6 @@ namespace
                                         javaHashSetBucket(adapter.hashCode(*right), capacity);
                              });
     return distinct;
-}
-
-/// @p text as a tooltip shows it as plain text, as Swing shows a tooltip that does not start with
-/// "<html>": Qt takes a text that looks like markup (Qt::mightBeRichText()) for rich text.
-[[nodiscard]] QString plainToolTip(const QString& text)
-{
-    return Qt::mightBeRichText(text)
-               ? QStringLiteral("<html>") + text.toHtmlEscaped() + QStringLiteral("</html>")
-               : text;
 }
 
 }  // namespace
@@ -276,7 +267,8 @@ void DataTypeComboBox::showSelection()
 {
     setCurrentIndex(selectedIndex());
     // Java: updateTypeSelectorTooltip(), the whole name of the selected type.
-    setToolTip(m_selected == nullptr ? QString() : plainToolTip(m_adapter->text(*m_selected)));
+    setToolTip(m_selected == nullptr ? QString()
+                                     : QtStrings::plainToolTip(m_adapter->text(*m_selected)));
     update();
 }
 

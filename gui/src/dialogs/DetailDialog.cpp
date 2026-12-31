@@ -33,6 +33,7 @@
 #include <QtContainerFwd>
 
 #include "QtRocket/gui/dialogs/ModalDialog.h"
+#include "QtRocket/gui/dialogs/OptionDialog.h"
 #include "QtRocket/gui/util/MakeChild.h"
 #include "QtRocket/gui/util/UserPrompts.h"
 #include "QtRocket/util/BugError.h"
@@ -58,14 +59,6 @@ namespace
             return QStyle::SP_MessageBoxQuestion;
     }
     QTROCKET_UNREACHABLE();
-}
-
-/// Swing's rule (BasicHTML.isHTMLString()): a label's text is HTML when it starts with "<html>",
-/// in any case.
-[[nodiscard]] Qt::TextFormat lineFormat(const QString& line)
-{
-    return line.startsWith(QStringLiteral("<html>"), Qt::CaseInsensitive) ? Qt::RichText
-                                                                          : Qt::PlainText;
 }
 
 /// @p font, kDetailFontDecrease points smaller (or as many pixels, for a font sized in pixels),
@@ -106,7 +99,7 @@ DetailDialog::DetailDialog(const QStringList& message, const std::optional<QStri
     for (const QString& line : message)
     {
         auto* label = makeChild<QLabel>(m_message);
-        label->setTextFormat(lineFormat(line));
+        label->setTextFormat(OptionDialog::isHtml(line) ? Qt::RichText : Qt::PlainText);
         label->setText(line);
         columnLayout->addWidget(label);
         m_messageLabels.append(label);
