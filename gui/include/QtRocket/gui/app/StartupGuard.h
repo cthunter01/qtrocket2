@@ -16,9 +16,9 @@ class UserPrompts;
 /// the standard error, which a Windows program has none of.
 ///
 /// Deviation: a start that throws ends the program whatever the user answers (OpenRocket's
-/// dialog has no Quit, and its start leaves the application running without a window); an
+/// dialog has no Quit, and its start leaves the application running without a window). An
 /// error condition reported while the start runs (Guard::reportErrorCondition()) lets it go on,
-/// whatever the answer, as there is no event loop to end yet.
+/// unless the user answers Quit and the start knows how to end (run()'s quit).
 class StartupGuard
 {
 public:
@@ -33,7 +33,13 @@ public:
     /// replaces it (the session's), and the hook before is back when run() returns. What
     /// @p start throws is shown there with the context "Start-up", and run() returns
     /// kStartupFailureExitCode.
-    static int run(UserPrompts& prompts, const std::function<int()>& start);
+    ///
+    /// A failure another thread reports is shown on the GUI thread, by its next event loop (the
+    /// splash's, StartupSplash::wait(), or the application's), and by the hook that is set then.
+    /// @p quit, when there is one, is called for each answer Quit; main() ends the start with it
+    /// (StartupSplash::quit()).
+    static int run(UserPrompts& prompts, const std::function<int()>& start,
+                   const std::function<void()>& quit = {});
 };
 
 }  // namespace QtRocket::Gui

@@ -3,7 +3,11 @@
 #include <functional>
 #include <utility>
 
+#include <QCoreApplication>
+#include <QMetaObject>
 #include <QString>
+#include <QThread>
+#include <Qt>
 
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/UserPrompts.h"
@@ -31,10 +35,23 @@ private:
 
 }  // namespace
 
-int StartupGuard::run(UserPrompts& prompts, const std::function<int()>& start)
+int StartupGuard::run(UserPrompts& prompts, const std::function<int()>& start,
+                      const std::function<void()>& quit)
 {
-    const HookScope hook([&prompts](const Guard::Failure& failure) {
-        static_cast<void>(prompts.showInternalError(nullptr, failure));
+    const HookScope hook([&prompts, &quit](const Guard::Failure& failure) {
+        QCoreApplication* const application = QCoreApplication::instance();
+        if (application != nullptr && QThread::currentThread() != application->thread())
+        {
+            // As ApplicationSession's hook: no dialog on another thread.
+            static_cast<void>(QMetaObject::invokeMethod(
+                application, [failure] { Guard::report(failure); }, Qt::QueuedConnection));
+            return;
+        }
+        if (prompts.showInternalError(nullptr, failure) == UserPrompts::InternalErrorAnswer::QUIT &&
+            quit)
+        {
+            quit();
+        }
     });
     int             exitCode = kStartupFailureExitCode;
     static_cast<void>(Guard::run([&] { exitCode = start(); }, QStringLiteral("Start-up")));
