@@ -4,7 +4,8 @@
 # packaging/<system>/Package.cmake (QTROCKET_PACKAGING_DIR) gives what differs from system to system: the deploy step, an
 # install(SCRIPT ... COMPONENT deploy), and the CPACK_* variables of its kind of package. What goes into which package is
 # in PackageContents.cmake.in, which cpack reads. Building the packages: the workflow presets dist-<system> (with the
-# tests) and package-<system> (without); proving that they start: packaging/ProvePackage.cmake.
+# tests) and package-<system> (without); proving that they start: packaging/ProvePackage.cmake, with the program of
+# packaging/glprobe, which is built here and goes into no package.
 
 if(QTROCKET_BUILD_GUI AND QTROCKET_DEPLOY_QT)
     # The packages hold one tested version of Qt (QT_RELEASE_VERSION in .github/workflows/package.yml). A machine can have
@@ -14,6 +15,7 @@ if(QTROCKET_BUILD_GUI AND QTROCKET_DEPLOY_QT)
                             "QT_RELEASE_VERSION), but CMake found Qt ${Qt6_VERSION} in ${Qt6_DIR}")
     endif()
     message(STATUS "Package of the GUI: ${QTROCKET_PACKAGED_AS}, with Qt ${Qt6_VERSION} of ${Qt6_DIR}")
+    add_subdirectory(${PROJECT_SOURCE_DIR}/packaging/glprobe)
 endif()
 
 include(${QTROCKET_PACKAGING_DIR}/Package.cmake)

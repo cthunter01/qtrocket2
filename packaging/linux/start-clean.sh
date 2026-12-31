@@ -2,13 +2,14 @@
 # In a clean container without Qt, as root: installs what every desktop of the distribution has, starts an X server and a
 # Wayland compositor without a screen, and proves the packages there (packaging/ProvePackage.cmake).
 #
-#   packaging/linux/start-clean.sh <directory of the packages> <work directory>
+#   packaging/linux/start-clean.sh <directory of the packages> <work directory> [<QtRocket_glprobe of the same build>]
 #
 # The libraries below are those of host-libraries.txt by the distributions' package names, and Mesa's software OpenGL.
 # Nothing else may go into the lists to make a start succeed: a library that desktops lack belongs into the AppImage.
 set -euo pipefail
-packages=${1:?usage: start-clean.sh <packages> <work directory>}
-work=${2:?usage: start-clean.sh <packages> <work directory>}
+packages=${1:?usage: start-clean.sh <packages> <work directory> [<glprobe>]}
+work=${2:?usage: start-clean.sh <packages> <work directory> [<glprobe>]}
+glprobe=${3:-}
 here=$(cd "$(dirname "$0")" && pwd)
 
 # shellcheck source=/dev/null
@@ -59,4 +60,5 @@ if weston --help 2> /dev/null | grep -q -- '--renderer'; then renderer=(--render
 weston --backend=headless-backend.so "${renderer[@]}" --socket=wayland-clean --idle-time=0 > "$HOME/weston.log" 2>&1 &
 wait_for_socket "$XDG_RUNTIME_DIR/wayland-clean" "$HOME/weston.log"
 
-DISPLAY=:9 WAYLAND_DISPLAY=wayland-clean cmake -DPACKAGE_DIR="$packages" -DWORK_DIR="$work" -P "$here/../ProvePackage.cmake"
+DISPLAY=:9 WAYLAND_DISPLAY=wayland-clean cmake -DPACKAGE_DIR="$packages" -DWORK_DIR="$work" -DGLPROBE="$glprobe" \
+    -P "$here/../ProvePackage.cmake"

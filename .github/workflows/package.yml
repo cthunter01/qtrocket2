@@ -1,6 +1,7 @@
 # Builds the packages, each with the Qt that ships in it, and proves that they start on machines that never had Qt. It
-# publishes nothing: the packages are artifacts of the run. Another workflow can call it, as Release is to do; it does not
-# yet.
+# publishes nothing: the packages are artifacts of the run. Another workflow can call it and say which tests to run. It
+# finds the packages in the artifacts package-linux, package-macos and package-windows, which hold nothing else: what only
+# the proofs need goes into artifacts of other names.
 #
 # With all tests: every Sunday, by hand or called unless "programs" is chosen, and on every push to a branch packaging/...,
 # which is made to try the packaging. CI tests the same code, but only here do the tests run in the very build that ships.
@@ -93,6 +94,9 @@ jobs:
         run: cmake --preset dist-linux -DQTROCKET_BUILD_TESTS="$ALL_TESTS"
       - name: Build
         run: cmake --build --preset ${{ env.ALL_TESTS == 'true' && 'dist-linux' || 'package-linux' }}
+      # A window that draws with OpenGL, as the 3D view does: the proof runs it with the Qt in the package.
+      - name: Build the OpenGL probe
+        run: cmake --build --preset dist-linux --target QtRocket_glprobe
       - name: Test
         if: env.ALL_TESTS == 'true'
         run: ctest --preset dist-linux
@@ -106,6 +110,12 @@ jobs:
           path: |
             build/dist-linux/package/*.AppImage
             build/dist-linux/package/*.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v7
+        with:
+          name: probe-linux
+          path: build/dist-linux/glprobe/QtRocket_glprobe
           if-no-files-found: error
           retention-days: 14
 
@@ -127,10 +137,11 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          name: package-linux
+          pattern: '*-linux'   # the packages and the probe
           path: package
+          merge-multiple: true
       - name: Prove
-        run: packaging/linux/start-clean.sh "$PWD/package" "$RUNNER_TEMP/proof"
+        run: packaging/linux/start-clean.sh "$PWD/package" "$RUNNER_TEMP/proof" "$PWD/package/QtRocket_glprobe"
 
   macos:
     name: macos / build
@@ -155,6 +166,9 @@ jobs:
         run: cmake --preset dist-macos -DQTROCKET_BUILD_TESTS="$ALL_TESTS"
       - name: Build
         run: cmake --build --preset ${{ env.ALL_TESTS == 'true' && 'dist-macos' || 'package-macos' }}
+      # A window that draws with OpenGL, as the 3D view does: the proof runs it with the Qt in the package.
+      - name: Build the OpenGL probe
+        run: cmake --build --preset dist-macos --target QtRocket_glprobe
       - name: Test
         if: env.ALL_TESTS == 'true'
         run: ctest --preset dist-macos
@@ -173,6 +187,12 @@ jobs:
           path: build/dist-macos/package/QtRocket-*
           if-no-files-found: error
           retention-days: 14
+      - uses: actions/upload-artifact@v7
+        with:
+          name: probe-macos
+          path: build/dist-macos/glprobe/QtRocket_glprobe
+          if-no-files-found: error
+          retention-days: 14
 
   macos-prove:
     name: macos / prove on ${{ matrix.system }}
@@ -188,10 +208,13 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          name: package-macos
+          pattern: '*-macos'   # the packages and the probe
           path: package
+          merge-multiple: true
       - name: Prove
-        run: cmake -DPACKAGE_DIR=package -DWORK_DIR="$RUNNER_TEMP/proof" -P packaging/ProvePackage.cmake
+        run: >-
+          cmake -DPACKAGE_DIR=package -DWORK_DIR="$RUNNER_TEMP/proof" -DGLPROBE=package/QtRocket_glprobe
+          -P packaging/ProvePackage.cmake
 
   windows:
     name: windows / build
@@ -273,5 +296,6 @@ jobs:
         with:
           name: package-windows
           path: package
+      # Without the OpenGL probe: these machines have no OpenGL 3.2, which it needs.
       - name: Prove
         run: cmake -DPACKAGE_DIR=package "-DWORK_DIR=$env:RUNNER_TEMP/proof" -P packaging/ProvePackage.cmake
