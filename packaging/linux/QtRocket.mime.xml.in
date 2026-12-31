@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The design files QtRocket opens. application/x-openrocket is the type which OpenRocket's own installer gives them.
+     For RockSim's files the systems have no type; the first element of such a file tells it from a Racket program, whose
+     name ends in .rkt too. -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-openrocket">
+    <comment>OpenRocket design</comment>
+    <glob pattern="*.ork"/>
+  </mime-type>
+  <mime-type type="application/x-rocksim">
+    <comment>RockSim design</comment>
+    <sub-class-of type="application/xml"/>
+    <magic priority="50">
+      <match type="string" value="&lt;RockSimDocument" offset="0:256"/>
+    </magic>
+    <glob pattern="*.rkt"/>
+  </mime-type>
+</mime-info>

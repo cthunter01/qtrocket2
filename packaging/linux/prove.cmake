@@ -41,9 +41,22 @@ get_filename_component(tool_name "${tool_archive}" NAME)
 string(REGEX REPLACE "[.]tar[.]gz$" "" tool_name "${tool_name}")
 set(tool "${WORK_DIR}/${tool_name}")
 
+# The files of the desktop, each named after the program's identifier, which the entry at the AppImage's top shows.
+file(GLOB entries RELATIVE "${root}" "${root}/*.desktop")
+if(NOT entries MATCHES "^([^;]+)[.]desktop$")
+    message(FATAL_ERROR "${appimage_name} has not one desktop entry at its top, but: ${entries}")
+endif()
+set(application_id "${CMAKE_MATCH_1}")
+
 set(licences share/doc/QtRocket/LICENSE share/doc/QtRocket/NOTICE share/doc/QtRocket/README.md)
 prove_data("AppImage" "${root}/usr/share/QtRocket")
 prove_files("AppImage" "${root}/usr" ${licences} share/doc/rocketplot/LICENSE)
+prove_files("AppImage: the desktop's files" "${root}" ${application_id}.desktop ${application_id}.png .DirIcon
+    usr/share/applications/${application_id}.desktop usr/share/metainfo/${application_id}.metainfo.xml
+    usr/share/mime/packages/${application_id}.xml
+    usr/share/icons/hicolor/16x16/apps/${application_id}.png usr/share/icons/hicolor/48x48/apps/${application_id}.png
+    usr/share/icons/hicolor/64x64/apps/${application_id}.png usr/share/icons/hicolor/128x128/apps/${application_id}.png
+    usr/share/icons/hicolor/256x256/apps/${application_id}.png)
 prove_libraries("AppImage" "${root}/usr")
 # Qt starts without most of its plugins and says nothing. The lines: the platforms; the 3D view's OpenGL on X11 and on
 # Wayland; a window and its frame on Wayland; JPEG and GIF pictures (textures, decals); the desktop's file dialogs; dead
@@ -67,6 +80,10 @@ prove_tool("tool" "${tool}/bin/QtRocket_cli" "${tool}/share/QtRocket")
 # AppRun is a link to the program.
 prove_gui_version("AppImage" "${root}/AppRun")
 prove_gui_start("AppImage: start offscreen" "${root}/AppRun" QT_QPA_PLATFORM=offscreen)
+# The file itself, as on a system without FUSE: its start program unpacks it into TMPDIR and starts the program. It is to
+# remove what it unpacked, but the release 20251108 leaves it there.
+prove_gui_start("AppImage: start of the file offscreen" "${WORK_DIR}/${appimage_name}" QT_QPA_PLATFORM=offscreen
+    APPIMAGE_EXTRACT_AND_RUN=1 TMPDIR=${WORK_DIR})
 if(NOT DEFINED DISPLAYS)
     set(DISPLAYS "")
     if(NOT "$ENV{DISPLAY}" STREQUAL "")

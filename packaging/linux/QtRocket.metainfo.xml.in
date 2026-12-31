@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- What a software catalogue shows of the program (AppStream). No <releases>: each needs its date, which is not known when
+     the package is made. -->
+<component type="desktop-application">
+  <id>@QTROCKET_APPLICATION_ID@</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>QtRocket</name>
+  <summary>Design model rockets and simulate their flights</summary>
+  <developer id="@application_developer@">
+    <name>The QtRocket developers</name>
+  </developer>
+  <description>
+    <p>
+      QtRocket designs model rockets and simulates their flights. It is a new implementation of OpenRocket in C++ with Qt
+      and reads and writes OpenRocket's design files.
+    </p>
+    <ul>
+      <li>Build a rocket from its parts, or from a library of commercial ones, and see it from the side and in 3D</li>
+      <li>Choose motors from a built-in database and compare flight configurations</li>
+      <li>Simulate flights with wind, staging and recovery, and plot and export the results</li>
+      <li>Analyse and optimize a design, print its templates, and exchange designs with RockSim</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">@QTROCKET_APPLICATION_ID@.desktop</launchable>
+  <url type="homepage">https://github.com/cthunter01/qtrocket2/releases</url>
+  <url type="bugtracker">https://github.com/cthunter01/qtrocket2/issues</url>
+  <provides>
+    <binary>QtRocket</binary>
+    <mediatype>application/x-openrocket</mediatype>
+    <mediatype>application/x-rocksim</mediatype>
+  </provides>
+  <content_rating type="oars-1.1"/>
+</component>
