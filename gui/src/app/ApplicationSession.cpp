@@ -26,6 +26,7 @@
 #include "QtRocket/gui/app/Application.h"
 #include "QtRocket/gui/app/ApplicationContext.h"
 #include "QtRocket/gui/app/DataPaths.h"
+#include "QtRocket/gui/app/SplashWindow.h"
 #include "QtRocket/gui/app/WindowPreferencesOpener.h"
 #include "QtRocket/gui/main/ComponentAnalysisRequests.h"
 #include "QtRocket/gui/main/ConfigDialogRequests.h"
@@ -142,6 +143,10 @@ ApplicationSession::ApplicationSession(Application&                        appli
         // 5. What the user is to know of the start.
         if (const std::vector<MainWindow*> open = m_windows->windows(); !open.empty())
         {
+            if (options.firstWindowShown)
+            {
+                options.firstWindowShown();
+            }
             showStartupProblems(*open.back());
         }
 
@@ -240,7 +245,10 @@ void ApplicationSession::showInternalError(const Guard::Failure& failure)
     QWidget* parent = QApplication::activeModalWidget();
     if (parent == nullptr)
     {
-        parent = QApplication::activeWindow();
+        // Not over the splash (StartupSplash), which goes when the dialog is painted and would
+        // take it along.
+        QWidget* const active = QApplication::activeWindow();
+        parent                = qobject_cast<SplashWindow*>(active) == nullptr ? active : nullptr;
     }
     if (m_context->prompts().showInternalError(parent, failure) ==
         UserPrompts::InternalErrorAnswer::QUIT)

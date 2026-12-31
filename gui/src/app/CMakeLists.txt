@@ -9,7 +9,11 @@ target_sources(QtRocket_gui PRIVATE
     DesktopExternalLauncher.cpp ${gui_include_dir}/app/DesktopExternalLauncher.h
     MotorDatabaseMetadataIO.cpp ${gui_include_dir}/app/MotorDatabaseMetadataIO.h
     ScaleFactorEnvironment.cpp ${gui_include_dir}/app/ScaleFactorEnvironment.h
+    SplashWindow.cpp ${gui_include_dir}/app/SplashWindow.h
+    StartupClock.cpp ${gui_include_dir}/app/StartupClock.h
     StartupGuard.cpp ${gui_include_dir}/app/StartupGuard.h
+    StartupSplash.cpp ${gui_include_dir}/app/StartupSplash.h
+    StartupWorkTimer.cpp ${gui_include_dir}/app/StartupWorkTimer.h
     WindowPreferencesOpener.cpp ${gui_include_dir}/app/WindowPreferencesOpener.h
 )
 # The program's identifier (the top-level CMakeLists.txt) goes to the one file that reads it.

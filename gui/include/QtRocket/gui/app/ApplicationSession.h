@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -73,8 +74,9 @@ class MainWindow;
 ///
 /// Deviations: a report from another thread does not wait for the dialog (SwingExceptionHandler
 /// waits for an uncaught exception's, invokeAndWait()), so that a worker the GUI thread waits for
-/// cannot block it. OpenRocket's splash screen, welcome dialog, update checks and plug-in
-/// migration have no counterpart (the splash: Milestone 9); the UI scale is applied before the
+/// cannot block it. OpenRocket's welcome dialog, update checks and plug-in migration have no
+/// counterpart. Its splash screen's is StartupSplash, which gui/main.cpp shows before it makes the
+/// session; the first window or question here takes its place. The UI scale is applied before the
 /// QApplication exists (gui/main.cpp, QT_SCALE_FACTOR while the QApplication is made:
 /// ScaleFactorEnvironment), where OpenRocket sets FlatLaf's flatlaf.uiScale with its theme.
 /// OpenRocket's loaders show a modeless warning, always on top, for each user file they cannot
@@ -102,6 +104,9 @@ public:
         /// Quit as File > Quit does as soon as the event loop runs (the program's test hook:
         /// the environment variable QTROCKET_TEST_QUIT_AFTER_START, gui/main.cpp).
         bool quitAfterStart = false;
+        /// Called once when the first window is shown (after step 4, before the messages of step
+        /// 5), when there is one: gui/main.cpp takes the time of the start there (StartupTimes).
+        std::function<void()> firstWindowShown;
     };
 
     /// Starts the application (see the class comment) on @p application with the services of

@@ -24,13 +24,16 @@
 #include <QSignalSpy>
 #include <QString>
 #include <QStringList>
+#include <QTest>
 #include <QWidget>
 #include <QWindow>
 #include <Qt>
 #include <QtContainerFwd>
+#include <QtCore/qtestsupport_core.h>
 
 #include <gtest/gtest.h>
 
+#include "ForwardingUserPrompts.h"
 #include "GuiTestSupport.h"
 #include "HookedUserPrompts.h"
 #include "QtRocket/document/OpenRocketDocument.h"
@@ -39,6 +42,8 @@
 #include "QtRocket/gui/app/Application.h"
 #include "QtRocket/gui/app/ApplicationContext.h"
 #include "QtRocket/gui/app/DataPaths.h"
+#include "QtRocket/gui/app/SplashWindow.h"
+#include "QtRocket/gui/app/StartupSplash.h"
 #include "QtRocket/gui/main/DocumentFileOperations.h"
 #include "QtRocket/gui/main/ExampleDesignsMenu.h"
 #include "QtRocket/gui/main/MainMenus.h"
@@ -60,6 +65,7 @@
 #include "RecordingGuardHook.h"
 #include "ScriptedUserPrompts.h"
 #include "TestTempDir.h"
+#include "app/ManualStartupClock.h"
 #include "unit/DefaultUnitsGuard.h"
 
 // The start of the application as main() makes it (gui/main.cpp): an ApplicationContext over a
@@ -968,6 +974,115 @@ TEST_F(ApplicationSessionTest, ADesignOfTheCommandLineOpensAloneWhenTheApplicati
     EXPECT_TRUE(session.windows().close(firstWindow(session)));
     Q_EMIT application().applicationStateChanged(Qt::ApplicationActive);
     EXPECT_EQ(session.windows().windowCount(), 1U);
+}
+
+/// The splash of a start (gui/main.cpp), painted, as its services are made.
+[[nodiscard]] std::unique_ptr<StartupSplash> openSplash(Gui::Test::ManualStartupClock& clock)
+{
+    clock.run();
+    auto splash =
+        std::make_unique<StartupSplash>(*Application::current(), StartupSplash::kLeastTime, clock);
+    splash->open();
+    return splash;
+}
+
+TEST_F(ApplicationSessionTest, TheFirstWindowTakesThePlaceOfTheSplash)
+{
+    // The program is never without a window: the desktop would give the focus to another one.
+    Gui::Test::ManualStartupClock        clock;
+    const std::unique_ptr<StartupSplash> splash = openSplash(clock);
+    EXPECT_EQ(splash->wait(), std::nullopt);
+    const ApplicationSession& session = start();
+    EXPECT_NE(splash->window(), nullptr);
+    ASSERT_EQ(session.windows().windowCount(), 1U);
+    EXPECT_TRUE(firstWindow(session).isVisible());
+    EXPECT_TRUE(QTest::qWaitFor([&] { return splash->window() == nullptr; }));
+    EXPECT_EQ(session.windows().windowCount(), 1U);
+}
+
+TEST_F(ApplicationSessionTest, AFileTheSystemAsksForBesideTheSplashOpensAsTheFirstWindow)
+{
+    // macOS: the QFileOpenEvent of the design that starts the application comes in the first turns
+    // of the event loop, the splash's.
+    const std::filesystem::path          file = writeDesign("rocket.ork", "Mars");
+    Gui::Test::ManualStartupClock        clock;
+    const std::unique_ptr<StartupSplash> splash = openSplash(clock);
+    const QObject                        context;
+    clock.callAfter(StartupSplash::kLeastTime / 2, context, [&] {
+        QFileOpenEvent event(QtStrings::fromPath(file));
+        QCoreApplication::sendEvent(&application(), &event);
+    });
+    EXPECT_EQ(splash->wait(), std::nullopt);
+    const ApplicationSession& session = start(options(Behaviour::KEEP_RUNNING));
+    ASSERT_EQ(session.windows().windowCount(), 1U);
+    EXPECT_EQ(firstWindow(session).document().getRocket().getName(), "Mars");
+    EXPECT_TRUE(prompts().prompts().empty());
+}
+
+/// Keeps the parents of the internal errors shown.
+class ErrorParentPrompts final : public Gui::Test::ForwardingUserPrompts
+{
+public:
+    ErrorParentPrompts(UserPrompts& delegate, std::vector<QWidget*>& parents) noexcept
+      : ForwardingUserPrompts(delegate), m_parents(&parents)
+    {
+    }
+
+    [[nodiscard]] InternalErrorAnswer showInternalError(QWidget*              parent,
+                                                        const Guard::Failure& failure) override
+    {
+        m_parents->push_back(parent);
+        return ForwardingUserPrompts::showInternalError(parent, failure);
+    }
+
+private:
+    std::vector<QWidget*>* m_parents;
+};
+
+TEST_F(ApplicationSessionTest, AnInternalErrorIsNoChildOfTheSplash)
+{
+    // The splash goes when the dialog is painted: the dialog would go with it.
+    Gui::Test::ScriptedUserPrompts scripted;
+    std::vector<QWidget*>          parents;
+    const ApplicationSession&      session =
+        start(makeContext(std::make_unique<ErrorParentPrompts>(scripted, parents), scripted));
+    MainWindow&                          window = firstWindow(session);
+    Gui::Test::ManualStartupClock        clock;
+    const std::unique_ptr<StartupSplash> splash = openSplash(clock);
+    splash->window()->activateWindow();
+    ASSERT_TRUE(QTest::qWaitFor([&] { return QApplication::activeWindow() == splash->window(); }));
+    scripted.answerInternalError(UserPrompts::InternalErrorAnswer::CONTINUE);
+    Guard::reportErrorCondition(QStringLiteral("while the splash is there"));
+    window.activateWindow();
+    ASSERT_TRUE(QTest::qWaitFor([&] { return QApplication::activeWindow() == &window; }));
+    scripted.answerInternalError(UserPrompts::InternalErrorAnswer::CONTINUE);
+    Guard::reportErrorCondition(QStringLiteral("later"));
+    EXPECT_EQ(parents, (std::vector<QWidget*>{nullptr, &window}));
+    stop();
+}
+
+TEST_F(ApplicationSessionTest, TellsWhenTheFirstWindowIsShownBeforeTheMessagesOfTheStart)
+{
+    // gui/main.cpp takes the time of the start there (StartupTimes).
+    static_cast<void>(directory().write("user/ThrustCurves/broken.eng", "junk\n"));
+    auto                            hooked   = std::make_unique<Gui::Test::HookedUserPrompts>();
+    Gui::Test::ScriptedUserPrompts& scripted = hooked->scripted();
+    std::vector<std::string>        order;
+    hooked->beforeNextMessage([&] { order.emplace_back("message"); });
+    ApplicationSession::Options startOptions = options();
+    startOptions.firstWindowShown            = [&] {
+        const QWidgetList windows = QApplication::topLevelWidgets();
+        const bool        isShown = std::ranges::any_of(windows, [](const QWidget* widget) {
+            return widget->isVisible() && qobject_cast<const MainWindow*>(widget) != nullptr;
+        });
+        order.emplace_back(isShown ? "window" : "no window");
+    };
+    start(
+        makeContext(std::move(hooked), scripted,
+                    DataPaths::forApplication().withUserDataDirectory(directory().resolve("user"))),
+        startOptions);
+    EXPECT_EQ(order, (std::vector<std::string>{"window", "message"}));
+    EXPECT_EQ(scripted.prompts().size(), 1U);
 }
 
 }  // namespace
