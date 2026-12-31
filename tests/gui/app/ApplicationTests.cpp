@@ -1,6 +1,7 @@
 #include "QtRocket/gui/app/Application.h"
 
 #include <filesystem>
+#include <string>
 #include <vector>
 
 #include <QCoreApplication>
@@ -11,6 +12,7 @@
 #include <QObject>
 #include <QString>
 #include <QUrl>
+#include <QtContainerFwd>
 
 #include <gtest/gtest.h>
 
@@ -20,6 +22,7 @@
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/util/BugError.h"
 #include "RecordingGuardHook.h"
+#include "TestTempDir.h"
 
 // The application object of the tests is the application's own (tests/gui/GuiTestMain.cpp).
 
@@ -110,6 +113,36 @@ TEST_F(ApplicationTest, IsTheApplicationOfTheTests)
     EXPECT_FALSE(QGuiApplication::windowIcon().isNull());
     // The WindowManager decides what the last window does.
     EXPECT_FALSE(QGuiApplication::quitOnLastWindowClosed());
+}
+
+TEST_F(ApplicationTest, NamesItsMenuEntryOnlyWhenOneIsInstalled)
+{
+    // The packages' own name for the program: a name with dots and without spaces, as the files
+    // that carry it need (packaging/linux/).
+    const QString id = Application::applicationId();
+    EXPECT_GE(id.count(QStringLiteral(".")), 2);
+    EXPECT_FALSE(id.contains(QStringLiteral(" ")));
+    EXPECT_EQ(id, id.toLower());
+    // Whether this machine has the entry or not.
+    const QString told = QGuiApplication::desktopFileName();
+    EXPECT_TRUE(told.isEmpty() || told == id);
+
+    const QtRocket::Test::TempDir directory;
+    const QString                 user    = QtStrings::fromPath(directory.resolve("user"));
+    const QString                 systems = QtStrings::fromPath(directory.resolve("systems"));
+    const QStringList             both{user, systems};
+    EXPECT_EQ(Application::installedDesktopEntry(both), QString());
+
+    // Another program's entry, and a directory of the name.
+    const std::string entry = QtStrings::toUtf8(id) + ".desktop";
+    static_cast<void>(directory.write("systems/org.example.other.desktop", "[Desktop Entry]\n"));
+    std::filesystem::create_directories(directory.resolve("user") / entry);
+    EXPECT_EQ(Application::installedDesktopEntry(both), QString());
+
+    static_cast<void>(directory.write("systems/" + entry, "[Desktop Entry]\n"));
+    EXPECT_EQ(Application::installedDesktopEntry(both), id);
+    EXPECT_EQ(Application::installedDesktopEntry({user}), QString());
+    EXPECT_EQ(Application::installedDesktopEntry({}), QString());
 }
 
 TEST_F(ApplicationTest, NotifyReportsWhatAnEventHandlerThrows)

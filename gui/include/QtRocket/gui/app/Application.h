@@ -5,6 +5,8 @@
 #include <vector>
 
 #include <QApplication>
+#include <QString>
+#include <QtContainerFwd>
 
 class QEvent;
 class QObject;
@@ -18,6 +20,8 @@ namespace QtRocket::Gui
 /// - the names Qt is told (application and organisation "QtRocket", the version: BuildInfo),
 ///   which QSettings and QCommandLineParser use, and the window icon of every window and dialog
 ///   (Icons::windowIcon(): OpenRocket's window icons, the Dock's icon on macOS);
+/// - on Linux, the menu entry that is the program's, when one is installed
+///   (installedDesktopEntry()), by which the desktop knows whose windows these are;
 /// - the last window closed does not end the application: the WindowManager decides that
 ///   (exit on Linux and Windows, keep running on macOS), so quitOnLastWindowClosed is off;
 /// - the backstop for exceptions (SwingExceptionHandler as the default uncaught exception
@@ -66,6 +70,21 @@ public:
     /// The running Application, or null when there is no QCoreApplication or it is not an
     /// Application.
     [[nodiscard]] static Application* current() noexcept;
+
+    /// The name by which a system knows the program (QTROCKET_APPLICATION_ID, written in the
+    /// top-level CMakeLists.txt): that of its menu entry and icon on Linux (packaging/linux/).
+    [[nodiscard]] static QString applicationId();
+
+    /// What QGuiApplication::setDesktopFileName() is told: applicationId() when one of
+    /// @p directories holds the menu entry <applicationId()>.desktop, else nothing.
+    ///
+    /// Nothing without the entry: an AppImage installs none, and a desktop then shows the name it
+    /// is told. GNOME would call QtRocket's windows "io.github..." (shell_app_get_name()), and Qt
+    /// would warn at every start that the desktop's portal has no entry of that name (Qt 6.12.1,
+    /// QDesktopUnixServices). Told nothing, Qt gives the desktop the name of the program's file,
+    /// "QtRocket". That is the StartupWMClass of the entry, by which a desktop also finds an entry
+    /// that a helper for AppImages has installed under a name of its own.
+    [[nodiscard]] static QString installedDesktopEntry(const QStringList& directories);
 
     /// Delivers @p event to @p receiver (QApplication::notify()); what that throws is reported
     /// to the error hook (Guard), naming the event and the receiver's class, and the event
