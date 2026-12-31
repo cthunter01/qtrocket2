@@ -1,0 +1,29 @@
+QtRocket @VERSION@ for macOS 14.4 and newer
+
+1. Drag QtRocket to the Applications folder.
+
+2. Open it there. macOS says that Apple could not verify QtRocket.
+   Click "Done", not "Move to Trash".
+
+3. Open System Settings > Privacy & Security, scroll down to Security and
+   click "Open Anyway". The button stays for about an hour; if it is gone,
+   open QtRocket once more. Confirm with an administrator's password or
+   Touch ID.
+
+   On macOS 14 you can instead hold Control, click QtRocket, choose "Open"
+   and confirm.
+
+You do this once for each version.
+
+Why macOS asks: QtRocket is not signed with an Apple developer certificate
+and not checked by Apple. That does not mean something bad was found, and it
+is no promise that all is well. Continue only if this disk image comes from
+
+    https://github.com/cthunter01/qtrocket2/releases
+
+There you also find the checksums to compare your download with.
+
+If macOS says that QtRocket "is damaged", do not try to get round it.
+Download it again. If the message comes again, please tell us:
+
+    https://github.com/cthunter01/qtrocket2/issues

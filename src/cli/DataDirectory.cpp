@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "QtRocket/util/FileIo.h"
+#include "QtRocket/util/ShippedDataDirectory.h"
 
 // The calls to the operating system, a branch for each platform (CLAUDE.md). The three macros
 // exclude each other; a branch is an #ifdef of its own (not #elif, for the compilers that do not
@@ -135,7 +136,7 @@ std::optional<std::filesystem::path> DataDirectory::executablePath()
 
 std::filesystem::path DataDirectory::forExecutable(const std::filesystem::path& executable)
 {
-    return (executable.parent_path() / ".." / "share" / "QtRocket").lexically_normal();
+    return ShippedDataDirectory::forProgramDirectory(executable.parent_path());
 }
 
 std::filesystem::path DataDirectory::dataDirectory(std::string_view argv0)

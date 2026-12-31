@@ -64,6 +64,18 @@ TEST_F(DataPathsTest, IsShareQtRocketBesideTheProgramsDirectory)
     EXPECT_EQ(paths.userComponentDirectory(), std::nullopt);
 }
 
+TEST_F(DataPathsTest, IsInTheResourcesOfAMacApplication)
+{
+    // The bundle of every macOS build (util/ShippedDataDirectory; tested on every system).
+    const std::filesystem::path contents =
+        std::filesystem::path("Applications") / "QtRocket.app" / "Contents";
+    const DataPaths paths = DataPaths::forApplicationDirectory(contents / "MacOS");
+    EXPECT_EQ(paths.dataDirectory(), contents / "Resources" / "QtRocket");
+    EXPECT_EQ(paths.examplesDirectory(), contents / "Resources" / "QtRocket" / "examples");
+    EXPECT_EQ(paths.componentDirectory(),
+              std::optional(contents / "Resources" / "QtRocket" / "components"));
+}
+
 TEST_F(DataPathsTest, TheUsersDirectoriesLieInTheUsersDataDirectory)
 {
     const std::filesystem::path user  = std::filesystem::path("home") / "QtRocket";

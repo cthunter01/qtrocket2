@@ -13,6 +13,7 @@
 #include "QtRocket/file/preset/ComponentPresetDatabaseLoader.h"
 #include "QtRocket/gui/util/QtStrings.h"
 #include "QtRocket/preferences/Preferences.h"
+#include "QtRocket/util/ShippedDataDirectory.h"
 
 namespace QtRocket::Gui
 {
@@ -55,7 +56,7 @@ DataPaths DataPaths::forApplication()
 
 DataPaths DataPaths::forApplicationDirectory(const std::filesystem::path& applicationDirectory)
 {
-    return DataPaths((applicationDirectory / ".." / "share" / "QtRocket").lexically_normal());
+    return DataPaths(ShippedDataDirectory::forProgramDirectory(applicationDirectory));
 }
 
 std::optional<std::filesystem::path> DataPaths::standardUserDataDirectory()

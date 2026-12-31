@@ -134,6 +134,7 @@ add_executable(QtRocket_core_tests
     util/QuaternionTests.cpp
     util/Rotation2DTests.cpp
     util/Sha256Tests.cpp
+    util/ShippedDataDirectoryTests.cpp
     util/SignalTests.cpp
     util/StringsTests.cpp
     util/TransformationTests.cpp

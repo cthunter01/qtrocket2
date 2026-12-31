@@ -22,12 +22,14 @@ namespace QtRocket
 /// - the path an argument names: on Windows the UTF-8 that commandLineArguments() made, elsewhere
 ///   the argument's own bytes, which are the file's name whatever their encoding.
 ///
-/// The data directory is the installed layout, <prefix>/share/QtRocket beside
-/// <prefix>/bin/QtRocket_cli, so dataDirectory() is <directory of the executable>/../share/
-/// QtRocket. The build puts a copy of data/ (the motor database, the component presets, the
-/// example designs) at the same place relative to the executable in the build tree
-/// (src/cli/CMakeLists.txt), and the archives of the dist-* presets hold that layout. No path of
-/// the source tree is built into the program.
+/// The data directory is the one ShippedDataDirectory gives for the executable's own directory:
+/// <prefix>/share/QtRocket beside <prefix>/bin/QtRocket_cli, and Contents/Resources/QtRocket for
+/// the tool in the macOS application (QtRocket.app/Contents/MacOS/QtRocket_cli). The build puts a
+/// copy of data/ (the motor database, the component presets, the example designs, the fonts) at
+/// the same place relative to the executable in the build tree (the top-level CMakeLists.txt), and
+/// the archives of the dist-* presets hold that layout. No path of the source tree is built into
+/// the program. A tool started through a link (one in /usr/local/bin to the application's) finds
+/// its data too: on macOS and Linux executablePath() is the program's own path, not the link's.
 class DataDirectory
 {
 public:
@@ -37,7 +39,8 @@ public:
     /// (and on a platform other than these three).
     [[nodiscard]] static std::optional<std::filesystem::path> executablePath();
 
-    /// The data directory of the executable @p executable: <its directory>/../share/QtRocket.
+    /// The data directory of the executable @p executable:
+    /// ShippedDataDirectory::forProgramDirectory() of its directory.
     [[nodiscard]] static std::filesystem::path forExecutable(
         const std::filesystem::path& executable);
 

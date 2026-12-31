@@ -30,6 +30,16 @@ TEST(DataDirectory, TheDataLiesInShareBesideTheDirectoryOfTheProgram)
               std::filesystem::path("share") / "QtRocket");
 }
 
+// The tool in the macOS application beside the GUI (util/ShippedDataDirectory; tested on every
+// system, as the path alone decides).
+TEST(DataDirectory, TheToolOfAMacApplicationReadsTheApplicationsData)
+{
+    const std::filesystem::path contents =
+        std::filesystem::path("/") / "Applications" / "QtRocket.app" / "Contents";
+    EXPECT_EQ(DataDirectory::forExecutable(contents / "MacOS" / "QtRocket_cli"),
+              contents / "Resources" / "QtRocket");
+}
+
 // The test binary lies in bin/ of the build tree like QtRocket_cli, so its data directory is the
 // one the build fills (src/cli/CMakeLists.txt): the build tree has the installed layout.
 TEST(DataDirectory, TheRunningProgramIsFoundAndTheBuildTreeHasTheInstalledLayout)
