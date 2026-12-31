@@ -199,7 +199,8 @@ std::string SimulationPlotModel::eventName(FlightEvent::Type type) const
 
 std::string SimulationPlotModel::label(const FlightDataType& type, const Unit& unit) const
 {
-    std::string name = PlotUtil::formatHtmlString(typeName(type));
+    // Java: Util.formatHTMLString() of the name; see the header's deviations.
+    std::string name = typeName(type);
     if (!hasNoLabelUnit(unit))
     {
         name += " (" + unit.getUnit() + ")";
@@ -283,15 +284,13 @@ void SimulationPlotModel::buildAxes()
     std::array<bool, 2> labelled{};
     for (std::size_t row = 0; row < filled.getDataCount(); ++row)
     {
-        const auto        axis = static_cast<std::size_t>(filled.getAxis(row));
-        const std::string name =
-            PlotUtil::formatHtmlString(typeName(*postProcessType(&filled.getType(row))));
+        const auto   axis      = static_cast<std::size_t>(filled.getAxis(row));
         std::string& axisLabel = m_yAxes.at(axis).label;
         if (labelled.at(axis))
         {
             axisLabel += "; ";
         }
-        axisLabel += name;
+        axisLabel += typeName(*postProcessType(&filled.getType(row)));
         labelled.at(axis) = true;
     }
     for (std::size_t axis = 0; axis < m_yAxes.size(); ++axis)

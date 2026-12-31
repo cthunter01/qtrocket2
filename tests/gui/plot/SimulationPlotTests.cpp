@@ -33,6 +33,7 @@
 #include <rocketplot/enums.h>
 #include <rocketplot/text.h>
 
+#include "DesignTextChecks.h"
 #include "GuiTestSupport.h"
 #include "QtRocket/gui/plot/DataPlot.h"
 #include "QtRocket/gui/plot/PlotColors.h"
@@ -51,12 +52,14 @@
 #include "QtRocket/simulation/FlightDataBranch.h"
 #include "QtRocket/simulation/FlightDataType.h"
 #include "QtRocket/simulation/FlightEvent.h"
+#include "QtRocket/unit/UnitGroup.h"
 #include "QtRocket/util/BugError.h"
 #include "QtRocket/util/Color.h"
 #include "QtRocket/util/LineStyle.h"
 #include "ScopedApplicationPalette.h"
 #include "SimulationRunTestSupport.h"
 #include "TestGuiServices.h"
+#include "plot/PlotBranchSupport.h"
 #include "plot/PlotReadback.h"
 
 // The simulation plot (OpenRocket's SimulationPlot and Plot, swing gui/plot) over hand-made
@@ -660,6 +663,36 @@ TEST_F(SimulationPlotTest, TitlesAndLabelsAreTheModels)
     EXPECT_TRUE(read.xAxis.gridVisible);
     EXPECT_TRUE(read.yAxis.gridVisible);
     EXPECT_FALSE(read.yAxis2.gridVisible);
+}
+
+// A custom expression's name comes from the design's file: rocketplot, which draws a text with
+// markup as rich text, is given it as the text it is.
+TEST_F(SimulationPlotTest, ACustomExpressionsNameIsShownAsTyped)
+{
+    const std::string     name = Gui::Test::pictureName();
+    const FlightDataType& type =
+        FlightDataType::getType(name, "qtrPlotPicture", UnitGroupId::FORCE);
+    const auto                  data = std::make_shared<const FlightData>(std::initializer_list{
+        std::make_shared<FlightDataBranch>(QtRocket::Test::plotSeries(name, type, {0, 2, 1}))});
+    SimulationPlotConfiguration configuration("Test", type);
+    configuration.addPlotDataType(type, 0);
+    PlotUnderTest test(Model(name, data, configuration, SimulationPlot::translator()));
+
+    const QString                 typed = QtStrings::fromUtf8(name);
+    const QString                 label = typed + QStringLiteral(" (N)");
+    const Gui::Test::PlotReadback read  = Gui::Test::readPlot(test.widget());
+    EXPECT_TRUE(Gui::Test::showsPlainly(read.title, typed));
+    EXPECT_TRUE(Gui::Test::showsPlainly(read.xAxis.label, label));
+    EXPECT_TRUE(Gui::Test::showsPlainly(read.yAxis.label, typed));
+    const std::vector<Gui::Test::LegendEntryReadback> entries =
+        Gui::Test::readLegend(test.widget());
+    ASSERT_EQ(entries.size(), 1U);
+    EXPECT_TRUE(Gui::Test::showsPlainly(entries[0].name, label));
+
+    static_cast<void>(Gui::Test::moveCrosshairToPoint(test.widget(), 0, 1));
+    EXPECT_TRUE(Gui::Test::showsPlainly(
+        test.plot().readout(),
+        QStringLiteral("%1\n%2: 2 N\n%2: 2 N\nTime: 1 s\n").arg(label, typed)));
 }
 
 TEST_F(SimulationPlotTest, ARightAxisWithoutSeriesIsNotShown)

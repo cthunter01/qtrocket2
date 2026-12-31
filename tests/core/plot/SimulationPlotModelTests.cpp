@@ -23,6 +23,7 @@
 #include "QtRocket/logging/SimulationAbort.h"
 #include "QtRocket/logging/Warning.h"
 #include "QtRocket/plot/PlotAxisBounds.h"
+#include "QtRocket/plot/PlotUtil.h"
 #include "QtRocket/plot/SimulationPlotConfiguration.h"
 #include "QtRocket/simulation/FlightData.h"
 #include "QtRocket/simulation/FlightDataBranch.h"
@@ -36,6 +37,7 @@
 #include "QtRocket/util/LineStyle.h"
 #include "QtRocket/util/Strings.h"
 #include "goldens/GoldenExamples.h"
+#include "plot/PlotBranchSupport.h"
 #include "unit/DefaultUnitsGuard.h"
 
 // The first tests build small flight data by hand; the last ones plot stored simulations of the
@@ -61,6 +63,7 @@ using QtRocket::SimulationPlotConfiguration;
 using QtRocket::Unit;
 using QtRocket::Warning;
 using QtRocket::Test::DefaultUnitsGuard;
+using QtRocket::Test::plotSeries;
 using Id    = QtRocket::FlightDataTypeId;
 using Event = QtRocket::FlightEvent::Type;
 using Model = QtRocket::SimulationPlotModel;
@@ -435,6 +438,44 @@ TEST(SimulationPlotModel, TheYAxesAreLabelledByTheirRowsTypesAndRangeAsTheFilled
     // The ranges over both branches with 3 % on either side (PlotConfiguration).
     EXPECT_EQ(left.getMinValue(), -5 - (25 * 0.03));
     EXPECT_EQ(left.getMaxValue(), 20 + (25 * 0.03));
+}
+
+// QtRocket's own: Java takes "<nose>" for a tag and leaves it out of the labels, though not out of
+// a tool tip's line of the value.
+TEST(SimulationPlotModel, ACustomExpressionsNameIsLabelledAsTyped)
+{
+    const DefaultUnitsGuard units;
+    const FlightDataType&   drag =
+        FlightDataType::getType("Drag <nose> & tail", "qtrPlotTyped", QtRocket::UnitGroupId::FORCE);
+    const auto data =
+        flightData({std::make_shared<FlightDataBranch>(plotSeries("Stage <A>", drag, {0, 1, 3})),
+                    std::make_shared<FlightDataBranch>(plotSeries("Stage <B>", drag, {0, 2}))});
+    SimulationPlotConfiguration overTime("Test", type(Id::TYPE_TIME));
+    overTime.addPlotDataType(drag, 0);
+    const Model model("Simulation", data, overTime);
+
+    EXPECT_EQ(seriesNames(model), (std::vector<std::string>{"Drag <nose> & tail (N)",
+                                                            "Stage <B>: Drag <nose> & tail (N)"}));
+    EXPECT_EQ(legendText(model), "Drag <nose> & tail (N)/c0");
+    EXPECT_EQ(model.getYAxes()[0].label, "Drag <nose> & tail");
+    EXPECT_EQ(model.getToolTip(1, 1).toHtml(),
+              "<html><b><i>Stage &lt;B>: Drag &lt;nose> &amp; tail (N)</i></b><br>"
+              "Drag &lt;nose> &amp; tail: 2 N<br>Time: 1 s<br></html>");
+    // The stages' list is OpenRocket's.
+    EXPECT_EQ(model.getSeriesLabels(), (std::vector<std::string>{"Stage (1)", "Stage (2)"}));
+
+    SimulationPlotConfiguration overDrag("Test", drag);
+    overDrag.addPlotDataType(type(Id::TYPE_TIME), 0);
+    EXPECT_EQ(Model("Simulation", data, overDrag).getDomainLabel(), "Drag <nose> & tail (N)");
+}
+
+// So the labels are OpenRocket's for its own types.
+TEST(SimulationPlotModel, NoBuiltInTypesNameHoldsATag)
+{
+    for (const FlightDataType* const builtin : FlightDataType::builtinTypes())
+    {
+        EXPECT_EQ(builtin->getName(), QtRocket::PlotUtil::formatHtmlString(builtin->getName()));
+    }
 }
 
 /// A branch of six points (time 0 to 5 s) with altitude and vertical velocity and @p events.
