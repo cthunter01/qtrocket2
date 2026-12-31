@@ -195,6 +195,95 @@ TEST(PersonalPaths, TheUsersRemovableMediaAreReplaced)
               QStringLiteral("/media/cdrom/a.ork"));
 }
 
+/// Whether @p paths leave nothing of the name "ann" in @p text.
+[[nodiscard]] bool hidesAnn(const PersonalPaths& paths, const QString& text)
+{
+    return !paths.replaceIn(text).contains(QStringLiteral("ann"), Qt::CaseInsensitive);
+}
+
+TEST(PersonalPaths, TheHomeDirectoryUnderAnotherRootIsReplaced)
+{
+    // /home can be a link to /var/home, and a message may name either.
+    const PersonalPaths paths(
+        {.home = QStringLiteral("/var/home/ann"), .temporary = QStringLiteral("/tmp")},
+        Qt::CaseSensitive);
+    EXPECT_EQ(
+        paths.replaceIn(QStringLiteral("[/home/ann/Rockets/a.ork] [/var/home/ann/Rockets/b.ork]")),
+        QStringLiteral("[~/Rockets/a.ork] [~/Rockets/b.ork]"));
+    EXPECT_EQ(paths.replaceIn(QStringLiteral("/home/anna/a.ork /home/bob")),
+              QStringLiteral("/home/anna/a.ork /home/bob"));
+
+    // A moved folder of Windows, a path without its drive, an administrator's share and the Linux
+    // in Windows.
+    const PersonalPaths windows = annsWindows();
+    EXPECT_EQ(windows.replaceIn(QStringLiteral(R"(D:\Users\Ann Smith\Documents\a.ork)")),
+              QStringLiteral(R"(D:~\Documents\a.ork)"));
+    EXPECT_EQ(windows.replaceIn(QStringLiteral(R"("\Users\Ann Smith\a.ork")")),
+              QStringLiteral(R"("~\a.ork")"));
+    EXPECT_TRUE(hidesAnn(windows, QStringLiteral(R"(\\pc\C$\Users\Ann Smith\a.ork)")));
+    EXPECT_TRUE(hidesAnn(windows, QStringLiteral("/mnt/c/Users/Ann Smith/a.ork")));
+    EXPECT_TRUE(hidesAnn(windows, QStringLiteral(R"(D:\Users\ANNSMI~1\a.ork)")));
+
+    // A home directory on a server, also by the server's longer name.
+    const PersonalPaths server(
+        {.home = QStringLiteral("//server/homes/ann"), .temporary = QString()},
+        Qt::CaseInsensitive);
+    EXPECT_EQ(server.replaceIn(QStringLiteral(R"(\\?\UNC\server\homes\ann\a.ork)")),
+              QStringLiteral(R"(\\?\UNC\server~\a.ork)"));
+    EXPECT_TRUE(hidesAnn(server, QStringLiteral(R"(\\SERVER.corp.local\homes\ann\a.ork)")));
+}
+
+TEST(PersonalPaths, TheUsersDirectoryAroundAHomeDirectoryIsReplaced)
+{
+    // The portable home directory of an AppImage, a file beside it.
+    const PersonalPaths paths({.home = QStringLiteral("/var/home/ann/Apps/QtRocket.AppImage.home"),
+                               .temporary = QStringLiteral("/tmp")},
+                              Qt::CaseSensitive);
+    EXPECT_EQ(paths.replaceIn(QStringLiteral("/var/home/ann/Apps/QtRocket.AppImage.home/a.ork "
+                                             "/home/ann/Documents/b.ork /var/home/ann/c.ork")),
+              QStringLiteral("~/a.ork ~/Documents/b.ork ~/c.ork"));
+    EXPECT_EQ(paths.replaceIn(QStringLiteral("/run/media/ann/STICK/a.ork")),
+              QStringLiteral("<removable media>/STICK/a.ork"));
+    // Home directories one folder deeper than usual: the user's own is replaced all the same.
+    const PersonalPaths deeper(
+        {.home = QStringLiteral("/home/staff/ann"), .temporary = QStringLiteral("/tmp")},
+        Qt::CaseSensitive);
+    EXPECT_EQ(deeper.replaceIn(QStringLiteral("/home/staff/ann/a.ork /run/media/ann/b.ork")),
+              QStringLiteral("~/a.ork <removable media>/b.ork"));
+}
+
+TEST(PersonalPaths, WhatTheClassSaysIsNotReplacedStays)
+{
+    const PersonalPaths paths = annsLinux();
+    for (const QString& text :
+         {QStringLiteral("user ann"), QStringLiteral("ann/Rockets/a.ork"),
+          QStringLiteral("/data/ann/a.ork"),
+          QStringLiteral("/run/user/1000/gvfs/smb-share:server=nas,user=ann/a.ork"),
+          QStringLiteral("/home/./ann/a.ork"), QStringLiteral("/home/bob/../ann/a.ork"),
+          QStringLiteral("/home/bob/a.ork"), QStringLiteral("/home/ann\u6587\u4EF6"),
+          QStringLiteral("%252Fhome%252Fann")})
+    {
+        EXPECT_EQ(paths.replaceIn(text), text);
+    }
+    EXPECT_EQ(annsWindows().replaceIn(QStringLiteral(R"(C:\Users\Ann Smith.CORP\a.ork)")),
+              QStringLiteral(R"(C:\Users\Ann Smith.CORP\a.ork)"));
+}
+
+TEST(PersonalPaths, ALongNameRaisesNoError)
+{
+    // The internal error dialog needs this class.
+    const QString       longName = QStringLiteral("C:/Users/") + QString(400, QChar(0x6587));
+    const PersonalPaths paths({.home = longName, .temporary = QStringLiteral("C:/Temp")},
+                              Qt::CaseInsensitive);
+    EXPECT_EQ(paths.replaceIn(longName + QStringLiteral("/a.ork C:/Temp/b")),
+              QStringLiteral("~/a.ork <temporary directory>/b"));
+    // Longer than a file system has it, and than a regular expression can be: nothing is replaced.
+    const PersonalPaths tooLong({.home = QStringLiteral("C:/Users/") + QString(4000, QChar(0x6587)),
+                                 .temporary = QStringLiteral("C:/Temp")},
+                                Qt::CaseInsensitive);
+    EXPECT_EQ(tooLong.replaceIn(QStringLiteral("C:/Temp/b")), QStringLiteral("C:/Temp/b"));
+}
+
 TEST(PersonalPaths, AnEmptyARootAndARelativeDirectoryReplaceNothing)
 {
     const QString text = QStringLiteral(R"(/ C:/ C:\a /a/b home/ann //)");

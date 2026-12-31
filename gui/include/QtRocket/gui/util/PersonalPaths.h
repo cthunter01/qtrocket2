@@ -21,26 +21,41 @@ namespace QtRocket::Gui
 ///   well), and the temporary directory by "<temporary directory>", each as it is given and in its
 ///   canonical spelling (without symbolic links), the longest first: on Windows the temporary
 ///   directory lies in the home directory;
+/// - by "~" too, the home directory under another root, a path that ends like it with two names:
+///   /home/ann for /var/home/ann, to which it can be a link, and D:\Users\ann, \Users\ann and
+///   \\pc\C$\Users\ann for C:\Users\ann;
+/// - by "~" too, the user's directory that the home directory lies in, /home/ann for the home
+///   directory /home/ann/Apps/QtRocket.AppImage.home of a portable AppImage: up to the name behind
+///   the first folder "home" or "Users". Where home directories lie one folder deeper than that
+///   (/home/staff/ann), the folder is taken for it, and another user's becomes "~/bob";
 /// - where paths begin with '/', the user's removable media, /run/media/<name> and /media/<name>,
-///   by "<removable media>", <name> being the home directory's own: Linux mounts a memory stick
-///   there;
+///   by "<removable media>", <name> being the last one of those directories: Linux mounts a memory
+///   stick there;
 /// - on Windows the home directory's short name (C:\Users\ANNSMI~1), as far as the temporary
 ///   directory has it: the environment gives that one so when the user's name is long or has a
 ///   blank, and std::filesystem hands it on (Qt gives the long name).
 ///
-/// Each in every spelling an error message or a URL may have: with either separator, doubled ones
-/// included; percent-encoded ("file:///C:/Users/Ann%20Smith"), the separators too; its accents
-/// composed or decomposed (macOS gives both); in quotes or brackets; and in capitals or not on
-/// Windows and macOS, whose file systems do not tell them apart.
+/// Each in these spellings: with either separator, up to four of them at a time; percent-encoded
+/// ("file:///C:/Users/Ann%20Smith"), the separators too; its accents composed or decomposed (macOS
+/// gives both); in quotes or brackets; and in capitals or not on Windows and macOS, whose file
+/// systems do not tell them apart.
 ///
 /// A directory whose name only begins like the user's stays whole (/home/anna for /home/ann). A
 /// blank ends a name, as in "cannot open /home/ann now", so that "/home/ann smith" becomes
-/// "~ smith". An empty directory, a root ("/", "C:/") and a relative one replace nothing.
+/// "~ smith"; a letter does not, so that a text which goes on without a blank, as Chinese does,
+/// keeps the directory. An empty directory, a root ("/", "C:/") and a relative one replace nothing.
+/// Nor does anything when a directory has more than about 500 letters beyond ASCII, too many to
+/// search for: no error is raised, as the internal error dialog needs this class.
 ///
-/// NOT replaced, so that the user has to look at the report: a file's own name; a directory outside
-/// those above, even when the user's name is in it (/data/ann); the name alone ("user ann"); a
-/// short name that the temporary directory does not have; another user's home directory; and the
-/// notations of other programs (WSL's /mnt/c/Users/ann, a letter escaped as \xC3\xB6).
+/// NOT replaced, so that the user has to look at the report, among others:
+/// - a file's own name; the name alone ("user ann"); a relative path ("ann/Rockets/a.ork");
+/// - a directory outside those above, even when the user's name is in it: /data/ann, another
+///   server's or another program's mount (/run/user/1000/gvfs/smb-share:server=nas,user=ann);
+/// - another user's home directory, C:\Users\ann.CORP for C:\Users\ann too;
+/// - a path that is not in its shortest form (/home/./ann, /home/bob/../ann), and a short name that
+///   the temporary directory does not have;
+/// - other notations: a letter escaped as \xC3\xB6, a blank as "\ " or "+", a text
+///   percent-encoded twice (%252F).
 ///
 /// A value; replaceIn() is a pure function of it and the text.
 class PersonalPaths

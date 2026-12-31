@@ -21,7 +21,6 @@
 #include <QtTypes>
 
 #include "QtRocket/gui/util/QtStrings.h"
-#include "QtRocket/util/BugError.h"
 
 namespace QtRocket::Gui
 {
@@ -53,6 +52,13 @@ constexpr QStringView kEndsHere =
         path.chop(1);
     }
     return path;
+}
+
+/// The canonical spelling of @p directory, normalized(): empty for one that does not exist, and for
+/// an empty path, which would be the current directory.
+[[nodiscard]] QString canonicalOf(const QString& directory)
+{
+    return directory.isEmpty() ? QString() : normalized(QFileInfo(directory).canonicalFilePath());
 }
 
 /// Whether the normalized() path @p path is an absolute one below a root.
@@ -93,6 +99,7 @@ constexpr QStringView kEndsHere =
         if (fileNames == Qt::CaseInsensitive && character >= 0x80)
         {
             spellings << percentEncoded(text.toLower()) << percentEncoded(text.toUpper());
+            spellings.removeDuplicates();
         }
         pattern += QStringLiteral("(?:") + spellings.join(QChar(u'|')) + QStringLiteral(")");
     }
@@ -133,6 +140,32 @@ constexpr QStringView kEndsHere =
     return named.first(partsOf(home).size()).join(QChar(u'/'));
 }
 
+/// The directory of the user whose home directory @p home lies in, when that is deeper than the
+/// systems have it: "/home/ann" for "/home/ann/Apps/QtRocket.AppImage.home". It ends with the name
+/// behind the first folder "home" or "Users". Empty without one. Paths as normalized() gives them.
+[[nodiscard]] QString directoryOfTheUser(const QString& home)
+{
+    const QStringList parts = partsOf(home);
+    for (qsizetype index = 1; index + 1 < parts.size(); ++index)
+    {
+        if (parts.at(index).compare(QStringLiteral("home"), Qt::CaseInsensitive) == 0 ||
+            parts.at(index).compare(QStringLiteral("Users"), Qt::CaseInsensitive) == 0)
+        {
+            return parts.first(index + 2).join(QChar(u'/'));
+        }
+    }
+    return {};
+}
+
+/// The last two parts of the normalized() path @p path as a path, by which it is known under
+/// another root: "/home/ann" of "/var/home/ann", "/Users/ann" of "C:/Users/ann". Empty when it has
+/// fewer.
+[[nodiscard]] QString underAnotherRoot(const QString& path)
+{
+    const QStringList parts = partsOf(path);
+    return parts.size() < 3 ? QString() : QChar(u'/') + parts.last(2).join(QChar(u'/'));
+}
+
 }  // namespace
 
 PersonalPaths::PersonalPaths(const Directories& directories, Qt::CaseSensitivity fileNames)
@@ -152,7 +185,12 @@ PersonalPaths::PersonalPaths(const Directories& directories, Qt::CaseSensitivity
     {
         m_expression.setPatternOptions(QRegularExpression::CaseInsensitiveOption);
     }
-    QTROCKET_ASSERT(m_expression.isValid());
+    if (!m_expression.isValid())
+    {
+        // More than PCRE2 takes (64 Ki units). No error: the internal error dialog needs this
+        // class.
+        m_names.clear();
+    }
 }
 
 PersonalPaths PersonalPaths::ofThisComputer()
@@ -203,26 +241,33 @@ std::vector<PersonalPaths::Place> PersonalPaths::placesOf(const Directories& dir
             }
         }
     };
-    const auto addWithCanonical = [&add](const QString& path, QStringView name) {
-        add(path, name);
-        // An empty path would be the current directory.
-        if (!path.isEmpty())
+    // A home directory, the same under another root, and its owner's removable media.
+    const auto addOwned = [&add](const QString& home) {
+        if (!isBelowARoot(home))
         {
-            add(QFileInfo(path).canonicalFilePath(), name);
+            return;
+        }
+        add(home, kHome);
+        add(underAnotherRoot(home), kHome);
+        if (home.startsWith(QChar(u'/')))
+        {
+            const QString name = partsOf(home).back();
+            add(QStringLiteral("/run/media/") + name, kRemovableMedia);
+            add(QStringLiteral("/media/") + name, kRemovableMedia);
         }
     };
-    addWithCanonical(directories.home, kHome);
-    addWithCanonical(directories.temporary, kTemporary);
-    add(directories.temporaryAsNamed, kTemporary);
     const QString home = normalized(directories.home);
-    add(homeAsNamed(home, normalized(directories.temporary),
-                    normalized(directories.temporaryAsNamed)),
-        kHome);
-    if (home.startsWith(QChar(u'/')))
+    for (const QString& spelling : {home, canonicalOf(directories.home),
+                                    homeAsNamed(home, normalized(directories.temporary),
+                                                normalized(directories.temporaryAsNamed))})
     {
-        const QString name = partsOf(home).back();
-        add(QStringLiteral("/run/media/") + name, kRemovableMedia);
-        add(QStringLiteral("/media/") + name, kRemovableMedia);
+        addOwned(spelling);
+        addOwned(directoryOfTheUser(spelling));
+    }
+    for (const QString& spelling :
+         {directories.temporary, canonicalOf(directories.temporary), directories.temporaryAsNamed})
+    {
+        add(spelling, kTemporary);
     }
     std::ranges::stable_sort(places, std::ranges::greater{},
                              [](const Place& place) { return place.directory.size(); });
