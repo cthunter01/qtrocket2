@@ -7,13 +7,13 @@ namespace QtRocket::Gui
 {
 
 /// Where the application finds the data it ships with (QtRocket's own; OpenRocket reads its data
-/// from its jar), and where the user's own files go. The layout is the installed one, as the
-/// command-line tool's (src/cli/DataDirectory.cpp): the data directory <prefix>/share/QtRocket
-/// beside <prefix>/bin/QtRocket, so the data directory of the running program is
-/// <QCoreApplication::applicationDirPath()>/../share/QtRocket (O11). The build tree has the same
-/// layout (the QtRocket_data copy of data/), and so do the archives; no path of the source tree is
-/// built into the program. The GUI does not link the command-line tool's library, so it has its
-/// own copy of the rule. (A macOS application bundle, Milestone 9, will keep its data elsewhere.)
+/// from its jar), and where the user's own files go. The data directory is the one
+/// ShippedDataDirectory gives for QCoreApplication::applicationDirPath(), as the command-line
+/// tool's is (O11): <prefix>/share/QtRocket beside <prefix>/bin/QtRocket, and on macOS, where the
+/// program is an application bundle in every build, QtRocket.app/Contents/Resources/QtRocket. The
+/// build tree has the same layout (the QtRocket_data copy of data/, the bundle's own files), and
+/// so do the packages; no path of the source tree is built into the program. Qt gives the
+/// directory of the program itself, not that of a link it was started through (macOS, Linux).
 ///
 /// The data directory holds motors/initial_motors.db (OpenRocket's motor database, the bundled
 /// thrust curves) with motors/metadata.json (its version), components/ (OpenRocket's component
@@ -52,7 +52,7 @@ public:
     [[nodiscard]] static DataPaths forApplication();
 
     /// The data of a program in the directory @p applicationDirectory:
-    /// <applicationDirectory>/../share/QtRocket, normalised, without a user's data directory.
+    /// ShippedDataDirectory::forProgramDirectory(), without a user's data directory.
     [[nodiscard]] static DataPaths forApplicationDirectory(
         const std::filesystem::path& applicationDirectory);
 

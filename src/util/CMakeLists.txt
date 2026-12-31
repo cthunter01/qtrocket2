@@ -33,6 +33,7 @@ target_sources(QtRocket_core PRIVATE
     Quaternion.cpp
     Rotation2D.cpp
     Sha256.cpp
+    ShippedDataDirectory.cpp
     Strings.cpp
     Transformation.cpp
     Uuid.cpp

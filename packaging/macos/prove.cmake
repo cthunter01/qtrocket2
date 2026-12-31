@@ -71,7 +71,7 @@ string(REGEX REPLACE "[.]tar[.]gz$" "" tool_name "${tool_name}")
 set(tool "${WORK_DIR}/${tool_name}")
 
 # Where the bundle's data is (packaging/macos/Target.cmake).
-set(bundled_data "${app}/Contents/share/QtRocket")
+set(bundled_data "${app}/Contents/Resources/QtRocket")
 prove_data("app" "${bundled_data}")
 prove_files("app" "${app}/Contents" Info.plist Resources/licenses/LICENSE Resources/licenses/NOTICE
     Resources/licenses/README.md Resources/licenses/rocketplot-LICENSE)

@@ -109,6 +109,18 @@ qtrocket_cli_test(info_with_presets EXIT 0
     STDOUT "\\nRocket: Pods With Recovery\\n" "\\nFlight configurations: 2\\n"
     EMPTY_STDERR LF_ONLY)
 
+# 0: the program started through a symbolic link in a directory without data, as the tool of the macOS application is
+# put on the PATH: it finds the presets beside the program itself (util/ShippedDataDirectory). Not on Windows, where
+# making a link needs a right of its own.
+if(NOT WIN32)
+    set(cli_link "${CMAKE_CURRENT_BINARY_DIR}/linked/QtRocket_cli")
+    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/linked")
+    file(CREATE_LINK "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/QtRocket_cli" "${cli_link}" SYMBOLIC)
+    qtrocket_cli_test(info_through_a_link EXIT 0 PROGRAM "${cli_link}"
+        ARGS info "${PROJECT_SOURCE_DIR}/data/examples/Pods--powered with recovery deployment.ork"
+        STDOUT "\\nRocket: Pods With Recovery\\n" EMPTY_STDERR)
+endif()
+
 # 0: 'info' of a RockSim design (Milestone 8), which the program reads through GeneralRocketLoader as
 # it reads an .ork file: OpenRocket's test file PodTest.rkt, with the five warnings of OpenRocket's
 # import on the standard error (two of them name Java classes, as OpenRocket's do) and its three

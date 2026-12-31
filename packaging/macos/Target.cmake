@@ -14,9 +14,8 @@ if(packaged_program STREQUAL "QtRocket")
         set_target_properties(QtRocket PROPERTIES INSTALL_RPATH_USE_LINK_PATH ON)
     endif()
 
-    # Both programs of the bundle are in Contents/MacOS and read their data from ../share/QtRocket, as everywhere else
-    # (gui/src/app/DataPaths.cpp, src/cli/DataDirectory.cpp).
-    set(bundled_data_directory share/QtRocket)
+    # Both programs of the bundle are in Contents/MacOS and find their data here (util/ShippedDataDirectory).
+    set(bundled_data_directory Resources/QtRocket)
     foreach(data_file IN LISTS qtrocket_data_files)
         cmake_path(GET data_file PARENT_PATH subdirectory)
         set_source_files_properties(${PROJECT_SOURCE_DIR}/data/${data_file} PROPERTIES
