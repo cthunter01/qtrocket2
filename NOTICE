@@ -27,14 +27,20 @@ its printing), each place naming its source: part of OpenRocket, GPL version 3 o
 Third-party software
 --------------------
 
+In the release packages, this file, LICENSE and the licence files named below lie together, in share/doc/QtRocket/ or,
+in the macOS application, in Contents/Resources/licenses/; what this file places in share/QtRocket/ is in
+Contents/Resources/QtRocket/ there. The archives of the command-line tool alone hold no Qt, nor the files on it.
+
 QtRocket_cli and the GUI contain the following libraries, the core's (cmake/Dependencies.cmake; the release
-archives build them from source and link them in):
+packages build them from source and link them in):
 
 - pugixml 1.16 (https://pugixml.org): Copyright (c) 2006-2026 Arseny Kapoulkine. MIT License (below).
 - fast_float 8.3.0 (https://github.com/fastfloat/fast_float): Copyright (c) 2021 The fast_float authors.
   Licensed under the Apache License 2.0, the Boost Software License 1.0 or the MIT License; used here under the
   MIT License (below).
-- minizip-ng 4.2.2 (https://github.com/zlib-ng/minizip-ng): Copyright (C) Nathan Moinvaziri. zlib License (below).
+- minizip-ng 4.2.2 (https://github.com/zlib-ng/minizip-ng): Copyright (C) Nathan Moinvaziri, parts also
+  Copyright (C) 1998-2010 Gilles Vollant, Copyright (C) 2009-2010 Mathias Svensson, Copyright (C) 2007-2008 Even
+  Rouault and Copyright (C) 2003 Justin Fletcher. zlib License (below).
 - zlib-ng 2.3.3 (https://github.com/zlib-ng/zlib-ng), the zlib that minizip-ng fetches and builds (a build that
   finds an installed zlib uses that one): Copyright (C) 1995-2024 Jean-loup Gailly and Mark Adler. zlib License
   (below).
@@ -58,10 +64,39 @@ the fonts' README).
 The tests also use GoogleTest (BSD 3-Clause License) and nlohmann/json (MIT License); neither is part of the
 program.
 
-The GUI (the program QtRocket, gui/; not yet part of the release archives) uses Qt 6 (https://www.qt.io), the
-modules Core, Gui, Widgets, Svg, OpenGL and OpenGLWidgets of the Qt installation it is built with (the tests also
-Test): Copyright (C) The Qt Company Ltd. and other contributors, GNU Lesser General Public License version 3 (also
-available under the GNU General Public License version 2 or 3). Its plots are drawn by rocketplot 0.8.0
+The GUI (the program QtRocket, gui/) uses Qt (https://www.qt.io), the modules Core, Gui, Widgets, Svg, OpenGL and
+OpenGLWidgets of the Qt installation it is built with (the tests also Test): Copyright (C) The Qt Company Ltd. and
+other contributors. Qt and its use in QtRocket are covered by the GNU Lesser General Public License version 3, whose
+text is the file LGPL-3.0.txt (in the source packaging/licenses/LGPL-3.0.txt); the GNU General Public License, to
+which it refers, is the file LICENSE. That licence lets you change Qt and run QtRocket with your changed Qt: QtRocket
+uses Qt as shared libraries, files of their own in each package, which you may replace by your own build of a
+compatible Qt, and you may build QtRocket's source with your own Qt. README.md says how.
+
+The release packages hold shared libraries and plugins of Qt 6.12.1, built from Qt's unmodified source: those for macOS
+and Linux by The Qt Company, those for Windows with packaging/windows/build-qt.ps1 of QtRocket's source. Qt's source,
+the archives qtbase-everywhere-src-6.12.1.tar.xz and qtsvg-everywhere-src-6.12.1.tar.xz, is on QtRocket's release page,
+https://github.com/cthunter01/qtrocket2/releases, beside the packages, and at
+https://download.qt.io/archive/qt/6.12/6.12.1/submodules/. Qt is a registered trademark of The Qt Company Ltd. and its
+subsidiaries.
+
+Qt contains software and data of other authors. The file QT-THIRD-PARTY-NOTICES.txt (in the source
+packaging/licenses/QT-THIRD-PARTY-NOTICES.txt) names every such part that is in the packages, with its copyright and
+its licence. Two of them ask for these words in a program's documentation:
+
+- FreeType, in the packages for Windows and macOS: Portions of this software are copyright (C) 2026 The FreeType
+  Project (www.freetype.org). All rights reserved. This software is based in part on the work of the FreeType Team.
+- The Independent JPEG Group's software, in all of them, as part of libjpeg-turbo: this software is based in part on
+  the work of the Independent JPEG Group.
+
+The AppImage for Linux also holds ICU 73.2, which Qt uses, libraries of X11 and Wayland from AlmaLinux 9, and at its
+beginning the start program of the AppImage project, type2-runtime 20251108. The start program contains libfuse 3.15.0,
+Copyright (C) 2001-2007 Miklos Szeredi and others; libfuse and its use there are covered by the GNU Lesser General
+Public License, version 2.1. The licences of all these parts are in the directory appimage beside this file (in the
+source packaging/licenses/appimage/), whose README.txt names each part, its version and its origin. The sources of
+libfuse and of the start program, fuse-3.15.0.tar.xz and type2-runtime-20251108.tar.gz, are on QtRocket's release page,
+too.
+
+The GUI's plots are drawn by rocketplot 0.8.0
 (https://github.com/cthunter01/rocketplot), which it contains (built from source with it,
 cmake/Dependencies.cmake; without the library's optional math font): Copyright (c) 2026 Travis Hunter. MIT License
 (below). It contains the GLSL shaders and the built-in texture images of OpenRocket's 3D view, copied from
@@ -72,8 +107,10 @@ from OpenRocket (gui/resources/icons/, whose README.md lists the files):
 
 - OpenRocket's component icons, window icons (also the About and License dialogs' logo), its own icons in
   Lucide's style (the Monte Carlo icon dispersion.svg among them), the simulations' status and flight event icons
-  and the expression builder's LEDs (gui/resources/icons/spheres/): part of OpenRocket, GNU General Public License
-  version 3 or later, as above.
+  and the expression builder's LEDs (gui/resources/icons/spheres/, of which OpenRocket's source says: "Originally
+  from http://flyosity.com/tutorial/how-to-draw-a-mac-internet-globe-icon.php"): part of OpenRocket, GNU General
+  Public License version 3 or later, as above. So are the program's icons for Windows (icon-windows.ico) and macOS
+  (QtRocket.icns, OpenRocket's macos-squircle.icns) in packaging/windows/ and packaging/macos/.
 - Icons of Lucide (https://lucide.dev), some of them as OpenRocket edited them: Copyright (c) 2026 Lucide Icons
   and Contributors. ISC License (below). The Lucide icons derived from Feather (https://feathericons.com) are
   also Copyright (c) 2013-present Cole Bemis, MIT License (below).
