@@ -105,6 +105,10 @@ QString LicenseDialog::textHeading(LicenseTexts::Text text)
             return QStringLiteral("data/components/database/LICENSE");
         case LicenseTexts::Text::DEJAVU_FONTS_LICENSE:
             return QStringLiteral("data/fonts/dejavu/LICENSE");
+        case LicenseTexts::Text::LGPL_3:
+            return QStringLiteral("packaging/licenses/LGPL-3.0.txt");
+        case LicenseTexts::Text::QT_THIRD_PARTY_NOTICES:
+            return QStringLiteral("packaging/licenses/QT-THIRD-PARTY-NOTICES.txt");
     }
     QTROCKET_UNREACHABLE();
 }

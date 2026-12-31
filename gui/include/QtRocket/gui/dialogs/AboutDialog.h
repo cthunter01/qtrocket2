@@ -41,11 +41,15 @@ class StyledLabel;
 /// - The texts are QtRocket's: its name, version and copyright (BuildInfo), and credits that name
 ///   OpenRocket (BuildInfo::openRocketCredit()) with OpenRocket's developers (AboutDialog.java's
 ///   list, without its translators, contributors' and sponsors' links), the libraries QtRocket
-///   utilizes, the icons it contains and the databases it ships (as NOTICE lists them).
+///   utilizes, the icons it contains and the databases it ships (as NOTICE lists them). Qt's line
+///   (BuildInfo::qtCredit()) says which Qt runs, whose it is and under which licence QtRocket uses
+///   it, and points to Help > License.
 /// - The addresses in the credits are text that can be selected and copied: no link opens a
 ///   browser. Java shows them as links, and OpenRocket's own address (http://openrocket.info/) as
-///   a link below the copyright; QtRocket publishes no address of its own, so that line is left
-///   out.
+///   a link below the copyright. QtRocket has no such line; the page its releases are on
+///   (BuildInfo::releasePageAddress()) stands in the paragraph signingText(), below the credit to
+///   OpenRocket: QtRocket is not code-signed, so Windows and macOS ask before a new version starts
+///   for the first time.
 /// - The credits area is at least 250 pixels high (Java's preferred height, which the user could
 ///   shrink by making the dialog smaller).
 class AboutDialog final : public QDialog
@@ -75,14 +79,19 @@ public:
     /// closed.
     static void showDialog(QWidget* parent);
 
-    /// The credits, as HTML: BuildInfo::openRocketCredit(), OpenRocket's developers
+    /// The credits, as HTML: BuildInfo::openRocketCredit(), signingText(), OpenRocket's developers
     /// (AboutDialog.java's "OpenRocket has been developed by:" and its list), "QtRocket utilizes
     /// the following libraries:" (Qt, rocketplot, pugixml, minizip-ng, zlib-ng, SQLite,
     /// fast_float), "QtRocket contains the following icons:" (OpenRocket's, Lucide, Feather,
     /// famfamfam Silk) and "QtRocket gratefully acknowledges our use of the following databases:"
     /// (Rocket Motor Data, the openrocket-database), each with its address as text in brackets,
-    /// centred. Not translated, as OpenRocket's.
+    /// centred. Not translated, as OpenRocket's, but for signingText().
     [[nodiscard]] static QString creditsText();
+
+    /// The paragraph on QtRocket's missing code signature: that Windows and macOS ask before a new
+    /// version starts for the first time, and the one page to get QtRocket from
+    /// (BuildInfo::releasePageAddress()). A build of one's own shows it too.
+    [[nodiscard]] static QString signingText();
 
     [[nodiscard]] QLabel&          logoLabel() const noexcept { return *m_logo; }
     [[nodiscard]] StyledLabel&     nameLabel() const noexcept { return *m_name; }

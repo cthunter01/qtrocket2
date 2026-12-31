@@ -48,11 +48,9 @@ constexpr const char16_t* kOpenRocketDevelopers =
     u"H. Craig Miller (tester)<br>";
 
 /// What QtRocket contains and ships, as NOTICE names it, in AboutDialog.java's form ("<name>
-/// (<address>)": its href(url, true, true) without the link).
+/// (<address>)": its href(url, true, true) without the link). Qt's line, BuildInfo::qtCredit(), is
+/// the first of the libraries, which these lines follow.
 constexpr const char16_t* kQtRocketCredits =
-    u"<b>QtRocket utilizes the following libraries:</b><br>"
-    u"<br>"
-    u"Qt (https://www.qt.io)<br>"
     u"rocketplot (https://github.com/cthunter01/rocketplot)<br>"
     u"pugixml (https://pugixml.org)<br>"
     u"minizip-ng (https://github.com/zlib-ng/minizip-ng)<br>"
@@ -164,8 +162,20 @@ QString AboutDialog::creditsText()
     // AboutDialog.java's CREDITS: "<html><center>" ... "</center></html>".
     return QStringLiteral("<center><font size=\"+1\"><b>") +
            BuildInfo::openRocketCredit().toHtmlEscaped() + QStringLiteral("</b></font><br><br>") +
+           signingText().toHtmlEscaped() + QStringLiteral("<br><br>") +
            QString::fromUtf16(kOpenRocketDevelopers) + QStringLiteral("<br>") +
+           QStringLiteral("<b>QtRocket utilizes the following libraries:</b><br><br>") +
+           BuildInfo::qtCredit().toHtmlEscaped() + QStringLiteral("<br>") +
            QString::fromUtf16(kQtRocketCredits) + QStringLiteral("</center>");
+}
+
+QString AboutDialog::signingText()
+{
+    //: Not in OpenRocket (AboutDialog.java): QtRocket's packages are not code-signed. %1 is the
+    //: address of QtRocket's release page
+    return tr("QtRocket is not code-signed, so Windows and macOS ask before a new version starts "
+              "for the first time. Get QtRocket only from %1.")
+        .arg(BuildInfo::releasePageAddress());
 }
 
 }  // namespace QtRocket::Gui

@@ -4,6 +4,7 @@
 
 #include <QByteArrayView>
 #include <QString>
+#include <QtVersion>
 
 #include "QtRocket/util/Version.h"
 
@@ -56,6 +57,19 @@ QString openRocketCredit()
                "QtRocket is a C++ re-implementation of OpenRocket, Copyright %1 Sampo Niskanen "
                "and others")
         .arg(openRocketCopyrightYears());
+}
+
+QString qtCredit()
+{
+    return QStringLiteral(
+               "Qt %1 (https://www.qt.io), Copyright (C) The Qt Company Ltd. and other "
+               "contributors, used under the GNU LGPL version 3; see Help > License")
+        .arg(QString::fromLatin1(qVersion()));
+}
+
+QString releasePageAddress()
+{
+    return QStringLiteral("https://github.com/cthunter01/qtrocket2/releases");
 }
 
 }  // namespace QtRocket::Gui::BuildInfo
