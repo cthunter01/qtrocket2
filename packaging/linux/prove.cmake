@@ -128,7 +128,8 @@ if(NOT DEFINED DISPLAYS)
     endif()
 endif()
 place_glprobe(glprobe "${root}/usr/bin")
-# Each platform by its name, and then unnamed, as a user starts the program: Qt picks the platform by the session.
+# Each platform by its name, and then unnamed and with the splash, as a user starts the program: Qt picks the platform by
+# the session.
 set(x11_display "$ENV{DISPLAY}")
 set(wayland_display "$ENV{WAYLAND_DISPLAY}")
 foreach(platform IN LISTS DISPLAYS)
@@ -142,7 +143,7 @@ foreach(platform IN LISTS DISPLAYS)
         set(ENV{XDG_SESSION_TYPE} wayland)
     endif()
     prove_gui_start("AppImage: start on ${platform}" "${root}/AppRun" QT_QPA_PLATFORM=${platform})
-    prove_gui_start("AppImage: start on the ${platform} session" "${root}/AppRun")
+    prove_user_start("AppImage: start on the ${platform} session" "${root}/AppRun")
     if(glprobe)
         prove_opengl("AppImage: OpenGL on ${platform}" "${glprobe}" ${platform} QT_QPA_PLATFORM=${platform})
         prove_opengl("AppImage: OpenGL on the ${platform} session" "${glprobe}" ${platform})

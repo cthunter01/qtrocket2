@@ -30,6 +30,8 @@ packaging_files+='|^(gui|src|src/cli)/CMakeLists\.txt$|^src/cli/DataDirectory\.c
 packaging_files+='|^src/util/ShippedDataDirectory\.cpp$|^include/QtRocket/util/ShippedDataDirectory\.h$'
 packaging_files+='|^gui/main\.cpp$|^tests/core/cli/RunCli\.cmake$|^tools/qt-notices/|^NOTICE$'
 packaging_files+='|^gui/(src|include/QtRocket/gui)/util/DefaultSurfaceFormat\.(cpp|h)$'
+# The splash and the rest of the start before the first window: on Windows and macOS only the proofs show it on a desktop.
+packaging_files+='|^gui/(src|include/QtRocket/gui)/app/(Startup[A-Za-z]*|SplashWindow)\.(cpp|h)$'
 # And what the install() rules take from the source tree as it is, when a file comes or goes: another text in one of them
 # is packed like the old one.
 shipped_files='^(data/|gui/resources/icons/app/|(LICENSE|README\.md)$)'

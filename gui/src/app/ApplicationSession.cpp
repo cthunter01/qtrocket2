@@ -26,6 +26,7 @@
 #include "QtRocket/gui/app/Application.h"
 #include "QtRocket/gui/app/ApplicationContext.h"
 #include "QtRocket/gui/app/DataPaths.h"
+#include "QtRocket/gui/app/SplashWindow.h"
 #include "QtRocket/gui/app/WindowPreferencesOpener.h"
 #include "QtRocket/gui/main/ComponentAnalysisRequests.h"
 #include "QtRocket/gui/main/ConfigDialogRequests.h"
@@ -134,6 +135,11 @@ ApplicationSession::ApplicationSession(Application&                        appli
 
         // 4. SwingStartup.handleCommandLine(), else BasicFrame.reopen() when no window opened
         // meanwhile (BasicFrame.isFramesEmpty()).
+        if (options.firstWindowShown)
+        {
+            connect(m_windows.get(), &WindowManager::windowOpened, this, options.firstWindowShown,
+                    Qt::SingleShotConnection);
+        }
         if (!openFiles(options.files, nullptr))
         {
             reopenIfNoWindow();
@@ -240,7 +246,10 @@ void ApplicationSession::showInternalError(const Guard::Failure& failure)
     QWidget* parent = QApplication::activeModalWidget();
     if (parent == nullptr)
     {
-        parent = QApplication::activeWindow();
+        // Not over the splash (StartupSplash), which goes when the dialog is painted and would
+        // take it along.
+        QWidget* const active = QApplication::activeWindow();
+        parent                = qobject_cast<SplashWindow*>(active) == nullptr ? active : nullptr;
     }
     if (m_context->prompts().showInternalError(parent, failure) ==
         UserPrompts::InternalErrorAnswer::QUIT)

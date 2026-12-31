@@ -43,7 +43,7 @@ namespace QtRocket::Gui
 ///
 /// The application and the GUI tests make one each (tests/gui/GuiTestMain.cpp), so that the tests
 /// run under the same backstop. The hooks belong to whoever set them: ApplicationSession sets
-/// both and puts the previous ones back when it ends.
+/// both and puts the previous ones back when it ends; before it, StartupSplash sets the quit hook.
 ///
 /// Deviations: OpenRocket opens only the first file of an open-file event (OSXSetup); Qt sends
 /// one event per file, and each is opened. OpenRocket's JRE work-arounds (the ignored JRE bugs,

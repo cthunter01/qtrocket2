@@ -1,5 +1,9 @@
 #include "QtRocket/gui/app/StartupGuard.h"
 
+#include <thread>
+
+#include <QCoreApplication>
+#include <QEvent>
 #include <QObject>
 #include <QPushButton>
 #include <QString>
@@ -131,6 +135,43 @@ TEST_F(StartupGuardTest, AStartThatBrokeCanBeReportedBeforeTheServicesExist)
     EXPECT_TRUE(report.contains(QStringLiteral("\nQtRocket version: ") +
                                 BuildInfo::applicationVersion() + QStringLiteral("\n")));
     EXPECT_FALSE(report.contains(QStringLiteral("Motor database version")));
+}
+
+TEST_F(StartupGuardTest, QuitInTheDialogTellsTheStartToEnd)
+{
+    // main() ends the wait of the splash with it (StartupSplash::quit()).
+    Gui::Test::ScriptedUserPrompts prompts;
+    int                            quits = 0;
+    prompts.answerInternalError(Answer::CONTINUE);
+    EXPECT_EQ(StartupGuard::run(prompts, &reportingStart, [&] { ++quits; }), kStartedExitCode);
+    EXPECT_EQ(quits, 0);
+    prompts.answerInternalError(Answer::QUIT);
+    EXPECT_EQ(StartupGuard::run(prompts, &reportingStart, [&] { ++quits; }), kStartedExitCode);
+    EXPECT_EQ(quits, 1);
+}
+
+/// Reports an error condition from another thread.
+void reportFromAnotherThread()
+{
+    std::thread worker(
+        [] { Guard::reportErrorCondition(QStringLiteral("from a worker"), QStringLiteral("W")); });
+    worker.join();
+}
+
+TEST_F(StartupGuardTest, AReportFromAnotherThreadIsShownOnTheGuiThread)
+{
+    Gui::Test::ScriptedUserPrompts prompts;
+    prompts.answerInternalError(Answer::CONTINUE);
+    const auto start = [&] {
+        reportFromAnotherThread();
+        // Not asked on the worker: the GUI thread's event loop asks (the splash's).
+        EXPECT_TRUE(prompts.prompts().empty());
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::MetaCall);
+        return kStartedExitCode;
+    };
+    EXPECT_EQ(StartupGuard::run(prompts, start), kStartedExitCode);
+    ASSERT_EQ(prompts.prompts().size(), 1U);
+    EXPECT_EQ(prompts.prompts().front().texts.value(1), QStringLiteral("from a worker"));
 }
 
 TEST_F(StartupGuardTest, PutsTheHookBeforeBack)

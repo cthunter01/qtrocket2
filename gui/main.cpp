@@ -1,10 +1,12 @@
 // QtRocket: the graphical application (OpenRocket's OpenRocket.main() and SwingStartup.main()).
-// It reads the command line (--help, --version, design files to open), makes the services
-// (ApplicationContext: the user's preferences, the materials, the motor database and the
-// component presets, the bundled ones and the user's) and starts the
-// application (ApplicationSession: the error hook, the windows, the first window), then runs the
-// event loop until the last window is closed or the user quits. A failure of the start is shown
-// in the internal error dialog (StartupGuard).
+// It reads the command line (--help, --version, design files to open), shows the splash
+// (StartupSplash) and behind it makes the services (ApplicationContext: the user's preferences,
+// the materials, the motor database and the component presets, the bundled ones and the user's),
+// lets the splash stay for its three seconds unless the user ends them, and starts the
+// application (ApplicationSession: the error hook, the windows, the first window, which takes the
+// splash's place), then runs the event loop until the last window is closed or the user quits. A
+// failure of the start is shown in the internal error dialog (StartupGuard). How long its parts
+// took (StartupTimes) goes to the ApplicationContext, for the bug report.
 //
 // --help and --version are answered before the QApplication is made, so that they work without
 // a display too (the QApplication's platform would end the program first); a command line that
@@ -21,8 +23,9 @@
 // the program has no console (WIN32_EXECUTABLE): what --help and --version print shows only where
 // the output goes to a file or a pipe (QtRocket.exe --version | more).
 //
-// Three environment variables are test hooks of the program (the tests gui.start and
-// gui.start-scaled, tests/gui/CMakeLists.txt); nothing else sets them:
+// Four environment variables are test hooks of the program (the gui.start tests of
+// tests/gui/CMakeLists.txt and the proofs of the packages, packaging/ProvePackage.cmake); nothing
+// else sets them:
 // - QTROCKET_TEST_SETTINGS_DIRECTORY: the directory the preferences file goes into
 //   (<directory>/QtRocket/QtRocket.ini) instead of the user's, so that a test of the program
 //   leaves the user's preferences alone (the UI scale is read from there too);
@@ -31,8 +34,12 @@
 //   presets and reads them) instead of the platform's, so that a test of the program makes no
 //   directory in the user's home;
 // - QTROCKET_TEST_QUIT_AFTER_START (any value but empty): the application quits as File > Quit
-//   does as soon as its event loop runs.
+//   does as soon as its event loop runs, and starts without the splash;
+// - QTROCKET_TEST_SPLASH: the splash all the same, also on the platforms without a screen
+//   (offscreen, minimal): for so many milliseconds when it is a number, for the user's three
+//   seconds with any other value but empty (StartupSplash::timeOf()).
 
+#include <chrono>
 #include <cstdio>
 #include <exception>
 #include <memory>
@@ -44,6 +51,7 @@
 #include <QCommandLineOption>
 #include <QCommandLineParser>
 #include <QCoreApplication>
+#include <QGuiApplication>
 #include <QObject>
 #include <QSettings>
 #include <QString>
@@ -55,13 +63,17 @@
 #include "QtRocket/gui/app/ApplicationSession.h"
 #include "QtRocket/gui/app/DataPaths.h"
 #include "QtRocket/gui/app/ScaleFactorEnvironment.h"
+#include "QtRocket/gui/app/StartupClock.h"
 #include "QtRocket/gui/app/StartupGuard.h"
+#include "QtRocket/gui/app/StartupSplash.h"
+#include "QtRocket/gui/app/StartupWorkTimer.h"
 #include "QtRocket/gui/main/WidgetUserPrompts.h"
 #include "QtRocket/gui/settings/SettingsPreferences.h"
 #include "QtRocket/gui/settings/UiPreferences.h"
 #include "QtRocket/gui/util/BuildInfo.h"
 #include "QtRocket/gui/util/DefaultSurfaceFormat.h"
 #include "QtRocket/gui/util/QtStrings.h"
+#include "QtRocket/gui/util/StartupTimes.h"
 
 namespace
 {
@@ -168,8 +180,8 @@ BeforeTheApplication answerBeforeTheApplication(int& argc, char** argv)
     return before;
 }
 
-/// Makes the services, starts the application and runs its event loop.
-int startApplication(QtRocket::Gui::Application& application, const CommandLine& commandLine)
+/// Makes the services, behind the splash.
+std::unique_ptr<QtRocket::Gui::ApplicationContext> makeContext()
 {
     useTestSettingsDirectory();
     QtRocket::Gui::DataPaths dataPaths = QtRocket::Gui::DataPaths::forApplication();
@@ -178,12 +190,36 @@ int startApplication(QtRocket::Gui::Application& application, const CommandLine&
     {
         dataPaths = dataPaths.withUserDataDirectory(QtRocket::Gui::QtStrings::toPath(directory));
     }
-    ApplicationSession session(
-        application,
-        std::make_unique<QtRocket::Gui::ApplicationContext>(
-            QtRocket::Gui::SettingsPreferences::openDefault(), std::move(dataPaths),
-            std::make_unique<QtRocket::Gui::WidgetUserPrompts>()),
-        commandLine.options);
+    return std::make_unique<QtRocket::Gui::ApplicationContext>(
+        QtRocket::Gui::SettingsPreferences::openDefault(), std::move(dataPaths),
+        std::make_unique<QtRocket::Gui::WidgetUserPrompts>());
+}
+
+/// Shows the splash, makes the services, starts the application and runs its event loop. @p times
+/// holds what the start took until now.
+int startApplication(QtRocket::Gui::Application& application, ApplicationSession::Options options,
+                     const QtRocket::Gui::StartupClock& clock, QtRocket::Gui::StartupSplash& splash,
+                     QtRocket::Gui::StartupTimes times)
+{
+    splash.open();
+    // Each timer goes when its part is over: it sees every event of the program.
+    auto work = std::make_unique<QtRocket::Gui::StartupWorkTimer>(clock);
+    std::unique_ptr<QtRocket::Gui::ApplicationContext> services = makeContext();
+    QtRocket::Gui::ApplicationContext&                 context  = *services;
+    times.data                                                  = work->elapsed();
+    work.reset();
+    context.setStartupTimes(times);
+    if (const std::optional<int> exitCode = splash.wait(); exitCode.has_value())
+    {
+        return *exitCode;
+    }
+    work                     = std::make_unique<QtRocket::Gui::StartupWorkTimer>(clock);
+    options.firstWindowShown = [&] {
+        times.firstWindow = work->elapsed();
+        work.reset();
+        context.setStartupTimes(times);
+    };
+    const ApplicationSession session(application, std::move(services), options);
     // Queued: the slot that asked to exit returns first, and an exit asked before the event
     // loop runs ends it as soon as it does.
     QObject::connect(&session, &ApplicationSession::exitRequested, &application,
@@ -191,7 +227,8 @@ int startApplication(QtRocket::Gui::Application& application, const CommandLine&
     return QApplication::exec();
 }
 
-int run(int argc, char** argv)
+/// The program, @p beginning being when it began.
+int run(int argc, char** argv, std::chrono::steady_clock::time_point beginning)
 {
     const BeforeTheApplication before = answerBeforeTheApplication(argc, argv);
     if (before.exitCode.has_value())
@@ -207,15 +244,28 @@ int run(int argc, char** argv)
     QtRocket::Gui::DefaultSurfaceFormat::apply();
     QtRocket::Gui::Application application(argc, argv);
     scaleFactor.restore();
+    QtRocket::Gui::StartupClock clock;
+    QtRocket::Gui::StartupTimes times;
+    times.application =
+        std::chrono::duration_cast<std::chrono::milliseconds>(clock.now() - beginning);
     const CommandLine commandLine = readCommandLine(true);
     if (commandLine.exitCode >= 0)
     {
         return commandLine.exitCode;
     }
-    // The internal error dialog of a start that fails before the session's own hook exists.
+    QtRocket::Gui::StartupSplash splash(
+        application,
+        QtRocket::Gui::StartupSplash::timeOf(QGuiApplication::platformName(),
+                                             commandLine.options.quitAfterStart,
+                                             qEnvironmentVariable("QTROCKET_TEST_SPLASH")),
+        clock);
+    // The internal error dialog of a start that fails before the session's own hook exists; it
+    // takes the splash's place, as the first window does.
     QtRocket::Gui::WidgetUserPrompts startupPrompts;
     return QtRocket::Gui::StartupGuard::run(
-        startupPrompts, [&] { return startApplication(application, commandLine); });
+        startupPrompts,
+        [&] { return startApplication(application, commandLine.options, clock, splash, times); },
+        [&] { splash.quit(ApplicationSession::kInternalErrorExitCode); });
 }
 
 }  // namespace
@@ -224,7 +274,7 @@ int main(int argc, char** argv)
 {
     try
     {
-        return run(argc, argv);
+        return run(argc, argv, std::chrono::steady_clock::now());
     }
     // What escapes before the QApplication exists or StartupGuard runs (a std::bad_alloc); the
     // start's failures go to StartupGuard's dialog, and in the event loop the error hook and
