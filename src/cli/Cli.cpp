@@ -196,9 +196,10 @@ Commands:
 
 --db FILE reads the motors from the motor database FILE instead of
 motors/initial_motors.db in the data directory (share/QtRocket beside the
-directory of the program). 'info' and 'simulate' read the component presets
-of components/ in the data directory, where a design finds the presets it
-names.
+directory of the program; in the macOS application,
+Contents/Resources/QtRocket). 'info' and 'simulate' read the component
+presets of components/ in the data directory, where a design finds the
+presets it names.
 
 Every value is printed in SI units. The warnings of a load go to the standard
 error.
