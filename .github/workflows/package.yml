@@ -109,6 +109,9 @@ jobs:
         run: >-
           python3 -I tools/qt-notices/qt_notices.py --check --qt "linux=$CMAKE_PREFIX_PATH"
           --package build/dist-linux/package/_CPack_Packages
+      # Those of the AppImage's other parts are of the versions this machine has (packaging/licenses/README.md).
+      - name: Check the licences of the AppImage's other parts
+        run: packaging/licenses/check-appimage.sh "$CMAKE_PREFIX_PATH"
       - uses: actions/upload-artifact@v7
         with:
           name: package-linux
