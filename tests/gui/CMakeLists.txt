@@ -215,7 +215,7 @@ add_test(NAME gui.help
         -P "${PROJECT_SOURCE_DIR}/tests/core/cli/RunCli.cmake")
 set_tests_properties(gui.help PROPERTIES LABELS "gui;lint" TIMEOUT 300
     ENVIRONMENT "${gui_program_environment};QT_QPA_PLATFORM=no-such-platform")
-# The application started and quit, through the three test hooks of the program (gui/main.cpp), offscreen: it makes
+# The application started and quit, through three test hooks of the program (gui/main.cpp), offscreen: it makes
 # its services, opens the window of a New design, quits as File > Quit does as soon as its event loop runs, and exits
 # with 0 and nothing on the standard error (under the asan preset: no report of the sanitizers either). Its
 # preferences go into the test's work directory, never into the user's, and hold what every start stores (the default
@@ -303,6 +303,60 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         FAIL_REGULAR_EXPRESSION "Running 0 tests"
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;XDG_DATA_HOME=${gui_menu_entry_directory}")
 endif()
+# The same start with the splash (app/StartupSplash), which the hook QTROCKET_TEST_SPLASH asks for: it takes the splash's
+# three seconds at least. On Linux on an X server (xcb under Xvfb), where a system shows, paints and takes away the
+# windows; offscreen where there is none, on macOS and Windows (no test shows a window on the desktop), and under the
+# sanitizers (libxkbcommon-x11 trips ASan's strict_string_checks, Qt's own threads race under TSan, as gui.opengl's
+# comment says).
+# gui.start-splash-click and gui.start-splash-key: a click on the splash, or a key, opens the first window at once.
+# The splash would stay for a minute there. They need xdotool.
+set(gui_splash_platform offscreen)
+set(gui_splash_runner "")
+set(gui_splash_inputs "")
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT QTROCKET_SANITIZERS)
+    find_program(QTROCKET_XVFB Xvfb)
+    find_program(QTROCKET_XDOTOOL xdotool)
+    if(QTROCKET_XVFB)
+        set(gui_splash_platform xcb)
+        set(gui_splash_runner "${CMAKE_CURRENT_SOURCE_DIR}/run_on_xvfb.sh" "${QTROCKET_XVFB}")
+        if(QTROCKET_XDOTOOL)
+            set(gui_splash_inputs click key)
+        else()
+            message(STATUS "No xdotool: no ctests gui.start-splash-click and gui.start-splash-key")
+        endif()
+    else()
+        message(STATUS "No Xvfb: the ctest gui.start-splash runs offscreen")
+    endif()
+endif()
+# Adds the ctest <name>, a start that shows the splash for <splash> (QTROCKET_TEST_SPLASH); the other arguments go to
+# RunSplashStart.cmake.
+function(add_splash_start name splash)
+    set(directory ${CMAKE_CURRENT_BINARY_DIR}/work/${name})
+    set(environment ${gui_start_environment})
+    list(FILTER environment EXCLUDE REGEX "^(QT_QPA_PLATFORM|QTROCKET_TEST_(SETTINGS|USER_DATA)_DIRECTORY)=")
+    list(APPEND environment QT_QPA_PLATFORM=${gui_splash_platform} QTROCKET_TEST_SPLASH=${splash}
+        QTROCKET_TEST_SETTINGS_DIRECTORY=${directory}/settings QTROCKET_TEST_USER_DATA_DIRECTORY=${directory}/user)
+    add_test(NAME ${name}
+        COMMAND ${gui_splash_runner} ${CMAKE_COMMAND}
+            "-DRUN_CLI=${PROJECT_SOURCE_DIR}/tests/core/cli/RunCli.cmake"
+            "-DWORK_DIR=${directory}"
+            "-DEXPECT_EXIT=0"
+            "-DEXPECT_STDOUT=^$"
+            "-DEXPECT_EMPTY_STDERR=ON"
+            "-DEXPECT_FILE=settings/QtRocket/QtRocket.ini"
+            "-DEXPECT_FILE_CONTENT=\\[componentMaterials\\]"
+            ${ARGN}
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/RunSplashStart.cmake")
+    # The desktop session of whoever runs the tests has no say: no desktop's theme, no portal.
+    set_tests_properties(${name} PROPERTIES LABELS "gui;lint" TIMEOUT 300 ENVIRONMENT "${environment}"
+        ENVIRONMENT_MODIFICATION
+            "WAYLAND_DISPLAY=unset:;XDG_CURRENT_DESKTOP=unset:;DBUS_SESSION_BUS_ADDRESS=unset:")
+endfunction()
+add_splash_start(gui.start-splash yes "-DCLI=$<TARGET_FILE:QtRocket>" "-DLEAST_MILLISECONDS=3000")
+foreach(input IN LISTS gui_splash_inputs)
+    add_splash_start(gui.start-splash-${input} 60000 "-DCLI=${CMAKE_CURRENT_SOURCE_DIR}/end_splash.sh"
+        "-DARGS=$<TARGET_FILE:QtRocket>|${QTROCKET_XDOTOOL}|${input}" "-DMOST_MILLISECONDS=50000")
+endforeach()
 # The test runs the program: building the test target builds it too (the coverage preset builds the test target
 # alone).
 add_dependencies(QtRocket_gui_tests QtRocket)
