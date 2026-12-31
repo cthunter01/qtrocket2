@@ -12,8 +12,9 @@ View settings and Capture, the preview in saves, the themes, About and License; 
 the design view's three 3D views; Milestone 7, the analysis tools: the component analysis, the rocket optimizer,
 custom expressions, the simulation extensions' menu and configurators and the Monte Carlo analysis, with their exit
 suites; Milestone 8, the File menu's RockSim import and export, SVG parts export and Print design info, a PDF of
-templates and reports; `docs/gui-differences.md` lists what comes later). Built with CMake presets + Ninja, tested
-with GoogleTest. Cross-platform: Linux (GCC, Clang), macOS (Apple Clang) and Windows (MSVC).
+templates and reports; Milestone 9, the packages, Help > Bug report and the splash; `docs/gui-differences.md` lists
+what is not planned). Built with CMake presets + Ninja, tested with GoogleTest. Cross-platform: Linux (GCC, Clang),
+macOS (Apple Clang) and Windows (MSVC).
 
 ## Commands
 - Build and test (Clang Debug): `cmake --workflow --preset dev`
@@ -74,7 +75,8 @@ takes the system's part from `packaging/<system>/`: `Target.cmake` (included bes
 `install()`), `Package.cmake` (Qt's deploy step, CPack), the setup scripts and `prove.cmake`. Every `install()` rule has
 a component, `gui`, `cli`, `data`, `docs`, `rocketplot_licenses` or `deploy`; `cmake/PackageContents.cmake.in` lists
 each package's, `deploy` last (it signs the macOS bundle). The program's identifier is `QTROCKET_APPLICATION_ID`
-(`CMakeLists.txt`), written nowhere else.
+(`CMakeLists.txt`), written nowhere else. How a program is packaged is `QTROCKET_PACKAGED_AS` (the `dist-*` presets),
+which `util/BuildInfo` shows in a bug report; empty is an own build.
 - Windows: the zip needs the Qt of `packaging/windows/build-qt.ps1` (without Microsoft's C++ runtime DLLs, which are
   never shipped). Both programs get their icon, version and manifest from `QtRocket.rc.in`, `QtRocket.manifest.in` and
   `Target.cmake`, which `check-resources.ps1` reads back; `READ ME FIRST.txt.in` is the text at the top of the zip.
@@ -83,11 +85,12 @@ each package's, `deploy` last (it signs the macOS bundle). The program's identif
   `Contents`. Ask `otool` for each processor by name (`-arch arm64`, `-arch x86_64`): it shows one half of a file
   otherwise.
 - `packaging/ProvePackage.cmake` proves finished packages on a machine without Qt: the data against `data/` byte for
-  byte, the licences, Qt's plugins, a start of each program with nothing on the standard error. On Linux and macOS it
-  also runs `QtRocket_glprobe` (`packaging/glprobe/`, built only with `QTROCKET_DEPLOY_QT`, in no package; `-DGLPROBE`)
-  with the Qt of the package: a window drawn with OpenGL 3.2, as a package without Qt's OpenGL plugins starts without a
-  word. No proof opens the 3D view itself. CI's clang-tidy does not see the probe: run both versions on it by hand. A
-  new plugin, system library or shipped file goes into the lists there.
+  byte, the licences, Qt's plugins, a start of each program with nothing on the standard error, and once per session or
+  desktop with the splash, as a user starts it (`prove_user_start()`). On Linux and macOS it also runs
+  `QtRocket_glprobe` (`packaging/glprobe/`, built only with `QTROCKET_DEPLOY_QT`, in no package; `-DGLPROBE`) with the
+  Qt of the package: a window drawn with OpenGL 3.2, as a package without Qt's OpenGL plugins starts without a word. No
+  proof opens the 3D view itself. CI's clang-tidy does not see the probe: run both versions on it by hand. A new
+  plugin, system library or shipped file goes into the lists there.
 - `packaging/licenses/` holds the texts of what the packages bring along (its README.md lists them; no licence text is
   edited by hand): `LGPL-3.0.txt`, `QT-THIRD-PARTY-NOTICES.txt`, which `tools/qt-notices/qt_notices.py` writes from the
   parts lists (SBOM) and the source of the Qt that ships and compares with it (`--check --qt <system>=<Qt> [--package
@@ -97,8 +100,8 @@ each package's, `deploy` last (it signs the macOS bundle). The program's identif
   The first line of `NOTICE` that begins `Copyright (C)` goes into the Windows programs and the macOS bundle.
 - The workflow `.github/workflows/package.yml` builds and proves the packages: with all tests weekly, by hand and on
   branches `packaging/...` (which start no CI), the programs alone when the packaging changes
-  (`packaging/choose-tests.sh`: a file that decides how a package is made or finds its data goes into its list); it
-  publishes nothing.
+  (`packaging/choose-tests.sh`: a file that decides how a package is made, starts or finds its data goes into its
+  list); it publishes nothing.
 
 Releases: the `Release` GitHub workflow (`.github/workflows/release.yml`, whose header explains it) is started by hand,
 from main, in two steps. The mode `draft` runs CI, unless it was green for the commit, and the workflow Package, and
@@ -284,7 +287,8 @@ Python with PyYAML, and reaches no GitHub). Start the workflow or create a tag o
     `util/SvgPictures.h` (`svgPictures()`: SVGs plain, compressed and under other names, which no design may show),
     `SavedPreviewChecks.h` (`savedArchiveOf()`, `withSavedPreviewEntry()`, `savedPreviewDifference()`: a GUI save's
     archive, with its preview, against a reference's entries); in the areas
-    `configdialog/ConfigDialogTestSupport.h` (the fixture `ConfigDialogTest`, `spacingBefore()`),
+    `app/ManualStartupClock.h` (a `StartupClock` that goes on when the test says, or 10 ms per turn of the event loop
+    after `run()`), `configdialog/ConfigDialogTestSupport.h` (the fixture `ConfigDialogTest`, `spacingBefore()`),
     `AppearancePanelPinChecks.h` (a configuration dialog's Appearance tab against the `appearance-panel` pins),
     `widgets/DecalTestSupport.h` (`AppearanceSection`, `copyDecalFixture()`), `dialogs/PreferencesPageTranscript.h`
     (`chooseItem()`), `PreferencesPageWalks.h` (the UI, Materials and Graphics pages' walks against the
@@ -890,7 +894,22 @@ tests; `cmake/Dependencies.cmake` names an older Qt it finds and says what to in
   unsaved state, undo history and title); `main/DesignSaveFlow`, the steps it shares with Save as (`proposeFile()`,
   `confirmWrite()`, `showFailure()`, `showWarnings()`); `util/EnumText`'s `printableKindText()`, `paperSizeText()` and
   `paperOrientationText()`; and `settings/PrintSettingsPreferences` (the stored print settings, `load()`, `store()`;
-  `defaultPaperSize()` of a `PaperEnvironment`, which a test makes itself: `processEnvironment()` reads the machine)
+  `defaultPaperSize()` of a `PaperEnvironment`, which a test makes itself: `processEnvironment()` reads the machine);
+  from Milestone 9 the bug report's: `util/SystemInformation` (the facts about the program and the computer, a value:
+  `gather()`, `gather(services)`, `lines()`; its comment lists what is never asked for, as a report may be made public),
+  `util/BugReportText` (`compose()`: the whole text from the facts, the failure and `Guard::recentFailures()`;
+  `failureLines()`), `util/PersonalPaths` (`ofThisComputer()`, `replaceIn()`: "~" and "<temporary directory>" for the
+  directories that name the user; its comment lists what stays; it raises no error, as the internal error dialog needs
+  it), `util/StartupTimes` (given to `ApplicationContext::setStartupTimes()`), `UserPrompts::systemInformation()` (the
+  facts for a dialog without the services; its source is `app/ApplicationContext`'s, else `gather()`),
+  `View3DBackend::graphicsDescription()` (what is known of the graphics, never a probe), `util/BuildInfo`'s
+  `buildText()` (the compiler, the build type and the package) and `issuesPageAddress()` (text to copy, never a link),
+  `dialogs/BugReportDialog` (`showDialog()` over a window with the services, Help > Bug report, or over the internal
+  error dialog with its `Guard::Failure` and the prompts' `systemInformation()`, which also works before the services
+  exist; what is copied and saved is `reportText()`; closing asks through `UserPrompts::askYesNo()` when
+  `hasUnkeptChanges()`, so a test that writes into it and neither saves nor copies queues an answer, else it hangs) with
+  its field `dialogs/BugReportEdit` (a dropped or pasted file leaves its name alone) and `Icons::Id::HELP_BUG_REPORT`;
+  `InternalErrorDialog` takes the `UserPrompts` its report asks
 - rocketplot: only `plot/` includes it, as `<rocketplot/X.h>` (`lint.layers`, which also refuses a quoted
   include); the other areas use it through `plot/`'s classes (tests may include it to read a plot back). Never
   forward-declare `namespace rocketplot` (clang-tidy's naming check reports it): include the header. Every text
@@ -989,37 +1008,55 @@ tests; `cmake/Dependencies.cmake` names an older Qt it finds and says what to in
   `PreferencesOpener` forwards to the `app/WindowPreferencesOpener` that `app/ApplicationSession` installs (the
   Preferences of the design's window). Every modal question goes through `UserPrompts` (widgets:
   `main/WidgetUserPrompts`). The only process-wide state: `main/OpenRocketClipboard::instance()`, the configuration
-  dialog (`ComponentConfigDialog`'s statics), `Guard`'s error hook, `UndoRedoActions`' undo-error flag
-  (`resetUndoErrorReported()`), the application's theme (style, palette, font, colour-scheme request: set only by
-  `app/ApplicationTheme`) and the default `QSurfaceFormat` (the OpenGL bullet); `ComponentIcons`' icon cache and
-  `PdfFonts::instance()` (the printed pages' fonts, registered with Qt at its first call) are caches, and rocketplot's
-  light/dark rule (set by `Application`) reads only the palette it is given. A window's parts ask for the
-  configuration dialog by signal (`MainWindow::configDialogRequested`), which `main/ConfigDialogRequests` answers;
-  `app/ApplicationSession` makes it, with the error hook, the windows, the file operations and the recent files (a
-  `WindowManager` alone answers no request). So with the Tools menu's items: each comes out of its window as a signal
-  (`MainWindow::componentAnalysisRequested`, `optimizationRequested`, `customExpressionsRequested`;
-  `MainWindow::closed()` for a dialog that closes with its window), answered by its own request file, which
-  `app/ApplicationSession` makes and owns (`main/ComponentAnalysisRequests`, holding the application's one component
-  analysis dialog, `dialog()`, the settings kept for the next dialog of the same design, `retainedSettings()`, and the
-  sweep ranges of every design, `ranges()`; a request, `showDialog()`, closes the open dialog first, and a window's
-  close closes only its own dialog, bug 133; `main/OptimizationRequests`, a new Rocket optimization dialog at every
-  request, a child of the window, closed with it, `MainWindow::closed()`; `main/CustomExpressionRequests`, holding
-  each window's one custom expressions dialog, `showDialog()`, `dialog()`, closed with its window and made anew after
-  it closed). `MainMenus` makes the items disabled, and each request file enables its item in the windows it answers
-  (its dialog in files of its own), touching neither `MainMenus`, `MainWindow` nor `ApplicationSession`. The File
-  menu's exports and its Print design info go the same way: `main/SvgExportRequests` answers
-  `MainWindow::svgExportRequested()` and `RocketActions::svgExportRequested()` (the selected components' ids) a turn
-  of the event loop later, when the menu has closed (`exportLater()`), and so do `main/RockSimExportRequests`
-  `MainWindow::rockSimExportRequested()` and `main/PrintRequests` `MainWindow::printRequested()`, the default paper
-  decided at each request.
-  File > Import > RockSim is `main/DocumentFileOperations`' Open with filters of its own (`importRockSimAction()`);
-  Save as writes with a copy of the document's `StorageOptions` of the type OPENROCKET, a type the document's own
-  options get only once the save succeeded.
-  `gui/main.cpp`'s test hooks: `QTROCKET_TEST_SETTINGS_DIRECTORY`, `QTROCKET_TEST_USER_DATA_DIRECTORY`,
-  `QTROCKET_TEST_QUIT_AFTER_START` (the ctests `gui.version`, `gui.help`, `gui.start`, `gui.start-scaled` over a
-  preferences file it writes first (`tests/gui/RunGuiStart.cmake`), on Linux `gui.start-data-home`, labels `gui`
-  and `lint`: nothing may reach the standard error; on Linux `gui.menu-entry`, label `gui`, runs the test of the
-  program's menu entry, `Application::installedDesktopEntry()`, with an entry installed)
+  dialog (`ComponentConfigDialog`'s statics), `Guard`'s error hook and its last ten failures
+  (`Guard::recentFailures()`, from any thread, what a hook threw too; the fixture `GuiTest` forgets them),
+  `UndoRedoActions`' undo-error flag (`resetUndoErrorReported()`), the application's theme (style, palette, font,
+  colour-scheme request: set only by `app/ApplicationTheme`) and the default `QSurfaceFormat` (the OpenGL bullet);
+  `ComponentIcons`' icon cache and `PdfFonts::instance()` (the printed pages' fonts, registered with Qt at its first
+  call) are caches, and rocketplot's light/dark rule (set by `Application`) reads only the palette it is given. A
+  window's parts ask for the configuration dialog by signal (`MainWindow::configDialogRequested`), which
+  `main/ConfigDialogRequests` answers; `app/ApplicationSession` makes it, with the error hook, the windows, the file
+  operations and the recent files (a `WindowManager` alone answers no request). So with the Tools menu's items: each
+  comes out of its window as a signal (`MainWindow::componentAnalysisRequested`, `optimizationRequested`,
+  `customExpressionsRequested`; `MainWindow::closed()` for a dialog that closes with its window), answered by its own
+  request file, which `app/ApplicationSession` makes and owns (`main/ComponentAnalysisRequests`, holding the
+  application's one component analysis dialog, `dialog()`, the settings kept for the next dialog of the same design,
+  `retainedSettings()`, and the sweep ranges of every design, `ranges()`; a request, `showDialog()`, closes the open
+  dialog first, and a window's close closes only its own dialog, bug 133; `main/OptimizationRequests`, a new Rocket
+  optimization dialog at every request, a child of the window, closed with it, `MainWindow::closed()`;
+  `main/CustomExpressionRequests`, holding each window's one custom expressions dialog, `showDialog()`, `dialog()`,
+  closed with its window and made anew after it closed). `MainMenus` makes the items disabled, and each request file
+  enables its item in the windows it answers (its dialog in files of its own), touching neither `MainMenus`,
+  `MainWindow` nor `ApplicationSession`. The File menu's exports and its Print design info go the same way:
+  `main/SvgExportRequests` answers `MainWindow::svgExportRequested()` and `RocketActions::svgExportRequested()` (the
+  selected components' ids) a turn of the event loop later, when the menu has closed (`exportLater()`), and so do
+  `main/RockSimExportRequests` `MainWindow::rockSimExportRequested()` and `main/PrintRequests`
+  `MainWindow::printRequested()`, the default paper decided at each request. File > Import > RockSim is
+  `main/DocumentFileOperations`' Open with filters of its own (`importRockSimAction()`); Save as writes with a copy of
+  the document's `StorageOptions` of the type OPENROCKET, a type the document's own options get only once the save
+  succeeded. `gui/main.cpp`'s test hooks: `QTROCKET_TEST_SETTINGS_DIRECTORY`, `QTROCKET_TEST_USER_DATA_DIRECTORY`,
+  `QTROCKET_TEST_QUIT_AFTER_START`, `QTROCKET_TEST_SPLASH` (the splash also where there is none, offscreen, minimal and
+  with quit-after-start: a number of milliseconds, or anything else for the user's three seconds) (the ctests
+  `gui.version`, `gui.help`, `gui.start`, `gui.start-scaled` over a preferences file it writes first
+  (`tests/gui/RunGuiStart.cmake`), on Linux `gui.start-data-home`, labels `gui` and `lint`: nothing may reach the
+  standard error; on Linux `gui.menu-entry`, label `gui`, runs the test of the program's menu entry,
+  `Application::installedDesktopEntry()`, with an entry installed; `gui.start-splash`, at least three seconds, and
+  `gui.start-splash-click` and `-key`, which need Xvfb and xdotool, on an X server of their own,
+  `tests/gui/run_on_xvfb.sh`, never `xvfb-run -a`, of which two at once can share a server, and without the desktop
+  session's variables)
+- The start (Milestone 9): `gui/main.cpp` shows `app/StartupSplash` (its picture `app/SplashWindow`; `kLeastTime`, three
+  seconds from its first painting; never a `QSplashScreen`, whose `show()` blocks), makes the `ApplicationContext`
+  behind it, `wait()`s and then makes the `ApplicationSession`. The splash goes once another window is painted, at the
+  latest when an event loop has run for `kLongestOverlap` since that window was opened, never before one is there (the
+  focus would go to another program): a question or message of the start needs nothing for it, but never takes the
+  `SplashWindow` as its parent. `wait()` first handles all the system has kept (`processEvents()`: a loop that is due to
+  end fetches no message on Windows) and gives an exit code when the system or the user quits; afterwards a quit on the
+  splash is a `QEvent::Quit`, the session's. Nobody hears `ApplicationSession::exitRequested()` while its constructor
+  runs: `requestExit()` keeps an exit asked for in a message of the start until the event loop runs.
+  `app/StartupWorkTimer` measures the parts of `util/StartupTimes` without the time of modal windows, the first window's
+  until it is shown (`Options::firstWindowShown`), without the other files'; `StartupGuard` hands failures of other
+  threads to the GUI thread. Time comes from `app/StartupClock`; a test takes `app/ManualStartupClock.h`, and no
+  discovered test waits for the three seconds
 - External programs and the theme (Milestone 5): programs and links start only through `util/ExternalLauncher`
   (`openUrl()`, `startDetached()`), whose desktop implementation `app/DesktopExternalLauncher` alone uses
   `QDesktopServices` or `QProcess`; no test starts a program or a browser (`TestGuiServices` gives a
@@ -1135,63 +1172,62 @@ tests; `cmake/Dependencies.cmake` names an older Qt it finds and says what to in
   dialog. Milestone 5's: `OpenDesignsExitGolden` also compares every Appearance tab and the same-colour
   selections, `OpenDesignsExitGoldenDecals` the examples' decal images and their export; `PreferencesDialogGolden`
   (`tests/gui/main/`) the real dialog's pages; `DesignTabChecklistGolden` finds every entry of the `design-tab`
-  inventory in QtRocket's windows, unless a row of `exit/DesignTabChecklistTables.cpp` labels it absent (a later
-  milestone or "out": `kChecklistAbsenceLabels` of `exit/DesignTabChecklist.h`, which loses a milestone's label
-  when that milestone is done) or changed (a decision, a fixed bug), and fails a stale row (its rules: the unit
-  suite `DesignTabChecklist`); `DesignTabExitGolden` does the scenario `design-tab-edits` (schema version 4, on the
-  simulations scenario's save) in the Design tab and its dialogs (`DesignTabScenario`, `DesignTabPrompts`; the
-  driver's tests `DesignTabScenarioTest`) and compares every step, the Design tab's state (materials, default
-  styles, display colours, exported decal images) and the save (its expected differences: the file choosers'
-  titles, `kTitleDifferences`, and the order of `<docprefs>`, sorted on both sides). Milestone 6's:
-  `OpenDesigns3DExitGolden` shows the 66 designs in the three 3D views on the headless backend (the figure holder
-  sized as a user sizes the window, `sizeFigureHolder()`) against the `figure3d-materials` and `figure3d-scene`
-  pins, the overlay in the 3D text colour (an application 2D text colour of its own fails one in the 2D colour,
-  bug 118); the gl exit (`exit/OpenDesigns3DExitOpenGlTests.cpp`): `OpenDesigns3DExitOpenGlEach` and
-  `OpenDesigns3DExitOpenGl` draw design windows on `DesktopView3DBackend` (a figure holder of 640 x 240 or the
-  style's narrowest; the two pixel checks, Capture, a 3D preview, a window closed with a live view releasing every
-  object of its renderer, its context's vertex arrays and their buffers included), `RocketPanel3DStressOpenGl`
-  the ports of OpenRocket's stress test, which `RocketPanel3DStressTest` runs on the headless backend;
-  `DesignTabChecklistGolden`'s `TheViewCombosItemsAreOpenRockets` compares the view combo's items (7 with 3D, 3
-  without); `DesignView3DExitGolden` does the scenario `design-view-3d` (schema version 5, on the Design tab
-  scenario's save) in the design view's 3D views, View settings and the Graphics page (`DesignView3DScenario`, on
-  `DesignTabScenario` and its `DesignTabPrompts`; the driver's tests `DesignView3DScenarioTest`), in a window of
-  `OpenDesignWindows` over a copy of the session's services with a `HeadlessView3DBackend` (File > Open; the start
-  window closed), its figure holder sized to OpenRocket's 3D view (1022 x 600, `sizeFigureHolder()`), its clicks at
-  `scenePointOf()` and `emptyScenePointOf()`, and compares every step (no expected difference; the camera within the
-  `figure3d-scene` tolerance) and the save (`<docprefs>` sorted on both sides,
-  `guiWithSortedDocumentPreferences()`). Milestone 7's, each over its designs through File > Open, its Tools item
-  answered by its request file made over the windows, against its gui-pins family: `ComponentAnalysisExitGolden` (the
-  16 examples at the core goldens' three sets of conditions; the default plot against `ca-plots.json`, an export
-  against the core golden's CSV, the design view's conditions after Close), `CustomExpressionsExitGolden` (the dialog
-  and each row's builder; New, Edit, Up, Down, Delete and Import; a run of "A simple model rocket" #1 with five
-  expressions, each column against QtRocket's own replay, saved and reopened), `SimulationExtensionsExitGolden` (the
-  Simulation options tab of every simulation of "Simulation extensions" and "Simulation scripting"; the extensions
-  configured, copied and deleted, undone, redone, saved and reopened; a flight with an Air-start, a Stop Simulation
-  and a CSV Save added through the menu, structure only), `MonteCarloExitGolden` (the Monte Carlo button and item and
-  the setup dialog of the 16 examples, its settings saved and reopened; the results dialog over OpenRocket's own
-  results of the four monte-carlo cases through the window's cache; a 5-run analysis on the
-  `ManualSimulationExecutor`, structure and CSV only; the Roll Control refusal) and `OptimizerExitGolden` (the 16
-  examples' modifiers, parameters and, for three, the dialog's walk against the `optimizer` pins;
-  `OptimizerExitGoldenRun`, the seven stability cases of the optimizer goldens set up through the widgets, against
-  `goldenOptimizerDifferences()`; `OptimizerExitGoldenResults`, Save path and Apply with Edit > Undo); beside them
-  `OptimizerFlightGoalGolden` and `OptimizerFlightGoalThreadsTest` (the goldens' flight case through the dialog, on
-  the `ManualSimulationExecutor` and on the application's executor) and `OptimizerSavePathGolden` (Save path's files
-  against the probe `optimization-save-path`); `AnalysisToolsExitGolden` does the scenario `analysis-tools` (schema
-  version 6, on the design view scenario's save) with the analysis tools (`AnalysisToolsScenario`, on
-  `DesignTabScenario`; the driver's tests `AnalysisToolsScenarioTest`) in the application's own window (its request
-  files serve the Tools items, its simulation dialogs open the real Monte Carlo setup dialog, its executor runs
-  nothing), and compares every step (no expected difference; the optimization is QtRocket's own run, 9 steps and 27
-  lazy evaluations, and no record holds OpenRocket's count of evaluations) and the save (`<docprefs>` sorted on both
-  sides). Milestone 8's: `RockSimImportExitGolden` (every file of `tests/data/rkt/` through File > Import > RockSim:
-  the warnings shown, the design, the title and the tree, then File > Save against the `rocksim-<file>` goldens'
-  re-save line for line, no expected difference), `RockSimExportExitGolden` (the designs of the rocksim-export goldens
-  through File > Open, as they open, not settled, each exported twice through File > Export as > RockSim: the file,
-  the warnings against `expectedRockSimExportWarnings()`, the design unchanged; `RockSimExportExitGoldenCancelled`,
-  the format's warning cancelled) and `SvgExportExitGolden` (every input of the svg-export goldens through File >
-  Open, not settled either: its sheets through File > Export as > SVG, and one part through the configuration dialog's
-  menu; `SvgExportExitGoldenSingles`, every part of the examples through the tree's popup;
-  `SvgExportExitGoldenDialog`, once through the real options dialog; an example's files byte for byte); beside them
-  `SvgOptionsDialogGolden` (`tests/gui/dialogs/`), the options dialog against the `svg-options-dialog` pins.
+  inventory in QtRocket's windows, unless a row of `exit/DesignTabChecklistTables.cpp` labels it absent for good
+  ("out", the only label of `kChecklistAbsenceLabels` in `exit/DesignTabChecklist.h`: every milestone is done; a menu's
+  separators are paired in their order, so a row for one left out names the last) or changed (a decision, a fixed bug),
+  and fails a stale row (its rules: the unit suite `DesignTabChecklist`); `DesignTabExitGolden` does the scenario
+  `design-tab-edits` (schema version 4, on the simulations scenario's save) in the Design tab and its dialogs
+  (`DesignTabScenario`, `DesignTabPrompts`; the driver's tests `DesignTabScenarioTest`) and compares every step, the
+  Design tab's state (materials, default styles, display colours, exported decal images) and the save (its expected
+  differences: the file choosers' titles, `kTitleDifferences`, and the order of `<docprefs>`, sorted on both sides).
+  Milestone 6's: `OpenDesigns3DExitGolden` shows the 66 designs in the three 3D views on the headless backend (the
+  figure holder sized as a user sizes the window, `sizeFigureHolder()`) against the `figure3d-materials` and
+  `figure3d-scene` pins, the overlay in the 3D text colour (an application 2D text colour of its own fails one in the
+  2D colour, bug 118); the gl exit (`exit/OpenDesigns3DExitOpenGlTests.cpp`): `OpenDesigns3DExitOpenGlEach` and
+  `OpenDesigns3DExitOpenGl` draw design windows on `DesktopView3DBackend` (a figure holder of 640 x 240 or the style's
+  narrowest; the two pixel checks, Capture, a 3D preview, a window closed with a live view releasing every object of
+  its renderer, its context's vertex arrays and their buffers included), `RocketPanel3DStressOpenGl` the ports of
+  OpenRocket's stress test, which `RocketPanel3DStressTest` runs on the headless backend; `DesignTabChecklistGolden`'s
+  `TheViewCombosItemsAreOpenRockets` compares the view combo's items (7 with 3D, 3 without); `DesignView3DExitGolden`
+  does the scenario `design-view-3d` (schema version 5, on the Design tab scenario's save) in the design view's 3D
+  views, View settings and the Graphics page (`DesignView3DScenario`, on `DesignTabScenario` and its
+  `DesignTabPrompts`; the driver's tests `DesignView3DScenarioTest`), in a window of `OpenDesignWindows` over a copy of
+  the session's services with a `HeadlessView3DBackend` (File > Open; the start window closed), its figure holder sized
+  to OpenRocket's 3D view (1022 x 600, `sizeFigureHolder()`), its clicks at `scenePointOf()` and `emptyScenePointOf()`,
+  and compares every step (no expected difference; the camera within the `figure3d-scene` tolerance) and the save
+  (`<docprefs>` sorted on both sides, `guiWithSortedDocumentPreferences()`). Milestone 7's, each over its designs
+  through File > Open, its Tools item answered by its request file made over the windows, against its gui-pins family:
+  `ComponentAnalysisExitGolden` (the 16 examples at the core goldens' three sets of conditions; the default plot
+  against `ca-plots.json`, an export against the core golden's CSV, the design view's conditions after Close),
+  `CustomExpressionsExitGolden` (the dialog and each row's builder; New, Edit, Up, Down, Delete and Import; a run of "A
+  simple model rocket" #1 with five expressions, each column against QtRocket's own replay, saved and reopened),
+  `SimulationExtensionsExitGolden` (the Simulation options tab of every simulation of "Simulation extensions" and
+  "Simulation scripting"; the extensions configured, copied and deleted, undone, redone, saved and reopened; a flight
+  with an Air-start, a Stop Simulation and a CSV Save added through the menu, structure only), `MonteCarloExitGolden`
+  (the Monte Carlo button and item and the setup dialog of the 16 examples, its settings saved and reopened; the
+  results dialog over OpenRocket's own results of the four monte-carlo cases through the window's cache; a 5-run
+  analysis on the `ManualSimulationExecutor`, structure and CSV only; the Roll Control refusal) and
+  `OptimizerExitGolden` (the 16 examples' modifiers, parameters and, for three, the dialog's walk against the
+  `optimizer` pins; `OptimizerExitGoldenRun`, the seven stability cases of the optimizer goldens set up through the
+  widgets, against `goldenOptimizerDifferences()`; `OptimizerExitGoldenResults`, Save path and Apply with Edit > Undo);
+  beside them `OptimizerFlightGoalGolden` and `OptimizerFlightGoalThreadsTest` (the goldens' flight case through the
+  dialog, on the `ManualSimulationExecutor` and on the application's executor) and `OptimizerSavePathGolden` (Save
+  path's files against the probe `optimization-save-path`); `AnalysisToolsExitGolden` does the scenario
+  `analysis-tools` (schema version 6, on the design view scenario's save) with the analysis tools
+  (`AnalysisToolsScenario`, on `DesignTabScenario`; the driver's tests `AnalysisToolsScenarioTest`) in the
+  application's own window (its request files serve the Tools items, its simulation dialogs open the real Monte Carlo
+  setup dialog, its executor runs nothing), and compares every step (no expected difference; the optimization is
+  QtRocket's own run, 9 steps and 27 lazy evaluations, and no record holds OpenRocket's count of evaluations) and the
+  save (`<docprefs>` sorted on both sides). Milestone 8's: `RockSimImportExitGolden` (every file of `tests/data/rkt/`
+  through File > Import > RockSim: the warnings shown, the design, the title and the tree, then File > Save against the
+  `rocksim-<file>` goldens' re-save line for line, no expected difference), `RockSimExportExitGolden` (the designs of
+  the rocksim-export goldens through File > Open, as they open, not settled, each exported twice through File > Export
+  as > RockSim: the file, the warnings against `expectedRockSimExportWarnings()`, the design unchanged;
+  `RockSimExportExitGoldenCancelled`, the format's warning cancelled) and `SvgExportExitGolden` (every input of the
+  svg-export goldens through File > Open, not settled either: its sheets through File > Export as > SVG, and one part
+  through the configuration dialog's menu; `SvgExportExitGoldenSingles`, every part of the examples through the tree's
+  popup; `SvgExportExitGoldenDialog`, once through the real options dialog; an example's files byte for byte); beside
+  them `SvgOptionsDialogGolden` (`tests/gui/dialogs/`), the options dialog against the `svg-options-dialog` pins.
   Printing's: `PrintExitGoldenDesigns` (every design of the print-report and print-templates goldens, not settled,
   through File > Open and File > Print design info, by Save as PDF and by Preview & Print: the plan of each PDF,
   painted, against the goldens, the PDF's pages and title, the design unchanged; `PrintExitGoldenList` fails for a
@@ -1201,41 +1237,40 @@ tests; `cmake/Dependencies.cmake` names an older Qt it finds and says what to in
   simulations an analysis refuses, the ways out of its questions); beside them `tests/gui/print/` compares what is
   painted (`RecordingPaintDevice`) with the print goldens, `PrintItemPaintGolden`, `PrintTemplatesPagesGolden`,
   `PrintReportPagesGolden` and `MonteCarloReportPagesGolden`, and `tests/gui/dialogs/print/` the dialogs with their
-  pins, `PrintTreeModelGolden`, `PrintDialogGolden`, `PrintSettingsDialogGolden` and `MonteCarloReportOptionsGolden`.
-  A GUI save holds `preview.png` second: compare it
-  with a reference's entries through `SavedPreviewChecks.h` (the references hold no preview). A scenario change is
-  followed by `tools/openrocket-gui-reference/generate.sh`, and a step must be one a user can do in OpenRocket's own
-  GUI (the tool refuses a disabled button or Automatic box, but no other disabled field, in the simulations tab the
-  steps that meet OpenRocket bugs 29-31, 35, 37 and 38, and in the Design tab those that meet 56, 57, 59, 60, 66, 67,
-  69, 70, 72-75, 78-82, 84, 85, 91, 92 and 99, and in the 3D views a click whose selection QtRocket's rules would not
-  give (119, 120), a Shift or Ctrl click on nothing, the Graphics page's Cancel (123), a drag sensitivity outside 0.05
-  to 5 (124) and 91 and 92 on the 3D colours, and in the analysis tools the steps that meet 137, 144-148, 153, 162-164
-  and 167, a configurator's value typed outside its row's bounds (139, 140, 170), an edit of the extensions in a
-  settings dialog of several simulations and the settings dialog's Cancel after an edit of the extensions; it
-  fixes bugs 6 (also at Apply optimization), 32, 33, 34, 64, 68, 71, 122, 126, 136 and 151 in OpenRocket's run and
-  records the fix: `toolFixes`, `kGuiSimulationToolFixes`, `kGuiDesignTabToolFixes`, `kGuiDesignView3DToolFixes`,
-  `kGuiAnalysisToolsToolFixes`). The DISABLED_ writers `FromScratchInteropSave`, `FlightConfigurationsInteropSave`,
-  `SimulationsInteropSave`, `DesignTabInteropSave`, `DesignView3DInteropSave`, `FlightDataInteropSave` (the first
-  simulation of two examples run with the Run button on the application's own executor, saved with its flight data) and
-  `View3DSettingsInteropSave` (an example with the eleven 3D document preferences of View settings), and Milestone 7's
-  `AnalysisToolsInteropSave` (the scenario `analysis-tools`' save, `exit/analysis_tools_exit_tests.cpp`),
-  `ExtensionsInteropSave`, `CustomExpressionsInteropSave`, `OptimizedInteropSave` and `LandingDispersionInteropSave`
+  pins, `PrintTreeModelGolden`, `PrintDialogGolden`, `PrintSettingsDialogGolden` and `MonteCarloReportOptionsGolden`. A
+  GUI save holds `preview.png` second: compare it with a reference's entries through `SavedPreviewChecks.h` (the
+  references hold no preview). A scenario change is followed by `tools/openrocket-gui-reference/generate.sh`, and a
+  step must be one a user can do in OpenRocket's own GUI (the tool refuses a disabled button or Automatic box, but no
+  other disabled field, in the simulations tab the steps that meet OpenRocket bugs 29-31, 35, 37 and 38, and in the
+  Design tab those that meet 56, 57, 59, 60, 66, 67, 69, 70, 72-75, 78-82, 84, 85, 91, 92 and 99, and in the 3D views a
+  click whose selection QtRocket's rules would not give (119, 120), a Shift or Ctrl click on nothing, the Graphics
+  page's Cancel (123), a drag sensitivity outside 0.05 to 5 (124) and 91 and 92 on the 3D colours, and in the analysis
+  tools the steps that meet 137, 144-148, 153, 162-164 and 167, a configurator's value typed outside its row's bounds
+  (139, 140, 170), an edit of the extensions in a settings dialog of several simulations and the settings dialog's
+  Cancel after an edit of the extensions; it fixes bugs 6 (also at Apply optimization), 32, 33, 34, 64, 68, 71, 122,
+  126, 136 and 151 in OpenRocket's run and records the fix: `toolFixes`, `kGuiSimulationToolFixes`,
+  `kGuiDesignTabToolFixes`, `kGuiDesignView3DToolFixes`, `kGuiAnalysisToolsToolFixes`). The DISABLED_ writers
+  `FromScratchInteropSave`, `FlightConfigurationsInteropSave`, `SimulationsInteropSave`, `DesignTabInteropSave`,
+  `DesignView3DInteropSave`, `FlightDataInteropSave` (the first simulation of two examples run with the Run button on
+  the application's own executor, saved with its flight data) and `View3DSettingsInteropSave` (an example with the
+  eleven 3D document preferences of View settings), and Milestone 7's `AnalysisToolsInteropSave` (the scenario
+  `analysis-tools`' save, `exit/analysis_tools_exit_tests.cpp`), `ExtensionsInteropSave`,
+  `CustomExpressionsInteropSave`, `OptimizedInteropSave` and `LandingDispersionInteropSave`
   (`exit/analysis_interop_tests.cpp`: an example changed with the analysis tools, each in an application of its own,
   `InteropApplication`), and Milestone 8's `RockSimImportInteropSave` and `RockSimExportInteropSave`
   (`exit/rocksim_interop_tests.cpp`, in an `InteropApplication` too, each with an enabled twin) write their saves into
   `build/<preset>/interop-saves/` (`exit/InteropSaves.h`; after the core's `OrkInteropSaves`, which removes them as
   earlier saves) for `tools/openrocket-goldens/interop.sh`, which checks them as the inputs `gui-from-scratch`,
   `gui-<scenario>` (`gui-design-view-3d` and `gui-analysis-tools` among them) and `gui-run-<example>` against
-  OpenRocket's save of the scenario, or for a run against OpenRocket's own reading of the
-  flight, and `gui-3d-docprefs` (of the kind `GUI_DOCPREFS`) against OpenRocket's save of the example with those
-  preferences (the ones OpenRocket's loader drops, the level of detail of bug 126, named by input in `InteropCheck`'s
-  `BUG_126_DROPPED_DOCPREFS`), and Milestone 7's `gui-extensions`, `gui-run-custom-expressions`, `gui-optimized` and
-  `gui-landing-dispersion` (of the kind `GUI_EDIT`) against OpenRocket's load of the example changed by its own API
-  (`InteropCheck`'s `GUI_EDITS`), and `gui-rocksim-import` (`GUI_IMPORT`: `apocdecals.rkt` imported and saved) against
-  OpenRocket's own import and `gui-rocksim-export` (`GUI_EXPORT`: an example's `.rkt`, the one file that is no
-  `.ork`), imported by OpenRocket, against its import of its own export; a new GUI input goes into
-  `GuiInteropInputs.h` (`guiInteropInputs()`) and `InteropCheck` alike (the core's `GuiInteropInputs` test holds the
-  first to the second's order)
+  OpenRocket's save of the scenario, or for a run against OpenRocket's own reading of the flight, and `gui-3d-docprefs`
+  (of the kind `GUI_DOCPREFS`) against OpenRocket's save of the example with those preferences (the ones OpenRocket's
+  loader drops, the level of detail of bug 126, named by input in `InteropCheck`'s `BUG_126_DROPPED_DOCPREFS`), and
+  Milestone 7's `gui-extensions`, `gui-run-custom-expressions`, `gui-optimized` and `gui-landing-dispersion` (of the
+  kind `GUI_EDIT`) against OpenRocket's load of the example changed by its own API (`InteropCheck`'s `GUI_EDITS`), and
+  `gui-rocksim-import` (`GUI_IMPORT`: `apocdecals.rkt` imported and saved) against OpenRocket's own import and
+  `gui-rocksim-export` (`GUI_EXPORT`: an example's `.rkt`, the one file that is no `.ork`), imported by OpenRocket,
+  against its import of its own export; a new GUI input goes into `GuiInteropInputs.h` (`guiInteropInputs()`) and
+  `InteropCheck` alike (the core's `GuiInteropInputs` test holds the first to the second's order)
 - Traps: `QCoreApplication::processEvents()` does not run `deleteLater()` (`sendPostedEvents(nullptr,
   QEvent::DeferredDelete)`), nor does a new palette reach the widgets before `sendPostedEvents()`; inside a
   `TEST_F` body `Test::` is `testing::Test` (write `Gui::Test::`); `QTest::mouseDClick()` sends the double click

@@ -84,8 +84,10 @@ tar xzf QtRocket-cli-<version>-macos-universal.tar.gz
   `cmake --preset clang-debug -DQTROCKET_BUILD_GUI=OFF`): that builds the core and the command-line tool alone.
 - Optional: clang-tidy, clang-format, llvm-cov/llvm-profdata (coverage), Doxygen (docs), ccache. On Linux, Xvfb's
   `xvfb-run` for the tests that draw with OpenGL (the ctest `gui.opengl`, which is left out without it; Fedora
-  `xorg-x11-server-Xvfb`, Arch Linux `xorg-server-xvfb`, Debian and Ubuntu `xvfb`).
-  On macOS, clang-tidy comes from Homebrew (`brew install llvm`). Coverage uses Xcode's llvm-cov.
+  `xorg-x11-server-Xvfb`, Arch Linux `xorg-server-xvfb`, Debian and Ubuntu `xvfb`);
+  with Xvfb the ctest `gui.start-splash` starts the program with its splash on an X server of its own (offscreen
+  without it), and with `xdotool` too `gui.start-splash-click` and `gui.start-splash-key` end the splash. On macOS,
+  clang-tidy comes from Homebrew (`brew install llvm`). Coverage uses Xcode's llvm-cov.
 
 The libraries are taken from the system when installed, otherwise downloaded at configure time and built with the
 project (`cmake/Dependencies.cmake`): pugixml (XML), minizip-ng with zlib (zip and gzip), SQLite (the motor
@@ -317,7 +319,9 @@ and Print design info. What the GUI has ([docs/gui-differences.md](docs/gui-diff
 - Tools > Custom expressions: the design's own flight data quantities, formulas of the others built with the
   Expression Builder or imported from another design, computed in every run and offered in the plots and
   exports.
-- Help: License (the licence texts QtRocket ships) and About.
+- Help: Bug report (a text with what the developers need to know, to complete and to paste into a new issue at
+  https://github.com/cthunter01/qtrocket2/issues; QtRocket sends nothing by itself), License (the licence texts
+  QtRocket ships) and About.
 
 `QtRocket [file...]` opens the design files it is given, each in a window of its own; without one it opens the most
 recent design when the preference "Open last design file on startup" is set, and a New design otherwise. On macOS, the

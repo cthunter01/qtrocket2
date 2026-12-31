@@ -3,7 +3,7 @@
 QtRocket's GUI follows OpenRocket's Swing GUI (its development version at commit 5f164fd0e): its windows, menus,
 dialogs, texts and rules. This page lists every difference a user can notice. Each one is also documented in the
 source where it is made; the header named in parentheses says more (under `gui/include/QtRocket/gui/`, or
-`include/QtRocket/` for the core). What OpenRocket has and QtRocket does not have yet is at the end.
+`include/QtRocket/` for the core). What OpenRocket has and QtRocket does not have is at the end.
 
 ## OpenRocket bugs that QtRocket fixes
 
@@ -1460,6 +1460,15 @@ Found while porting, and numbered later:
      order of the results dialog: the ellipses, over them the landings, and on top the nominal landing, the mean and
      the launch pad (`print/MonteCarloReportChartPainter.h`).
 
+### Bug report
+
+266. **The bug report holds personal data.** OpenRocket's report lists the paths of the program and of the user's files
+     and every Java property, the user's login name among them, under the line "(Do not modify anything below this
+     line.)". QtRocket's facts give no name and no path, and every line can be changed or removed
+     (`util/SystemInformation.h`, `util/BugReportText.h`).
+267. **Help > Bug report asks about an error that never was.** OpenRocket asks what the user did when the exception
+     occurred, also when none did. QtRocket asks that only after an internal error (`util/BugReportText.h`).
+
 ## Editing several components at once
 
 In OpenRocket, a dialog for several selected components forwards each edit to the other components. Values
@@ -1515,8 +1524,8 @@ component's wall, mass or sweep. Also:
   `main/RockSimExport.h`, `main/PrintDesignInfo.h`, `main/WindowManager.h`).
 - The component tree has the keyboard focus when a window opens.
 - On macOS, Preferences is in the application menu only while a design window is open.
-- The Help menu holds License and About; on macOS, About is in the application menu alone, where OpenRocket
-  shows it in both menus (the user's decision U-M5-7).
+- The Help menu holds Bug report, License and About; on macOS, About is in the application menu alone, where
+  OpenRocket shows it in both menus (the user's decision U-M5-7).
 - The Tools menu holds Component analysis, Rocket optimization and Custom expressions, without OpenRocket's Photo
   Studio and the "Banana for scale" that Alt shows (neither is planned).
 - The File menu holds Import and "Export as" without their RASAero II items and without "Wavefront OBJ (.obj)" (none
@@ -1525,9 +1534,9 @@ component's wall, mass or sweep. Also:
 - Import's and "Export as"'s RockSim items and "Export as"'s SVG item show the generic import and export icons
   of their menus, where OpenRocket shows the logos of RockSim and of SVG (the user's decision: QtRocket ships no
   logo of another program).
-- Left out until later milestones, or for good: the menu items listed in the last section, with the separators that
-  would then stand between nothing (Help's two). The components' popup menu and the configuration dialog's menu end
-  with OpenRocket's separator and "Export as SVG (.svg)", without the "Export as OBJ (.obj)" between the two.
+- Left out for good: the menu items listed in the last section, with the separators that would then stand between
+  nothing (Help's first). The components' popup menu and the configuration dialog's menu end with OpenRocket's
+  separator and "Export as SVG (.svg)", without the "Export as OBJ (.obj)" between the two.
 - Scale, "Save decal images...", Print design info, the SVG export and the RockSim export begin once their menu has
   closed. If the window is closed before that, or while one of their dialogs is open, nothing more is asked, stored,
   written or scaled. OpenRocket runs them inside the menu item.
@@ -2570,9 +2579,29 @@ default ignitions (bug 6: see Motors, flight configurations and component preset
 - The credits open 250 pixels high, and the licence texts 700 by 250 pixels, OpenRocket's sizes, but neither
   gets smaller when the dialog does; OpenRocket's do.
 
+## Bug report
+
+- Help > Bug report and "Bug report..." after an internal error show the text of a report, every line of which can be
+  edited. QtRocket adds "Copy to clipboard" and "Save..." (a text file); in OpenRocket the user selects the text.
+  QtRocket sends nothing by itself.
+- The address of the issues page is text to select and copy, no link, and there is no e-mail address.
+- When what was written is neither saved nor still on the clipboard, closing the window asks first. OpenRocket closes
+  at once, and it is lost.
+- A file dropped on the report or pasted into it leaves its name, not its path (`dialogs/BugReportEdit.h`).
+- The report holds a short, fixed list of facts about the program and the computer, the internal error and up to ten
+  earlier ones of the session, with how often each occurred. OpenRocket's holds every Java property and its log. None
+  of the facts gives the login name or the path of the program or of the user's files. In an error message the home
+  directory is written "~" and the temporary directory "<temporary directory>", but a message may still name a file or
+  another directory: read the report before you post it (`dialogs/BugReportDialog.h`, `util/BugReportText.h`,
+  `util/SystemInformation.h`, `util/PersonalPaths.h`).
+
 ## Start-up and errors
 
-- There is no splash screen, welcome dialog or update check.
+- The splash screen is QtRocket's own picture, with the version and the copyright. It stays for three seconds at least,
+  while the program loads behind it; a click or a key ends it at once, closing it or Ctrl+Q (Cmd+Q) quits. It goes when
+  the first window, or a message of the start, is on the screen. OpenRocket's goes as soon as its first window shows
+  (`app/StartupSplash.h`).
+- There is no welcome dialog or update check.
 - The motor database, the component presets and the user's thrust curves and presets are read before the first
   window opens, in a fraction of a second. OpenRocket reads them in the background and shows "Loading motors"
   when a motor is wanted before they are read (`app/ApplicationContext.h`).
@@ -2590,8 +2619,10 @@ default ignitions (bug 6: see Motors, flight configurations and component preset
   (`main/WidgetUserPrompts.h`).
 - If the motor database QtRocket ships cannot be read, a warning says so after the first window opens, and the
   user's thrust curves are not read either. OpenRocket stops the same way, with an internal error.
-- The internal error dialog has QtRocket's texts and the buttons Continue, Copy details and Quit QtRocket.
-  OpenRocket offers a bug report.
+- The internal error dialog has QtRocket's texts, the whole message and the buttons Continue, "Bug report..." and
+  Quit QtRocket. The bug report opens over the dialog, which stays open for the other two; OpenRocket's dialog closes
+  for the report. An error that occurs while the report is open goes into the next report and shows no second dialog
+  (`dialogs/InternalErrorDialog.h`).
 - On macOS, a new design opens whenever the application becomes active without a window, also through
   Cmd-Tab. OpenRocket does so only when the Dock icon is clicked.
 
@@ -2603,11 +2634,7 @@ default ignitions (bug 6: see Motors, flight configurations and component preset
 
 (`util/ExpressionParser.h` in the core.)
 
-## Not in QtRocket yet
-
-These come with a later milestone of QtRocket:
-
-- Milestone 9: packaged releases of the GUI, the splash screen, Help > Bug report.
+## Not in QtRocket
 
 Not planned for QtRocket: RASAero import and export, Wavefront OBJ export, Photo Studio (with the motors' flames
 and smoke, the motion blur and the photo backgrounds, which only it shows; the user's decision U-M6-1), the 3D
