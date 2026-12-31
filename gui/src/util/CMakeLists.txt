@@ -54,3 +54,6 @@ target_sources(QtRocket_gui PRIVATE
     ${gui_include_dir}/util/View3DSurfaceHost.h
     WaitCursor.cpp ${gui_include_dir}/util/WaitCursor.h
 )
+# How the program is packaged and its build type (the top-level CMakeLists.txt) go to the one file that reads them.
+set_source_files_properties(BuildInfo.cpp TARGET_DIRECTORY QtRocket_gui PROPERTIES
+    COMPILE_DEFINITIONS "QTROCKET_PACKAGED_AS=\"${QTROCKET_PACKAGED_AS}\";QTROCKET_BUILD_TYPE=\"$<CONFIG>\"")

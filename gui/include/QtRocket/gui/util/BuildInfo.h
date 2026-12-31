@@ -4,9 +4,10 @@
 
 /// The application's names and version, as Qt is told them (QCoreApplication's application name,
 /// organisation name and version, which QSettings and QCommandLineParser use) and as QtRocket
-/// --version prints them, the copyright texts of the About dialog and the address of QtRocket's
-/// release page. The version is the project's (project(VERSION) in the top-level CMakeLists.txt,
-/// through the core's version()).
+/// --version prints them, the copyright texts of the About dialog, the addresses of QtRocket's
+/// pages, and how the program was built and packaged, for the bug report (util/BugReportText). The
+/// version is the project's (project(VERSION) in the top-level CMakeLists.txt, through the core's
+/// version()).
 namespace QtRocket::Gui::BuildInfo
 {
 
@@ -48,5 +49,31 @@ namespace QtRocket::Gui::BuildInfo
 /// The address of the page QtRocket's releases are on, which is where to get QtRocket:
 /// "https://github.com/cthunter01/qtrocket2/releases". Shown as text, never as a link.
 [[nodiscard]] QString releasePageAddress();
+
+/// The address of the page where bugs are reported:
+/// "https://github.com/cthunter01/qtrocket2/issues". Shown as text, never as a link.
+[[nodiscard]] QString issuesPageAddress();
+
+/// The compiler that built the program, with its version: "GCC 16.2.1", "Clang 22.1.8",
+/// "Apple Clang 17.0.0", "MSVC 19.44".
+[[nodiscard]] QString compiler();
+
+/// CMake's build type of the program: "Release", "Debug", "RelWithDebInfo", ...; empty when it was
+/// built without one.
+[[nodiscard]] QString buildType();
+
+/// How this program came to the user and was built, buildText() of its own facts: how it is
+/// packaged is CMake's QTROCKET_PACKAGED_AS, which the presets of the packages set ("zip", "disk
+/// image", "AppImage") and which is empty in a build of one's own. OpenRocket's report has its
+/// build.source there ("default", "launch4j", ...).
+[[nodiscard]] QString buildText();
+
+/// The text for a program packaged as @p packagedAs for @p system: "Windows zip, not code-signed
+/// (MSVC 19.44, Release)"; for an empty @p packagedAs "own build (MSVC 19.44, Release)", whatever
+/// @p system is. An empty @p buildType is left out. No package carries a developer's certificate;
+/// on macOS the app has the ad-hoc signature that Apple's processors ask for, which names nobody.
+/// English, never translated: the developers read it.
+[[nodiscard]] QString buildText(const QString& packagedAs, const QString& system,
+                                const QString& compiler, const QString& buildType);
 
 }  // namespace QtRocket::Gui::BuildInfo
