@@ -24,4 +24,6 @@ is no promise that all is well. Continue only if this disk image comes from
 There you also find the checksums to compare your download with.
 
 If macOS says that QtRocket "is damaged", do not try to get round it.
-Download it again. If the message comes again, please tell us.
+Download it again. If the message comes again, please tell us:
+
+    https://github.com/cthunter01/qtrocket2/issues
