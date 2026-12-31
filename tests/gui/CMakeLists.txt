@@ -347,10 +347,16 @@ function(add_splash_start name splash)
             "-DEXPECT_FILE_CONTENT=\\[componentMaterials\\]"
             ${ARGN}
             -P "${CMAKE_CURRENT_SOURCE_DIR}/RunSplashStart.cmake")
-    # The desktop session of whoever runs the tests has no say: no desktop's theme, no portal.
+    # The desktop session of whoever runs the tests has no say: no desktop's theme (the variables by which Qt knows the
+    # desktop, and those that name a theme or a style), no session manager, no portal. The session bus gets an address
+    # that leads nowhere: without one, libdbus takes the bus in XDG_RUNTIME_DIR.
+    set(modification DBUS_SESSION_BUS_ADDRESS=set:disabled:)
+    foreach(variable IN ITEMS DESKTOP_SESSION GNOME_DESKTOP_SESSION_ID KDE_FULL_SESSION QT_QPA_PLATFORMTHEME
+            QT_STYLE_OVERRIDE SESSION_MANAGER WAYLAND_DISPLAY XDG_CURRENT_DESKTOP)
+        list(APPEND modification ${variable}=unset:)
+    endforeach()
     set_tests_properties(${name} PROPERTIES LABELS "gui;lint" TIMEOUT 300 ENVIRONMENT "${environment}"
-        ENVIRONMENT_MODIFICATION
-            "WAYLAND_DISPLAY=unset:;XDG_CURRENT_DESKTOP=unset:;DBUS_SESSION_BUS_ADDRESS=unset:")
+        ENVIRONMENT_MODIFICATION "${modification}")
 endfunction()
 add_splash_start(gui.start-splash yes "-DCLI=$<TARGET_FILE:QtRocket>" "-DLEAST_MILLISECONDS=3000")
 foreach(input IN LISTS gui_splash_inputs)
