@@ -67,7 +67,7 @@ prove_gui_version("zip: program" "${root}/bin/QtRocket.exe")
 # The offscreen platform looks for fonts beside Qt, where the package has none.
 prove_gui_start("zip: start offscreen" "${root}/bin/QtRocket.exe"
     QT_QPA_PLATFORM=offscreen QT_QPA_FONTDIR=${windows_directory}/Fonts)
-prove_gui_start("zip: start on the desktop" "${root}/bin/QtRocket.exe")
+prove_user_start("zip: start on the desktop" "${root}/bin/QtRocket.exe")
 
 # What passes here says nothing about these. The variable is for the last line of the proof (ProvePackage.cmake).
 set(proved_3d_view "not tried, as it needs OpenGL 3.2, which GitHub's Windows machines do not have")

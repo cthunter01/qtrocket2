@@ -216,6 +216,7 @@ endfunction()
 # The whole start with its window, and the end: gui/main.cpp's test hooks keep the settings and the user's data in the
 # directory of the run and quit after the start. Without QT_FORCE_STDERR_LOGGING Qt's warnings go to the debugger on
 # Windows. The settings then hold the default materials, which come from the bundled component presets.
+# A start that quits by itself shows no splash (StartupSplash::timeOf()): the user's start is prove_user_start()'s.
 function(prove_gui_start what program)
     prove_run("${what}" PROGRAM "${program}"
         FILE settings/QtRocket/QtRocket.ini CONTENT "\\[componentMaterials\\]" "FinSet=BULK.Balsa" "NoseCone=BULK.Polystyrene"
@@ -223,6 +224,19 @@ function(prove_gui_start what program)
         ENVIRONMENT QT_FORCE_STDERR_LOGGING=1 QTROCKET_TEST_QUIT_AFTER_START=1
                     QTROCKET_TEST_SETTINGS_DIRECTORY=${WORK_DIR}/run/settings
                     QTROCKET_TEST_USER_DATA_DIRECTORY=${WORK_DIR}/run/user ${ARGN})
+endfunction()
+
+# prove_user_start(<what> <program> [<name=value>...])
+# The same start as a user sees it, with the splash, which stays for its three seconds: once for each session or desktop,
+# as each costs the three seconds more.
+function(prove_user_start what program)
+    string(TIMESTAMP began "%s" UTC)
+    prove_gui_start("${what}, with the splash" "${program}" QTROCKET_TEST_SPLASH=user ${ARGN})
+    string(TIMESTAMP ended "%s" UTC)
+    math(EXPR seconds "${ended} - ${began}")
+    if(seconds LESS 3)
+        proof_failed("${what}: ended after ${seconds} seconds, before the splash's three")
+    endif()
 endfunction()
 
 # place_glprobe(<variable> <directory>)

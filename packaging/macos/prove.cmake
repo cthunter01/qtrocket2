@@ -158,6 +158,7 @@ endfunction()
 
 # prove_design_arguments(<what> <program>)
 # The GUI opens the designs its command line names, OpenRocket's and RockSim's: both are then among the recent files.
+# Without the splash, which the start on the desktop has shown.
 function(prove_design_arguments what program)
     prove_run("${what}" PROGRAM "${program}"
         ARGS "${source_dir}/data/examples/A simple model rocket.ork"
@@ -330,7 +331,7 @@ prove_run("app: tool: a RockSim design" PROGRAM "${app}/Contents/MacOS/QtRocket_
     ARGS info "${source_dir}/tests/data/rkt/rocksimTestRocket1.rkt" STDOUT "Rocket: FooBar Test")
 
 prove_gui_version("app" "${app}/Contents/MacOS/QtRocket")
-prove_gui_start("app: start on the desktop" "${app}/Contents/MacOS/QtRocket")
+prove_user_start("app: start on the desktop" "${app}/Contents/MacOS/QtRocket")
 prove_design_arguments("app: start with an .ork and an .rkt file" "${app}/Contents/MacOS/QtRocket")
 prove_opengl_in_bundle("app" "${app}" proved_3d_view)
 
