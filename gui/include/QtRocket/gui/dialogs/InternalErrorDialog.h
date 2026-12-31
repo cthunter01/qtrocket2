@@ -27,8 +27,9 @@ namespace QtRocket::Gui
 ///   developers who read the report;
 /// - the buttons "Continue" (the default; closing the dialog continues too), "Bug report...",
 ///   which opens the text of a report over this dialog (BugReportDialog; the dialog stays open for
-///   the other two), and "Quit QtRocket", which ends the application at once, without saving any
-///   design (the document may be inconsistent: saving it over its file could spoil the file).
+///   the other two; when the report cannot be made, a message points to the details instead), and
+///   "Quit QtRocket", which ends the application at once, without saving any design (the document
+///   may be inconsistent: saving it over its file could spoil the file).
 ///
 /// Shown only through UserPrompts::showInternalError() (main/WidgetUserPrompts), so that a test
 /// never shows it.
@@ -73,6 +74,9 @@ public:
     [[nodiscard]] QPushButton* quitButton() const noexcept { return m_quit; }
 
 private:
+    /// "Bug report...".
+    void showBugReport();
+
     Guard::Failure                   m_failure;
     UserPrompts*                     m_prompts;
     UserPrompts::InternalErrorAnswer m_answer{UserPrompts::InternalErrorAnswer::CONTINUE};

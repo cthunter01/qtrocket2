@@ -2,6 +2,7 @@
 
 #include <QDialogButtonBox>
 #include <QLabel>
+#include <QPointer>
 #include <QPushButton>
 #include <QString>
 #include <QStringList>
@@ -48,10 +49,8 @@ InternalErrorDialog::InternalErrorDialog(const Guard::Failure& failure, UserProm
     m_bugReport->setObjectName(QStringLiteral("bugReportButton"));
     m_quit = buttonBox()->addButton(tr("Quit QtRocket"), QDialogButtonBox::DestructiveRole);
     m_quit->setObjectName(QStringLiteral("quitButton"));
-    // Over this dialog, which may be gone when the report closes: nothing may follow it.
     connect(m_bugReport, &QPushButton::clicked, this,
-            guarded([this] { BugReportDialog::showDialog(this, *m_prompts, m_failure); },
-                    QStringLiteral("Bug report")));
+            guarded([this] { showBugReport(); }, QStringLiteral("Bug report")));
     connect(m_quit, &QPushButton::clicked, this, [this] {
         m_answer = UserPrompts::InternalErrorAnswer::QUIT;
         accept();
@@ -103,6 +102,28 @@ QString InternalErrorDialog::detailsFor(const Guard::Failure& failure)
     };
     lines << BugReportText::failureLines(failure, PersonalPaths::ofThisComputer());
     return lines.join(QStringLiteral("\n"));
+}
+
+void InternalErrorDialog::showBugReport()
+{
+    // Over this dialog, which may be gone when the report closes.
+    const QPointer<InternalErrorDialog> alive(this);
+    const bool                          shown =
+        Guard::run([this] { BugReportDialog::showDialog(this, *m_prompts, m_failure); },
+                   QStringLiteral("Bug report"));
+    if (shown || alive.isNull())
+    {
+        return;
+    }
+    // The error hook runs already, for this dialog, so that no other one tells of it.
+    m_prompts->showMessage(
+        this, {.severity = UserPrompts::Severity::ERROR,
+               //: bugreport.dlg.title
+               .title = tr("Bug report"),
+               // QtRocket's own text.
+               .lines = {tr("The text of the bug report could not be made. Please report the bug "
+                            "with the details in the window behind this message, which you can "
+                            "select and copy.")}});
 }
 
 }  // namespace QtRocket::Gui

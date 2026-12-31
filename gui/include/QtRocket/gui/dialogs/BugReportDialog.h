@@ -1,8 +1,10 @@
 #pragma once
 
 #include <filesystem>
+#include <optional>
 
 #include <QDialog>
+#include <QSize>
 #include <QString>
 
 #include "QtRocket/gui/util/BugReportText.h"
@@ -29,9 +31,9 @@ class UserPrompts;
 /// - "To submit a bug online, include the text below at:" (addressLeadLabel,
 ///   bugreport.dlg.connectedInternet) and the address of QtRocket's issues page (addressLabel,
 ///   BuildInfo::issuesPageAddress()), plain text to select and copy, no link;
-/// - the report (reportEdit, Java's local "editorPane"), kReportWidth x kReportHeight or larger, a
-///   plain text of which every line can be edited, the text cursor where the description begins.
-///   Return makes a new line, Tab goes on to the buttons;
+/// - the report (reportEdit, Java's local "editorPane"; BugReportEdit), a plain text of which every
+///   line can be edited, the text cursor where the description begins. Return makes a new line, Tab
+///   goes on to the buttons;
 /// - the notice, a point smaller (noticeLabel, bugreport.lbl.Theinformation), that the report may
 ///   be made public;
 /// - "Copy to clipboard" (copyButton) and "Save..." (saveButton) at the left, "Close" at the right
@@ -40,8 +42,12 @@ class UserPrompts;
 ///   ended by '\n', through UserPrompts::askSaveFile() and askOverwrite().
 ///
 /// A description is not lost by accident: Close, Escape and the window's close button all end in
-/// reject(), which first asks whether to close (UserPrompts::askYesNo()) when the report was
-/// changed since it was shown, copied or saved. A report without such changes closes at once.
+/// reject(), which first asks whether to close (UserPrompts::askYesNo()) when the report is kept
+/// nowhere else (hasUnkeptChanges()). Another report closes at once.
+///
+/// The window opens with the report at the size it asks for, as far as the screen has room
+/// (openingSize()), and can be made as small as its other parts allow, with a few lines of the
+/// report in sight.
 ///
 /// Deviations from OpenRocket:
 /// - Java has no Copy and no Save: its user selects the text. Save is there because a copied text
@@ -62,13 +68,12 @@ class BugReportDialog final : public QDialog
     Q_OBJECT
 
 public:
-    /// The report's least size (Java: scrollPane.setPreferredSize(600, 400)).
-    static constexpr int kReportWidth  = 600;
-    static constexpr int kReportHeight = 400;
     /// The notice's size change, in points (StyledLabel(..., -1)).
     static constexpr double kNoticeSize = -1.0;
     /// MigLayout's "wrap para": the gap below the heading and above the buttons.
     static constexpr int kParagraphGap = 12;
+    /// The height left free for the window's frame, which is known only once it is shown.
+    static constexpr int kFrameHeight = 40;
 
     /// What the window was opened for.
     enum class Occasion
@@ -103,10 +108,16 @@ public:
     /// The heading of @p occasion.
     [[nodiscard]] static QString heading(Occasion occasion);
 
+    /// The size the window opens with: @p wanted, but no larger than @p available, the screen's
+    /// room for windows, less kFrameHeight.
+    [[nodiscard]] static QSize openingSize(const QSize& wanted, const QSize& available);
+
     /// The report as it stands in the window now, its lines separated by '\n': what is copied and
     /// saved. (QPlainTextEdit::toPlainText() would give a blank for a no-break space.)
     [[nodiscard]] QString reportText() const;
-    /// Whether the report was changed since it was shown, copied or saved.
+    /// Whether closing would lose what stands in the report: it is not the text that was shown or
+    /// last saved, nor one that "Copy to clipboard" copied and the clipboard still holds. A copy of
+    /// anything else, the address of this window above all, takes the copied report's place.
     [[nodiscard]] bool hasUnkeptChanges() const;
 
     /// Closes the window, after a question when hasUnkeptChanges() (see the class comment).
@@ -128,19 +139,21 @@ private:
     void copyReport();
     /// "Save...": asks for the file and writes it, or says why it could not.
     void saveReport();
-    /// The report was copied or saved: Close asks nothing until it is changed again.
-    void markKept();
 
     UserPrompts*          m_prompts;
     std::filesystem::path m_directory;
-    StyledLabel*          m_heading;
-    QLabel*               m_addressLead;
-    QLabel*               m_address;
-    QPlainTextEdit*       m_report;
-    StyledLabel*          m_notice;
-    QPushButton*          m_copy{nullptr};
-    QPushButton*          m_save{nullptr};
-    QPushButton*          m_close{nullptr};
+    /// The report as it was shown or last saved, as reportText() gives it.
+    QString m_kept;
+    /// The report as it was last copied.
+    std::optional<QString> m_copied;
+    StyledLabel*           m_heading;
+    QLabel*                m_addressLead;
+    QLabel*                m_address;
+    QPlainTextEdit*        m_report;
+    StyledLabel*           m_notice;
+    QPushButton*           m_copy{nullptr};
+    QPushButton*           m_save{nullptr};
+    QPushButton*           m_close{nullptr};
 };
 
 }  // namespace QtRocket::Gui

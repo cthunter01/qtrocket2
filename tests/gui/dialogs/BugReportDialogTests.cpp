@@ -23,9 +23,12 @@
 #include <QLabel>
 #include <QObject>
 #include <QPlainTextEdit>
+#include <QPoint>
 #include <QPointer>
 #include <QPushButton>
+#include <QRect>
 #include <QScrollBar>
+#include <QSize>
 #include <QString>
 #include <QStringList>
 #include <QTest>
@@ -40,6 +43,7 @@
 #include "ForwardingUserPrompts.h"
 #include "GuiTestSupport.h"
 #include "NextModalDialog.h"
+#include "QtRocket/gui/dialogs/BugReportEdit.h"
 #include "QtRocket/gui/util/BugReportText.h"
 #include "QtRocket/gui/util/BuildInfo.h"
 #include "QtRocket/gui/util/Guard.h"
@@ -259,8 +263,6 @@ TEST_F(BugReportDialogTest, TheUserWritesWhereTheDescriptionBegins)
     dialog->show();
     EXPECT_FALSE(dialog->reportEdit().isReadOnly());
     EXPECT_EQ(dialog->focusWidget(), &dialog->reportEdit());
-    EXPECT_GE(dialog->reportEdit().width(), BugReportDialog::kReportWidth);
-    EXPECT_GE(dialog->reportEdit().height(), BugReportDialog::kReportHeight);
     EXPECT_EQ(dialog->reportText(), shortReport().text);
 
     // Return is a new line, not the default button.
@@ -273,6 +275,43 @@ TEST_F(BugReportDialogTest, TheUserWritesWhereTheDescriptionBegins)
     EXPECT_TRUE(dialog->isVisible());
     EXPECT_EQ(dialog->reportText(),
               QStringLiteral("What happened?\n1. Undo\nIt broke\n2. \nQt: 6.12.1\n"));
+}
+
+TEST_F(BugReportDialogTest, OpensWithTheReportAsLargeAsJavas)
+{
+    // scrollPane.setPreferredSize(600, 400). The offscreen screen, 800 x 800, has room for it.
+    Gui::Test::ScriptedUserPrompts prompts;
+    const auto                     dialog = makeDialog(prompts);
+    dialog->show();
+    EXPECT_GE(dialog->reportEdit().width(), BugReportEdit::kPreferredWidth);
+    EXPECT_GE(dialog->reportEdit().height(), BugReportEdit::kPreferredHeight);
+}
+
+TEST_F(BugReportDialogTest, CanBeMadeSmallerWithItsButtonsInSight)
+{
+    // A laptop of 1366 x 768 at 150 % has 512 pixels, the panel and the title bar among them. Java
+    // sets a preferred size alone.
+    Gui::Test::ScriptedUserPrompts prompts;
+    const auto                     dialog = makeDialog(prompts);
+    dialog->show();
+    dialog->resize(dialog->width(), 400);
+    EXPECT_EQ(dialog->height(), 400);
+    for (const QPushButton* const button :
+         {&dialog->copyButton(), &dialog->saveButton(), &dialog->closeButton()})
+    {
+        const QRect place(button->mapTo(dialog.get(), QPoint(0, 0)), button->size());
+        EXPECT_TRUE(dialog->rect().contains(place)) << button->text().toStdString();
+    }
+    EXPECT_GT(dialog->reportEdit().viewport()->height(), 0);
+}
+
+TEST_F(BugReportDialogTest, OpensNoLargerThanTheScreenHasRoomFor)
+{
+    const QSize wanted(622, 582);
+    EXPECT_EQ(BugReportDialog::openingSize(wanted, QSize(1920, 1040)), wanted);
+    EXPECT_EQ(BugReportDialog::openingSize(wanted, QSize(960, 500)),
+              QSize(622, 500 - BugReportDialog::kFrameHeight));
+    EXPECT_EQ(BugReportDialog::openingSize(wanted, QSize(600, 1000)), QSize(600, 582));
 }
 
 TEST_F(BugReportDialogTest, ALongReportOpensAtItsTopWithTheTextCursorInSight)
@@ -391,10 +430,13 @@ TEST_F(BugReportDialogTest, AFileThatCannotBeWrittenIsToldAndTheReportStaysUnsav
 
 TEST_F(BugReportDialogTest, AReportThatWasNotChangedClosesWithoutAQuestion)
 {
+    // Whatever ends its lines: an error message is free text.
+    BugReportText::Report report = shortReport();
+    report.text += QStringLiteral("a\r\nb\rc\u2028d\u2029e\n");
     for (const HelpDialogClose how : kWaysToClose)
     {
         Gui::Test::ScriptedUserPrompts prompts;
-        const auto                     dialog = makeDialog(prompts);
+        const auto                     dialog = makeDialog(prompts, report);
         dialog->show();
         EXPECT_TRUE(closes(*dialog, how));
         EXPECT_TRUE(prompts.prompts().empty());
@@ -454,8 +496,8 @@ TEST_F(BugReportDialogTest, WhatWasCopiedSavedOrUndoneClosesWithoutAQuestion)
 
     QTest::keyClicks(&dialog->reportEdit(), QStringLiteral("b"));
     dialog->copyButton().click();
-    EXPECT_FALSE(takeClipboardText().isEmpty());
     EXPECT_FALSE(dialog->hasUnkeptChanges());
+    EXPECT_FALSE(takeClipboardText().isEmpty());
 
     // A change after the copy is no part of it.
     QTest::keyClicks(&dialog->reportEdit(), QStringLiteral("c"));
@@ -466,6 +508,56 @@ TEST_F(BugReportDialogTest, WhatWasCopiedSavedOrUndoneClosesWithoutAQuestion)
     dialog->show();
     EXPECT_TRUE(closes(*dialog, HelpDialogClose::ESCAPE));
     EXPECT_EQ(prompts.prompts().size(), 1U);
+}
+
+/// Selects and copies the address of the issues page in @p dialog, as a user does.
+void copyTheAddress(const BugReportDialog& dialog)
+{
+    QLabel& address = dialog.addressLabel();
+    QTest::mouseClick(&address, Qt::LeftButton);
+    QTest::keySequence(&address, QKeySequence::SelectAll);
+    QTest::keySequence(&address, QKeySequence::Copy);
+    EXPECT_EQ(QGuiApplication::clipboard()->text(), BuildInfo::issuesPageAddress());
+}
+
+TEST_F(BugReportDialogTest, ACopiedReportIsLostOnceTheAddressIsCopied)
+{
+    // The window asks for both, and the clipboard holds one of them.
+    Gui::Test::ScriptedUserPrompts prompts;
+    const auto                     dialog = makeDialog(prompts);
+    dialog->show();
+    QTest::keyClicks(&dialog->reportEdit(), QStringLiteral("Undo"));
+    dialog->copyButton().click();
+    copyTheAddress(*dialog);
+    EXPECT_TRUE(dialog->hasUnkeptChanges());
+    prompts.answerYesNo(false);
+    EXPECT_FALSE(closes(*dialog, HelpDialogClose::CLOSE_BUTTON));
+    expectOnlyTheClosingQuestion(prompts);
+
+    // The other way round, the report is on the clipboard.
+    dialog->copyButton().click();
+    EXPECT_TRUE(closes(*dialog, HelpDialogClose::CLOSE_BUTTON));
+    EXPECT_EQ(prompts.prompts().size(), 1U);
+    EXPECT_EQ(takeClipboardText(), dialog->reportText());
+}
+
+TEST_F(BugReportDialogTest, ASavedReportAndOneThatWasNotChangedOutliveACopyOfTheAddress)
+{
+    const QtRocket::Test::TempDir  directory;
+    Gui::Test::ScriptedUserPrompts prompts;
+    const auto                     dialog = makeDialog(prompts);
+    dialog->show();
+    dialog->copyButton().click();
+    copyTheAddress(*dialog);
+    EXPECT_FALSE(dialog->hasUnkeptChanges());
+
+    QTest::keyClicks(&dialog->reportEdit(), QStringLiteral("Undo"));
+    prompts.answerSaveFile(answerOf(directory.resolve("report.txt")));
+    dialog->saveButton().click();
+    dialog->copyButton().click();
+    copyTheAddress(*dialog);
+    EXPECT_FALSE(dialog->hasUnkeptChanges());
+    EXPECT_FALSE(takeClipboardText().isEmpty());
 }
 
 /// The two buttons that ask a question.

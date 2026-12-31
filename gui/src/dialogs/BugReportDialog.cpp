@@ -16,7 +16,9 @@
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QPushButton>
+#include <QScreen>
 #include <QScrollBar>
+#include <QSize>
 #include <QString>
 #include <QStringList>
 #include <QTextCursor>
@@ -26,6 +28,7 @@
 #include <Qt>
 #include <QtContainerFwd>
 
+#include "QtRocket/gui/dialogs/BugReportEdit.h"
 #include "QtRocket/gui/dialogs/ModalDialog.h"
 #include "QtRocket/gui/util/BugReportText.h"
 #include "QtRocket/gui/util/BuildInfo.h"
@@ -57,7 +60,7 @@ BugReportDialog::BugReportDialog(const BugReportText::Report& report, Occasion o
         //: bugreport.dlg.connectedInternet
         this, tr("To submit a bug online, include the text below at:"))),
     m_address(makeChild<QLabel>(this)),
-    m_report(makeChild<QPlainTextEdit>(this)),
+    m_report(makeChild<BugReportEdit>(this)),
     m_notice(makeChild<StyledLabel>(
         this,
         //: bugreport.lbl.Theinformation
@@ -83,10 +86,11 @@ BugReportDialog::BugReportDialog(const BugReportText::Report& report, Occasion o
     m_notice->setWordWrap(true);
 
     m_report->setObjectName(QStringLiteral("reportEdit"));
-    m_report->setMinimumSize(kReportWidth, kReportHeight);
     // The keyboard alone reaches the buttons too; a report needs no tab character.
     m_report->setTabChangesFocus(true);
     m_report->setPlainText(report.text);
+    // The editor ends its lines its own way, whatever an error message holds.
+    m_kept = reportText();
     m_report->setFocus();
 
     auto* content = makeChild<QVBoxLayout>(this);
@@ -99,10 +103,13 @@ BugReportDialog::BugReportDialog(const BugReportText::Report& report, Occasion o
     content->addSpacing(kParagraphGap);
     content->addWidget(makeButtons());
 
-    // pack(), with the wrapped texts as high as they are at the window's width.
+    // pack(), with the wrapped texts as high as they are at the window's width, on the screen that
+    // shows the parent.
     content->activate();
-    const int width = sizeHint().width();
-    resize(width, hasHeightForWidth() ? heightForWidth(width) : sizeHint().height());
+    const int   width = sizeHint().width();
+    const QSize wanted(width, hasHeightForWidth() ? heightForWidth(width) : sizeHint().height());
+    const QScreen* const where = (parent != nullptr ? parent : this)->screen();
+    resize(where != nullptr ? openingSize(wanted, where->availableGeometry().size()) : wanted);
 
     // The text cursor where the user writes, with what is asked above it in sight (Java:
     // setCaretPosition(0)): a text cursor set in a view not yet as large as it will be scrolls it.
@@ -156,6 +163,11 @@ QString BugReportDialog::heading(Occasion occasion)
     QTROCKET_UNREACHABLE();
 }
 
+QSize BugReportDialog::openingSize(const QSize& wanted, const QSize& available)
+{
+    return wanted.boundedTo(available - QSize(0, kFrameHeight));
+}
+
 QString BugReportDialog::reportText() const
 {
     // toPlainText() but for its blanks in the place of no-break spaces.
@@ -167,7 +179,9 @@ QString BugReportDialog::reportText() const
 
 bool BugReportDialog::hasUnkeptChanges() const
 {
-    return m_report->document()->isModified();
+    const QString text = reportText();
+    // The clipboard is read only after a copy: it may be another program's to give.
+    return text != m_kept && (text != m_copied || QGuiApplication::clipboard()->text() != text);
 }
 
 void BugReportDialog::reject()
@@ -225,8 +239,8 @@ QWidget* BugReportDialog::makeButtons()
 
 void BugReportDialog::copyReport()
 {
-    QGuiApplication::clipboard()->setText(reportText());
-    markKept();
+    m_copied = reportText();
+    QGuiApplication::clipboard()->setText(*m_copied);
 }
 
 void BugReportDialog::saveReport()
@@ -259,7 +273,8 @@ void BugReportDialog::saveReport()
             return;
         }
     }
-    if (const Result<void> written = writeTextFile(file, QtStrings::toUtf8(reportText()));
+    const QString text = reportText();
+    if (const Result<void> written = writeTextFile(file, QtStrings::toUtf8(text));
         !written.has_value())
     {
         m_prompts->showMessage(this, {.severity = UserPrompts::Severity::ERROR,
@@ -272,12 +287,7 @@ void BugReportDialog::saveReport()
     }
     // A second Save starts where the first one ended.
     m_directory = answer->directory;
-    markKept();
-}
-
-void BugReportDialog::markKept()
-{
-    m_report->document()->setModified(false);
+    m_kept      = text;
 }
 
 }  // namespace QtRocket::Gui

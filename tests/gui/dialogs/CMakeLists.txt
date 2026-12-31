@@ -3,6 +3,7 @@
 target_sources(QtRocket_gui_tests PRIVATE
     AboutDialogTests.cpp
     BugReportDialogTests.cpp
+    BugReportEditTests.cpp
     CaptureDesignViewDialogTests.cpp
     custom_material_dialog_golden_tests.cpp
     CustomMaterialDialogTests.cpp

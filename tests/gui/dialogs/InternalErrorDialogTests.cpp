@@ -31,7 +31,9 @@
 #include "QtRocket/gui/util/BuildInfo.h"
 #include "QtRocket/gui/util/Guard.h"
 #include "QtRocket/gui/util/PersonalPaths.h"
+#include "QtRocket/gui/util/SystemInformation.h"
 #include "QtRocket/gui/util/UserPrompts.h"
+#include "QtRocket/util/BugError.h"
 #include "RecordingGuardHook.h"
 #include "ScriptedUserPrompts.h"
 
@@ -228,6 +230,51 @@ TEST_F(InternalErrorDialogTest, BugReportOpensOverTheDialogWhichStaysOpenForTheA
     EXPECT_TRUE(seen.report.contains(
         BugReportText::failureLines(bugFailure(), PersonalPaths::ofThisComputer())
             .join(QStringLiteral("\n"))));
+}
+
+/// The facts of a program that cannot tell them.
+[[nodiscard]] SystemInformation noInformation()
+{
+    bug("no facts");
+}
+
+/// Clicks "Bug report..." in the internal error dialog, notes whether it is still open and
+/// continues.
+struct AskForAReportAndContinue
+{
+    bool* openAfter;
+
+    void operator()(QWidget& widget) const
+    {
+        const auto* const dialog = qobject_cast<InternalErrorDialog*>(&widget);
+        ASSERT_NE(dialog, nullptr);
+        dialog->bugReportButton()->click();
+        *openAfter = dialog->isVisible() && dialog->detailsView()->isVisible();
+        dialog->continueButton()->click();
+    }
+};
+
+TEST_F(InternalErrorDialogTest, AReportThatCannotBeMadeIsToldAndTheDetailsStay)
+{
+    // The error hook runs already, so that no other dialog tells it.
+    Gui::Test::ScriptedUserPrompts prompts;
+    prompts.setSystemInformationSource(&noInformation);
+    const Gui::Test::RecordingGuardHook hook;
+    bool                                openAfter = false;
+    const Gui::Test::NextModalDialog    answer{AskForAReportAndContinue{.openAfter = &openAfter}};
+    EXPECT_EQ(InternalErrorDialog::ask(nullptr, prompts, bugFailure()), Answer::CONTINUE);
+    EXPECT_TRUE(openAfter);
+    ASSERT_EQ(hook.failures().size(), 1U);
+    EXPECT_EQ(hook.failures().front().context, QStringLiteral("Bug report"));
+    ASSERT_EQ(prompts.prompts().size(), 1U);
+    const Gui::Test::ScriptedUserPrompts::Prompt& message = prompts.prompts().front();
+    EXPECT_EQ(message.kind, Gui::Test::ScriptedUserPrompts::Kind::MESSAGE);
+    EXPECT_EQ(message.title, QStringLiteral("Bug report"));
+    EXPECT_EQ(message.texts,
+              (QStringList{QStringLiteral("ERROR"),
+                           QStringLiteral("The text of the bug report could not be made. Please "
+                                          "report the bug with the details in the window behind "
+                                          "this message, which you can select and copy.")}));
 }
 
 /// Reports an error over the Bug report window, notes whether the window still is the topmost
