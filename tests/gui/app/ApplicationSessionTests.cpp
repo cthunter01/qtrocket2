@@ -434,13 +434,25 @@ TEST_F(ApplicationSessionTest, AQuitEventClosesTheWindowsAsFileQuitDoes)
     EXPECT_EQ(exits.at(0).at(0).toInt(), 0);
 }
 
+/// The system asks the application to quit, and it does.
+void quitAsTheSystemAsks()
+{
+    EXPECT_TRUE(sendQuit());
+}
+
+/// An error condition, as a missing resource is one.
+void reportAnErrorCondition()
+{
+    Guard::reportErrorCondition(QStringLiteral("a broken icon"));
+}
+
 TEST_F(ApplicationSessionTest, AQuitDuringAMessageOfTheStartEndsTheApplicationOnceItsEventLoopRuns)
 {
     // Nobody hears exitRequested() while the constructor runs, and the start would go on: without a
     // window, or with a New design nobody asked for.
     auto                            hooked   = std::make_unique<Gui::Test::HookedUserPrompts>();
     Gui::Test::ScriptedUserPrompts& scripted = hooked->scripted();
-    hooked->beforeNextMessage([] { EXPECT_TRUE(sendQuit()); });
+    hooked->beforeNextMessage(&quitAsTheSystemAsks);
     ApplicationSession::Options startOptions = options();
     startOptions.files                       = {directory().resolve("missing.ork")};
     const ApplicationSession& session =
@@ -460,7 +472,7 @@ TEST_F(ApplicationSessionTest, QuitInAnErrorDialogOfTheStartEndsTheApplicationWi
 {
     auto                            hooked   = std::make_unique<Gui::Test::HookedUserPrompts>();
     Gui::Test::ScriptedUserPrompts& scripted = hooked->scripted();
-    hooked->beforeNextMessage([] { Guard::reportErrorCondition(QStringLiteral("a broken icon")); });
+    hooked->beforeNextMessage(&reportAnErrorCondition);
     scripted.answerInternalError(UserPrompts::InternalErrorAnswer::QUIT);
     ApplicationSession::Options startOptions = options();
     startOptions.files                       = {directory().resolve("missing.ork")};
