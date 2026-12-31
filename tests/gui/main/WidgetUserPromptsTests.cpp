@@ -34,7 +34,6 @@
 #include <QObject>
 #include <QPlainTextEdit>
 #include <QPoint>
-#include <QPointer>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QRect>
@@ -284,8 +283,8 @@ struct WriteAndCloseReport
 
     void operator()(QWidget& widget) const
     {
-        const QPointer<BugReportDialog> dialog(qobject_cast<BugReportDialog*>(&widget));
-        ASSERT_FALSE(dialog.isNull());
+        auto* const dialog = qobject_cast<BugReportDialog*>(&widget);
+        ASSERT_NE(dialog, nullptr);
         *report = dialog->reportText();
         QTest::keyClicks(&dialog->reportEdit(), QStringLiteral("Undo"));
         {
