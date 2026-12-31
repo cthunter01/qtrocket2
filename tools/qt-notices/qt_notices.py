@@ -130,7 +130,7 @@ ELSEWHERE_DIRECTORIES = {
 # The text leaves the system out for them, and the check takes a Qt with them and one without. With --package, where the Qt
 # given is the one that ships, it refuses one with them.
 NOT_IN_OUR_BUILD = {
-    ("windows", "vulkan-xml-spec"): "packaging/windows/build-qt.ps1 builds Qt without it, as GitHub's machine has no Vulkan",
+    ("windows", "vulkan-xml-spec"): "packaging/windows/build-qt.ps1 builds Qt without Vulkan",
 }
 
 # Where a part leaves the choice between licences: the one QtRocket takes.

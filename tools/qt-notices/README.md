@@ -83,9 +83,9 @@ this text.
   The script refuses an entry that Qt's lists name after all.
 - `ELSEWHERE_IN_QT` and `ELSEWHERE_DIRECTORIES`: the parts of Qt's source which no shipped file holds, and what does.
 - `NOT_IN_OUR_BUILD`: parts of a ready-made Qt that the Qt of a package lacks. There is one, the Vulkan API Registry on
-  Windows: `build-qt.ps1` builds Qt on GitHub's machine, which has no Vulkan, and Qt then leaves it out. The text leaves
-  Windows out of that part's line. The check takes the ready-made Qt too, with a note, but not with `--package`: the Qt
-  given is the package's then, and must not hold a part that the text does not name for it.
+  Windows: `build-qt.ps1` builds Qt without Vulkan. The text leaves Windows out of that part's line. The check takes the
+  ready-made Qt too, with a note, but not with `--package`: the Qt given is the package's then, and must not hold a part
+  that the text does not name for it.
 - `CHOSEN`: the licence QtRocket takes where a part leaves the choice.
 
 A part without a copyright line in Qt's list has none in the text; its licence text may name the holders.

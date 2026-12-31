@@ -158,8 +158,9 @@ if (Test-Path $Prefix) { Remove-Item -Recurse -Force $Prefix }
 
 $options = @('-prefix', $Prefix, '-release', '-nomake', 'examples', '-nomake', 'tests')
 # Qt's own copies of zlib, libpng, FreeType, ...; what has no copy in Qt (OpenSSL, Zstandard, ICU) stays out. QtRocket uses
-# no database, whose drivers would take the machine's libraries.
-$options += @('-force-bundled-libs', '-no-openssl', '-no-zstd', '-no-icu', '-no-feature-sql')
+# no database, whose drivers would take the machine's libraries, and no Vulkan, which Qt takes where the machine has its
+# headers: the notices (tools/qt-notices) name no part of it for Windows.
+$options += @('-force-bundled-libs', '-no-openssl', '-no-zstd', '-no-icu', '-no-feature-sql', '-no-feature-vulkan')
 $options += @('-sbom', '-sbom-json-required')
 if ($Mode -eq 'static') { $options += '-static' }
 if ($IsWindows) {

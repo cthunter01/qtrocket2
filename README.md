@@ -279,19 +279,19 @@ and Print design info. What the GUI has ([docs/gui-differences.md](docs/gui-diff
 - Help: License (the licence texts QtRocket ships) and About.
 
 `QtRocket [file...]` opens the design files it is given, each in a window of its own; without one it opens the most
-recent design when the preference "Open last design file on startup" is set, and a New design otherwise. On macOS,
-the files the Finder asks it to open open too. `QtRocket --version` prints its version and `QtRocket --help` its
-options, also without a display; on Windows the program has no console of its own, so their text shows only when it
-goes to a file or a pipe (`QtRocket.exe --version | more`). The program finds the motor database, the component
-presets and the example designs in `<directory of the program>/../share/QtRocket`, as `QtRocket_cli` does; the
-build tree has them there. It reads the user's own thrust curves (`.eng`, `.rse`, `.zip`, `.db`) and component
-presets (`.orc`) from the files and directories listed under Preferences > General, by default the folders
-`ThrustCurves` and `Components` of its data directory, which it makes at start while the lists are unset:
-`~/.local/share/QtRocket` on Linux (under `$XDG_DATA_HOME` when that is set), `~/Library/Application
-Support/QtRocket` on macOS, `%LOCALAPPDATA%\QtRocket` on Windows. A change of the lists takes effect at the next
-start. The thrust-curve and preset files whose contents it cannot import are listed in a message after the first
-window opens; other problems (a listed file that is missing or cannot be opened) are not shown, as OpenRocket only
-writes them to its log, and special files such as named pipes are skipped.
+recent design when the preference "Open last design file on startup" is set, and a New design otherwise. On macOS, the
+files the Finder asks it to open open too. `QtRocket --version` prints its version and `QtRocket --help` its options,
+also without a display; on Windows the program has no console of its own, so their text shows only when it goes to a
+file or a pipe (`QtRocket.exe --version | more`). The program finds the motor database, the component presets and the
+example designs in `<directory of the program>/../share/QtRocket`, as `QtRocket_cli` does (in the macOS application, in
+`QtRocket.app/Contents/Resources/QtRocket`); the build tree has them there. It reads the user's own thrust curves
+(`.eng`, `.rse`, `.zip`, `.db`) and component presets (`.orc`) from the files and directories listed under Preferences >
+General, by default the folders `ThrustCurves` and `Components` of its data directory, which it makes at start while the
+lists are unset: `~/.local/share/QtRocket` on Linux (under `$XDG_DATA_HOME` when that is set), `~/Library/Application
+Support/QtRocket` on macOS, `%LOCALAPPDATA%\QtRocket` on Windows. A change of the lists takes effect at the next start.
+The thrust-curve and preset files whose contents it cannot import are listed in a message after the first window opens;
+other problems (a listed file that is missing or cannot be opened) are not shown, as OpenRocket only writes them to its
+log, and special files such as named pipes are skipped.
 
 It needs a desktop and, at run time, the Qt it was built with (Qt 6.12.1 or newer, the modules of
 [Requirements](#requirements); on Windows, Qt's `bin` on `PATH`). By default it uses the platform's widget style
@@ -358,9 +358,10 @@ Commands:
 
 --db FILE reads the motors from the motor database FILE instead of
 motors/initial_motors.db in the data directory (share/QtRocket beside the
-directory of the program). 'info' and 'simulate' read the component presets
-of components/ in the data directory, where a design finds the presets it
-names.
+directory of the program; in the macOS application,
+Contents/Resources/QtRocket). 'info' and 'simulate' read the component
+presets of components/ in the data directory, where a design finds the
+presets it names.
 
 Every value is printed in SI units. The warnings of a load go to the standard
 error.
@@ -398,22 +399,24 @@ OpenRocket's CSV export writes it with the options its export dialog starts with
   reports, and DejaVu Sans, for the parts' templates and the charts (OpenRocket ships the Serif alone; the Sans is
   from the fonts' own release). The program `QtRocket` also has both embedded.
 
-An installation (and every release archive) has this layout:
+An installation, the Windows zip and the archives of the command-line tool have this layout, as far as each holds the
+files (the AppImage has it below `usr/`; the macOS application has a bundle's):
 
 ```text
-bin/QtRocket_cli
+bin/QtRocket, QtRocket_cli
 share/QtRocket/motors/initial_motors.db, metadata.json
 share/QtRocket/components/database/*.orc, LICENSE, README.md
 share/QtRocket/components/internal/*.orc
 share/QtRocket/examples/*.ork
 share/QtRocket/fonts/dejavu/DejaVuSans.ttf, DejaVuSerif.ttf, LICENSE, README
 share/doc/QtRocket/LICENSE, NOTICE, README.md
+share/doc/QtRocket/LGPL-3.0.txt, QT-THIRD-PARTY-NOTICES.txt      (with the GUI)
 ```
 
-`QtRocket_cli` finds its data beside itself, in `<directory of the program>/../share/QtRocket`, so an archive works
-wherever it is unpacked. The build tree has the same layout: building the programs copies `data/` to
-`build/<preset>/share/QtRocket/`. `--db FILE` reads another motor database instead. A system installation
-uses the standard directories (`cmake --install build/<preset> --prefix <dir>`).
+`QtRocket_cli` finds its data beside itself, in `<directory of the program>/../share/QtRocket` (in the macOS
+application, in `Contents/Resources/QtRocket`), so an archive works wherever it is unpacked. The build tree has the same
+layout: building the programs copies `data/` to `build/<preset>/share/QtRocket/`. `--db FILE` reads another motor
+database instead. A system installation uses the standard directories (`cmake --install build/<preset> --prefix <dir>`).
 
 ## Tests
 The core's tests are in `QtRocket_core_tests` (GoogleTest, `tests/core/<subsystem>/`), plus the tests that run
@@ -708,8 +711,18 @@ needs, the motors, component presets and example designs, and the licences:
 | `QtRocket-<version>-windows-x86_64.zip` | MSVC | 64-bit Windows 10 (version 1809 or newer) and 11 |
 | `QtRocket-cli-<version>-<system>.tar.gz` | as above | The command-line tool alone, for Linux and macOS; the Windows zip holds it beside the program |
 
-The workflow Package (`.github/workflows/package.yml`) makes them on GitHub and then proves, on machines that never
-had Qt, that each one is complete and starts (`packaging/ProvePackage.cmake`). It runs with all tests every Sunday, by
+The disk image holds the command-line tool too, inside the application. Start QtRocket once and allow it, then this
+makes the tool known to the terminal:
+
+```sh
+sudo mkdir -p /usr/local/bin && sudo ln -s /Applications/QtRocket.app/Contents/MacOS/QtRocket_cli /usr/local/bin/
+```
+
+The application asks macOS to offer it for `.ork` files under "Open With" and to leave the double click to OpenRocket.
+
+The workflow Package (`.github/workflows/package.yml`) makes them on GitHub and then proves, on machines that never had
+Qt, that each one is complete and starts (`packaging/ProvePackage.cmake`). On Linux and macOS it also tries whether the
+package's Qt draws with OpenGL in a window, which the 3D view needs. The workflow runs with all tests every Sunday, by
 hand and on branches named `packaging/...`, and without them for changes to the packaging. It publishes nothing: the
 packages are artifacts of the run, kept for 14 days.
 
@@ -723,10 +736,27 @@ holds what is particular to a system:
   Microsoft's C++ runtime, which QtRocket does not ship.
 
 All other dependencies are built from source and linked in, never taken from the build machine. The packages are not
-code-signed, so Windows and macOS warn when one is started for the first time.
+code-signed, so Windows and macOS warn when one is started for the first time. `READ ME FIRST.txt` in the Windows zip
+and `Read me first.txt` in the disk image say what to do then.
 
-The Release workflow (`.github/workflows/release.yml`), started only by hand, still makes the archives of the
-command-line tool from before the packages, and fails until it takes them from the workflow Package.
+The Release workflow (`.github/workflows/release.yml`) is started only by hand, from main, in two steps. The first runs
+CI and the workflow Package and makes a draft with the packages, the sources that the licences ask for and
+`SHA256SUMS`. The second builds nothing: it checks that draft, records where its packages come from, sets the tag and
+makes it public. The header of the file says how, and what to do when a run stops half-way.
+
+## QtRocket with a Qt of your own
+QtRocket uses [Qt](https://www.qt.io) under the GNU Lesser General Public License, version 3
+([packaging/licenses/LGPL-3.0.txt](packaging/licenses/LGPL-3.0.txt)). You may change Qt and run QtRocket with it: Qt's
+libraries are files of their own in each package, and a build of a compatible Qt can take their place.
+- Windows: replace the `Qt6*.dll` files in `bin` and the plugins in `plugins`.
+- macOS: replace the frameworks in `QtRocket.app/Contents/Frameworks` and the plugins in
+  `QtRocket.app/Contents/PlugIns`, then sign the application again: `codesign --force --deep --sign - QtRocket.app`.
+- Linux: unpack the AppImage with `--appimage-extract`, replace the libraries in `squashfs-root/usr/lib` and the plugins
+  in `squashfs-root/usr/plugins`, and start `squashfs-root/AppRun`, or pack the directory again with
+  [appimagetool](https://github.com/AppImage/appimagetool).
+
+The source of the Qt in the packages is attached to the release they are from. If you build QtRocket yourself, it uses
+the Qt you have.
 
 ## Licence
 QtRocket is free software under the GNU General Public License, version 3 or (at your option) any later version:
@@ -736,3 +766,7 @@ designs are OpenRocket's, and so are the GUI's icons (some of them Lucide's). Th
 Serif and DejaVu Sans, are under the Bitstream Vera and Arev fonts' licences
 ([data/fonts/dejavu/LICENSE](data/fonts/dejavu/LICENSE)). [NOTICE](NOTICE) gives the details and the notices of
 the third-party libraries, icons and fonts that QtRocket contains.
+
+Qt is used under the GNU Lesser General Public License, version 3; the notices of the software inside Qt are in
+[packaging/licenses/QT-THIRD-PARTY-NOTICES.txt](packaging/licenses/QT-THIRD-PARTY-NOTICES.txt), and
+[packaging/licenses](packaging/licenses/README.md) says what else the packages bring along.

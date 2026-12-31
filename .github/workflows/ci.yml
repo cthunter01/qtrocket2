@@ -13,7 +13,7 @@ on:
     # Every tag, as before: with a filter for branches alone, a pushed tag would start no run.
     tags: ['**']
   pull_request:
-  workflow_call:   # the Release workflow runs all of CI before it tags
+  workflow_call:   # the Release workflow runs all of CI before it makes a draft
 
 jobs:
   linux:

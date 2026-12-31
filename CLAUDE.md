@@ -70,21 +70,46 @@ Other presets: `clang-release`, `gcc-debug`, `gcc-release`, `tsan`, `coverage`, 
 
 Packages (Milestone 9): an AppImage, a universal disk image and a Windows zip, each with the GUI and Qt 6.12.1, and the
 command-line tool's own `QtRocket-cli-<version>-<system>.tar.gz` (Linux, macOS). `cmake/Packaging.cmake`, included last,
-takes the system's part from `packaging/<system>/`: `Target.cmake` (included beside each program, before its `install()`),
-`Package.cmake` (Qt's deploy step, CPack), the setup scripts and `prove.cmake`. Every `install()` rule has a component,
-`gui`, `cli`, `data`, `docs`, `rocketplot_licenses` or `deploy`; `cmake/PackageContents.cmake.in` lists each package's,
-`deploy` last (it signs the macOS bundle). `packaging/ProvePackage.cmake` proves finished packages on a machine without Qt:
-the data against `data/` byte for byte, Qt's plugins, a start of each program with nothing on the standard error. A new
-plugin, system library or shipped file goes into the lists there. The program's identifier is `QTROCKET_APPLICATION_ID`
-(`CMakeLists.txt`), written nowhere else. The Windows package needs the Qt of `packaging/windows/build-qt.ps1` (without
-Microsoft's C++ runtime DLLs, which are never shipped). The workflow `.github/workflows/package.yml` builds and proves the
-packages: with all tests weekly, by hand and on branches `packaging/...` (which start no CI), the programs alone when the
-packaging changes (`packaging/choose-tests.sh`); it publishes nothing.
+takes the system's part from `packaging/<system>/`: `Target.cmake` (included beside each program, before its
+`install()`), `Package.cmake` (Qt's deploy step, CPack), the setup scripts and `prove.cmake`. Every `install()` rule has
+a component, `gui`, `cli`, `data`, `docs`, `rocketplot_licenses` or `deploy`; `cmake/PackageContents.cmake.in` lists
+each package's, `deploy` last (it signs the macOS bundle). The program's identifier is `QTROCKET_APPLICATION_ID`
+(`CMakeLists.txt`), written nowhere else.
+- Windows: the zip needs the Qt of `packaging/windows/build-qt.ps1` (without Microsoft's C++ runtime DLLs, which are
+  never shipped). Both programs get their icon, version and manifest from `QtRocket.rc.in`, `QtRocket.manifest.in` and
+  `Target.cmake`, which `check-resources.ps1` reads back; `READ ME FIRST.txt.in` is the text at the top of the zip.
+- macOS: `Info.plist.in` (Qt's own plus the `.ork` type), `QtRocket.icns` (OpenRocket's), the data in
+  `Contents/Resources/QtRocket`, the licences in `Contents/Resources/licenses`; `prove.cmake` refuses any other name in
+  `Contents`. Ask `otool` for each processor by name (`-arch arm64`, `-arch x86_64`): it shows one half of a file
+  otherwise.
+- `packaging/ProvePackage.cmake` proves finished packages on a machine without Qt: the data against `data/` byte for
+  byte, the licences, Qt's plugins, a start of each program with nothing on the standard error. On Linux and macOS it
+  also runs `QtRocket_glprobe` (`packaging/glprobe/`, built only with `QTROCKET_DEPLOY_QT`, in no package; `-DGLPROBE`)
+  with the Qt of the package: a window drawn with OpenGL 3.2, as a package without Qt's OpenGL plugins starts without a
+  word. No proof opens the 3D view itself. CI's clang-tidy does not see the probe: run both versions on it by hand. A
+  new plugin, system library or shipped file goes into the lists there.
+- `packaging/licenses/` holds the texts of what the packages bring along (its README.md lists them; no licence text is
+  edited by hand): `LGPL-3.0.txt`, `QT-THIRD-PARTY-NOTICES.txt`, which `tools/qt-notices/qt_notices.py` writes from the
+  parts lists (SBOM) and the source of the Qt that ships and compares with it (`--check --qt <system>=<Qt> [--package
+  <directory>]`; its table `UNLISTED` names what Qt's lists leave out), `appimage/`, whose versions `check-appimage.sh`
+  compares with the build machine's, and `release-sources.txt`, the sources a release page carries. A new Qt version, a
+  new Qt plugin in a package or a new library in the AppImage changes them, `NOTICE` and the script's table `SHIPPED`.
+  The first line of `NOTICE` that begins `Copyright (C)` goes into the Windows programs and the macOS bundle.
+- The workflow `.github/workflows/package.yml` builds and proves the packages: with all tests weekly, by hand and on
+  branches `packaging/...` (which start no CI), the programs alone when the packaging changes
+  (`packaging/choose-tests.sh`: a file that decides how a package is made or finds its data goes into its list); it
+  publishes nothing.
 
-Releases: the `Release` GitHub workflow (`.github/workflows/release.yml`) runs only when started by hand and tags
-`v<project VERSION>`, so the version is raised in `project()` in `CMakeLists.txt` (keep `project(QtRocket VERSION x.y.z`
-on one line: the workflow reads it with sed). Its build jobs know nothing of the packages yet and fail. Start it or create
-a tag only when the user asks.
+Releases: the `Release` GitHub workflow (`.github/workflows/release.yml`, whose header explains it) is started by hand,
+from main, in two steps. The mode `draft` runs CI, unless it was green for the commit, and the workflow Package, and
+makes a draft with every file and no tag. The mode `publish` builds nothing: it checks that draft, attests the packages,
+sets the tag `v<project VERSION>` and makes it public. Push nothing to main between the two, and never publish the draft
+with the button of GitHub's page, which skips the checks and the attestation. The version is raised in `project()` in
+`CMakeLists.txt` (keep `project(QtRocket VERSION x.y.z` on one line: the workflow reads it with sed). The page is
+`.github/release-notes.md` (each paragraph on one line, placeholders `@VERSION@` and `@QT_VERSION@`, no other `@`), and
+`packaging/check-release-files.sh` checks the files and the page. After a change to any of these, to
+`packaging/licenses/release-sources.txt` or to the packages' names run `packaging/release-tests/run.py` (it needs jq and
+Python with PyYAML, and reaches no GitHub). Start the workflow or create a tag only when the user asks.
 
 ## Layout
 - `include/QtRocket/<subsystem>/`: public headers (some subsystems have subdirectories: `file/openrocket/`,
@@ -92,14 +117,15 @@ a tag only when the user asks.
 - `src/CMakeLists.txt`: the static library `QtRocket_core` (alias `QtRocket::core`) and its subsystems;
   `src/<subsystem>/CMakeLists.txt` adds the subsystem's sources with `target_sources(QtRocket_core PRIVATE ...)`
 - `src/cli/`: `QtRocket_cli_lib` (alias `QtRocket::cli`: the commands, headers in `include/QtRocket/cli/`) and the
-  `QtRocket_cli` executable (`main.cpp`). It finds its data in `<directory of the program>/../share/QtRocket`, in
-  the build tree (where the target `QtRocket_data` copies `data/`) as in an installed archive; so does the GUI
+  `QtRocket_cli` executable (`main.cpp`). It finds its data by `util/ShippedDataDirectory` (`<directory of the
+  program>/../share/QtRocket`; for a program in `<x>.app/Contents/MacOS`, `../Resources/QtRocket`), in the build tree
+  (where the target `QtRocket_data` copies `data/`) as in an installed archive; so does the GUI
 - `gui/`: the GUI (section GUI): `QtRocket_gui` (alias `QtRocket::gui`), headers in
   `gui/include/QtRocket/gui/<area>/`, sources in `gui/src/<area>/` (a `CMakeLists.txt` per area; a private header
   sits beside its sources and is listed there too, as `figure/CaliperPaintSupport.h`), `gui/resources/`
   (OpenRocket's icons, `icons/README.md` lists them; the 3D view's shaders and textures, section GUI; the licence
-  texts, `LICENSE`, `NOTICE`, the component database's and the fonts', and the fonts of `data/fonts/dejavu/` are
-  embedded from where they are), and the program `QtRocket` (`gui/main.cpp`)
+  texts, `LICENSE`, `NOTICE`, the component database's, the fonts', the LGPL and Qt's notices, and the fonts of
+  `data/fonts/dejavu/` are embedded from where they are), and the program `QtRocket` (`gui/main.cpp`)
 - `docs/gui-differences.md`: every difference from OpenRocket's GUI that a user can notice (README links it)
 - `tests/core/<subsystem>/`: GoogleTest files, all in `QtRocket_core_tests` (`tests/core/CMakeLists.txt`);
   `tests/core/goldens/` compares with OpenRocket's golden data; `tests/core/cli/` also runs the executable through
@@ -255,6 +281,7 @@ a tag only when the user asks.
     says, `fire()`, `fireAll()`, and reads no file, `RecordingThemeController.h`, `RecordingPreferencesOpener.h`),
     `UrlHandlerBackstop.h` (`GuiTestMain.cpp`'s), `ImageReadback.h` (`readImageFile()`, `readImageBytes()`,
     `readClipboardImage()`: an image's format, size and validity, a generated texture's pixels),
+    `util/SvgPictures.h` (`svgPictures()`: SVGs plain, compressed and under other names, which no design may show),
     `SavedPreviewChecks.h` (`savedArchiveOf()`, `withSavedPreviewEntry()`, `savedPreviewDifference()`: a GUI save's
     archive, with its preview, against a reference's entries); in the areas
     `configdialog/ConfigDialogTestSupport.h` (the fixture `ConfigDialogTest`, `spacingBefore()`),
@@ -464,7 +491,8 @@ a tag only when the user asks.
   `m7-chart-pins.json`, JFreeChart's, and the component analysis plots `ca-plots.json`, of CAPlotsProbe on
   openrocket-analysis' AnalysisEnvironment; `generate.sh --check` compares),
   `openrocket-probes/` (probes whose output tests pin by hand, with what they printed; `run.sh <probe>` compares;
-  `extension-flights` also generates `SimpleRocketExtensionFlightPins.h`, its `gen_flight_pins.py --check` compares)
+  `extension-flights` also generates `SimpleRocketExtensionFlightPins.h`, its `gen_flight_pins.py --check` compares),
+  `qt-notices/` (Python, no OpenRocket: Qt's third-party notices, `packaging/licenses/QT-THIRD-PARTY-NOTICES.txt`)
 - `cmake/ProjectOptions.cmake`: `QtRocket_configure_target()` (warnings, sanitizers, coverage, tidy),
   `QtRocket_configure_qt_target()` and `QtRocket_automoc_follows_sources()`;
   `cmake/Dependencies.cmake`: third-party libraries via FetchContent (pugixml, minizip-ng with zlib, SQLite,
@@ -696,7 +724,8 @@ tests; `cmake/Dependencies.cmake` names an older Qt it finds and says what to in
   `util/LicenseTexts` (the licence texts, embedded), the Appearance tab's `binding/AppearanceEditing` (its fields'
   model over a selection), `widgets/DecalListModel` and `TextureComboBox` (a design's decal images),
   `configdialog/DecalFileActions` (Select file, Delete, Create texture), `HexColorField`, `util/DecalEditor` with
-  `EditorCommandLine`, `util/TextureCreationService`, `util/TemporaryFiles` (QtRocket's own temporary folder),
+  `EditorCommandLine`, `util/TextureCreationService`, `util/DesignImageReader` (the only reader of a picture inside a
+  design; refuses SVG by its content), `util/TemporaryFiles` (QtRocket's own temporary folder),
   `configdialog/ConfigDialogHeaderActions` (the configuration dialog's menu, filled by
   `main/ConfigDialogRequests`), `configdialog/MaterialComboActions`, `util/DesignScaling` (a scale applied after
   `UserPrompts::askScale()`, to the selection kept as ids), `figure/DesignViewColors` (the design view's colours:
@@ -1001,7 +1030,10 @@ tests; `cmake/Dependencies.cmake` names an older Qt it finds and says what to in
   guard reads `ColorSchemeRequest::requested()`; else Fusion with a `util/ThemePalettes` palette; Auto gives back
   the start's style object and palette); tests use a `RecordingThemeController`, and only `ApplicationThemeTests`
   apply the real theme, under a scoped restore. The decal watch (`util/DecalFileWatcher`; the application's
-  `util/PollingDecalFileWatcher`) polls with a `QTimer` on the GUI thread (no `QFileSystemWatcher`)
+  `util/PollingDecalFileWatcher`) polls with a `QTimer` on the GUI thread (no `QFileSystemWatcher`). The program's
+  identifier goes to Qt (`QGuiApplication::setDesktopFileName()`) only where `<identifier>.desktop` is installed, and
+  before the QApplication is made (`Application::installedDesktopEntry()`): otherwise Qt warns at every start in a
+  session with a portal
 - Text: every user-visible string is `tr("<the English text of OpenRocket's messages.properties>")` with a
   `//: <key>` translator comment above it (OpenRocket's typos verbatim; "OpenRocket" becomes "QtRocket" in
   QtRocket's own texts); core enums through `util/EnumText`, menu texts through `util/MenuText` (mnemonics, `&`);

@@ -50,3 +50,10 @@ include(${QTROCKET_PACKAGING_DIR}/Target.cmake)
 install(TARGETS QtRocket
         RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT gui
         BUNDLE DESTINATION . COMPONENT gui)
+# Qt's licence and the notices of the parts in it, beside NOTICE, which names them. They belong to the program (the
+# command-line tool has no Qt), so they are no part of the component docs. The macOS bundle has them inside (Target.cmake).
+if(NOT APPLE)
+    install(FILES ${PROJECT_SOURCE_DIR}/packaging/licenses/LGPL-3.0.txt
+                  ${PROJECT_SOURCE_DIR}/packaging/licenses/QT-THIRD-PARTY-NOTICES.txt
+            DESTINATION ${CMAKE_INSTALL_DOCDIR} COMPONENT gui)
+endif()

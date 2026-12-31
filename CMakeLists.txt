@@ -71,8 +71,8 @@ include(${PROJECT_SOURCE_DIR}/cmake/Dependencies.cmake)
 
 # QtRocket_data: the build tree has the installed layout, so the programs find data/ (the motor database, the
 # component presets and the example designs) in share/QtRocket beside their bin/, as in an archive
-# (src/cli/DataDirectory.cpp, and the GUI's own rule). The programs and the test executables that read it depend on
-# this copy.
+# (util/ShippedDataDirectory; the macOS application has a copy of its own, packaging/macos/Target.cmake). The programs
+# and the test executables that read it depend on this copy.
 file(GLOB_RECURSE qtrocket_data_files CONFIGURE_DEPENDS LIST_DIRECTORIES false
      RELATIVE ${PROJECT_SOURCE_DIR}/data ${PROJECT_SOURCE_DIR}/data/*)
 set(qtrocket_data_copies "")

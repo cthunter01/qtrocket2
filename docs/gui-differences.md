@@ -1914,6 +1914,10 @@ there are 192 to 198, 209, 230 to 254 and 263 (see Printing among the bugs above
   readers, where OpenRocket's decodes them itself: an image in TGA, PSD, HDR or PIC, which OpenRocket's 3D views
   show, is drawn as the component's colour too, unless a Qt image plugin on the computer reads that format
   (`figure3d/TextureImage.h`).
+- An SVG picture in a design, a compressed one (`.svgz`) too, is never shown, whatever its file is called: the 3D
+  views draw the component's colour, and the texture list and "Save decal images" show no preview. OpenRocket shows
+  none in these places either; QtRocket refuses it also where Qt could read it (`util/DesignImageReader.h`). The
+  picture stays in the design and can be saved with "Save decal images".
 - A click on a 3D view goes through the design view's click rules with the component under the mouse (a motor
   picks its mount), as in 2D: a double click opens its configuration dialog, a right click its popup menu, and
   Shift or Ctrl (Cmd on macOS) selects several components. Its double click follows the platform's interval (see
@@ -2540,14 +2544,18 @@ default ignitions (bug 6: see Motors, flight configurations and component preset
   begin "QtRocket is a C++ re-implementation of OpenRocket, Copyright 2007-2026 Sampo Niskanen and others" and
   list OpenRocket's developers, the libraries QtRocket uses, its icons and its databases (the user's decision
   U-M5-8). OpenRocket's translators, its contributors' and sponsors' lines and its own libraries are not shown,
-  nor is OpenRocket's web address below the copyright line: QtRocket publishes no address of its own. The
-  component database is credited with the address `NOTICE` gives it,
+  nor is OpenRocket's web address below the copyright line. Below the credit to OpenRocket stands instead that
+  QtRocket is not code-signed, so that Windows and macOS ask before a new version starts for the first time, and the
+  page to get QtRocket from. Qt's line names the version of the Qt that runs, its copyright and its licence, the GNU
+  LGPL version 3. The component database is credited with the address `NOTICE` gives it,
   https://github.com/openrocket/openrocket-database, where OpenRocket's About links dbcook's
   (`dialogs/AboutDialog.h`).
-- License, titled "QtRocket license", shows word for word four files QtRocket ships: `NOTICE` (QtRocket's copyright
+- License, titled "QtRocket license", shows word for word six files QtRocket ships: `NOTICE` (QtRocket's copyright
   and licence, OpenRocket's, and the notices of the libraries, icons, fonts and data QtRocket contains), `LICENSE`
-  (the GNU GPL version 3), the component database's `LICENSE` (the Apache License 2.0) and the DejaVu fonts' licence
-  (`data/fonts/dejavu/LICENSE`). OpenRocket's states its licences in its own words, with links to the texts, and has
+  (the GNU GPL version 3), `packaging/licenses/LGPL-3.0.txt` (the GNU LGPL version 3, under which QtRocket uses Qt),
+  the component database's `LICENSE` (the Apache License 2.0), the DejaVu fonts' licence
+  (`data/fonts/dejavu/LICENSE`) and `packaging/licenses/QT-THIRD-PARTY-NOTICES.txt` (the software of other authors
+  inside Qt). OpenRocket's states its licences in its own words, with links to the texts, and has
   sections for commonmark-java, LWJGL and lwjgl3-awt, which QtRocket does not use (the user's decision U-M5-7;
   `dialogs/LicenseDialog.h`).
 - In both, a web address is text to select and copy (with the mouse, or Ctrl+A and Ctrl+C): a click opens
