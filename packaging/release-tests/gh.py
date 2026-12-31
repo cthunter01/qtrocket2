@@ -49,6 +49,17 @@ def releases():
     return [release for release in REPOSITORY["releases"] if drafts or not release["draft"]]
 
 
+def workflows(commit):
+    """The checksum of .github/workflows in a commit: a case gives a commit other files than all others have."""
+    return REPOSITORY.get("workflows", {}).get(commit, "the same in every commit")
+
+
+def need_the_workflows_of_main(commit):
+    """docs.github.com, "Create a release" and "Update a release": GITHUB_TOKEN cannot get the permission this needs."""
+    if workflows(commit) != workflows(REPOSITORY["main"]):
+        stop("Resource not accessible by integration (HTTP 403): the commit has other workflow files than main")
+
+
 def of_tag(tag):
     found = [release for release in releases() if release["tag_name"] == tag]
     if not found:
@@ -100,6 +111,9 @@ def api(arguments):
         answer({"sha": tags[found[1]]["commit"]} if found[1] in tags else None)
     elif path == "git/ref/heads/main":
         answer({"object": {"sha": REPOSITORY["main"]}})
+    elif found := re.fullmatch(r"contents/\.github\?ref=(.+)", path):
+        answer([{"name": "release-notes.md", "type": "file", "sha": "0"},
+                {"name": "workflows", "type": "dir", "sha": workflows(found[1])}])
     elif path == "releases?per_page=100" and options.paginate:
         answer(releases())
     elif found := re.fullmatch(r"releases/tags/(.+)", path):
@@ -151,6 +165,7 @@ def release_create(arguments):
     parser.add_argument("files", nargs="+")
     options = parser.parse_args([argument for argument in arguments if argument != "--"])
     need("contents", "write")
+    need_the_workflows_of_main(options.target)
     number = 1 + max([release["id"] for release in REPOSITORY["releases"]], default=100)
     release = {"id": number, "tag_name": options.tag, "draft": True, "prerelease": options.prerelease,
                "target_commitish": options.target, "name": options.title, "body": Path(options.notes_file).read_text(),
@@ -195,6 +210,7 @@ def release_edit(arguments):
     # As gh 2.102.0: without --tag, --verify-tag does nothing (pkg/cmd/release/edit/edit.go).
     if options.verify_tag and options.new_tag and options.new_tag not in REPOSITORY["tags"]:
         stop(f"tag {options.new_tag} doesn't exist in the repo")
+    need_the_workflows_of_main(release["target_commitish"])
     if FAIL == "edit":
         stop("HTTP 502: Bad Gateway")
     REPOSITORY["tags"].setdefault(release["tag_name"], {"object": "made by the release", "type": "commit", "commit": "?"})

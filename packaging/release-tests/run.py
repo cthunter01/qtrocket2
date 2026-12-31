@@ -416,7 +416,8 @@ def only_main_is_released(world):
 @case
 def a_tag_stops_the_draft(world):
     world.write(tags={TAG: {"object": OLD, "type": "commit", "commit": OLD}})
-    expect(Run(world), "gate:failure", f"{TAG} exists already. Raise VERSION")
+    expect(Run(world), "gate:failure", f"{TAG} exists already. Raise VERSION", "There is a tag, but no public release",
+           f"gh api --method DELETE repos/{NAME}/git/refs/tags/{TAG}")
     assert not world.release()
 
 
@@ -430,7 +431,8 @@ def a_draft_stops_the_draft(world):
 @case
 def a_public_release_stops_the_draft(world):
     world.add_release(draft=False)
-    expect(Run(world), "gate:failure", f"{TAG} exists already. Raise VERSION")
+    world.write(tags={TAG: {"object": MAIN, "type": "commit", "commit": MAIN}})
+    expect(Run(world), "gate:failure", f"{TAG} exists already. Raise VERSION", absent=["There is a tag, but no public release"])
 
 
 @case
@@ -543,11 +545,61 @@ def an_interrupted_upload_is_told_and_repaired(world):
 def main_moves_on_while_the_draft_is_made(world):
     world.hooks["draft"] = lambda github: github.write(main=OLD)
     run = Run(world)
-    expect(run, "gate:success package:success draft:success", f"::warning::main is at {OLD} now")
+    expect(run, "gate:success package:success draft:success", f"main is at {OLD} now", "::warning::This draft can be looked at")
     world.hooks = {}
     published = Run(world, "publish")
     expect(published, "gate:success check:failure", f"The draft is of the commit {MAIN}, but main is at {OLD}")
     not_public(world, published)
+
+
+def with_other_workflows(world):
+    world.write(main=OLD, workflows={OLD: "others"})
+
+
+@case
+def other_workflow_files_on_main_stop_the_draft(world):
+    world.hooks["draft"] = with_other_workflows
+    expect(Run(world), "gate:success package:success draft:failure", f"main is at {OLD} now", "::error::main has other workflow",
+           absent=["HTTP 403", "::warning::"])
+    nothing_made(world)
+
+
+@case
+def main_moves_on_after_the_check(world):
+    drafted(world)
+    world.hooks["publish"] = lambda github: github.write(main=OLD)
+    expect(Run(world, "publish"), "gate:success check:success attest:success publish:success", f"main is at {OLD} now",
+           "This does not matter", absent=["::warning::"])
+    assert not world.release()["draft"]
+
+
+@case
+def other_workflow_files_on_main_stop_the_publication_before_the_tag(world):
+    drafted(world)
+    world.hooks["publish"] = with_other_workflows
+    run = Run(world, "publish")
+    expect(run, "gate:success check:success attest:success publish:failure", "::error::main has other workflow files by now",
+           absent=["HTTP 403"])
+    not_public(world, run, attested=True)
+    assert not world.read()["tags"] and "release edit" not in world.calls()
+
+
+@case
+def other_workflow_files_on_main_after_the_tag_need_a_new_draft(world):
+    drafted(world)
+    world.fail = "edit"
+    run = Run(world, "publish")
+    expect(run, "gate:success check:success attest:success publish:failure", "HTTP 502")
+    world.fail = ""
+    with_other_workflows(world)
+    expect(run.go_on(), "gate:success check:success attest:success publish:failure", "::error::main has other workflow files",
+           f"gh api --method DELETE repos/{NAME}/git/refs/tags/{TAG}", f"gh release delete {TAG} --yes",
+           absent=["HTTP 403", "=== attest"])
+    assert world.release()["draft"] and world.read()["tags"][TAG]["commit"] == MAIN
+    world.write(tags={}, releases=[])   # as the message says
+    expect(Run(world), "gate:success ci:success package:success draft:success")
+    expect(Run(world, "publish"), "gate:success check:success attest:success publish:success")
+    assert world.read()["tags"][TAG]["commit"] == world.release()["target_commitish"] == OLD
 
 
 @case

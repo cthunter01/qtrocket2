@@ -12,8 +12,11 @@
 # packages (a public record of their checksums, for ever), sets the tag v<version> and makes the draft public.
 #
 # Push nothing to main from the draft on until it is published. The attestation names the commit the run was started on as
-# the packages' source, so Publish refuses a draft of an older commit. By GitHub's documentation a workflow also may not make
-# a release of a commit whose workflow files differ from main's.
+# the packages' source, so Publish refuses a draft of an older commit. By GitHub's documentation a workflow also may neither
+# make nor publish a release of a commit whose files in .github/workflows differ from main's; both runs look for that, too.
+#
+# Never publish the draft with the button "Publish release" of GitHub's page: it makes the draft public without these checks
+# and without the packages' attestation.
 #
 # When a run stops half-way (packaging/check-release-files.sh checks the files; "Re-run failed jobs" is a button of the run,
 # or: gh run rerun <run> --failed):
@@ -26,6 +29,8 @@
 # - check: nothing was changed.
 # - attest: nothing is public but perhaps the record of the checksums. Re-run the failed job.
 # - publish: the tag may be set and the draft still be one. Re-run the failed job: it takes the tag when it names this commit.
+#   When it says that main has other workflow files by now, this draft cannot be published any more. Delete the tag, if it is
+#   set (gh api --method DELETE repos/<owner>/<repository>/git/refs/tags/<tag>), and the draft, and make a new one.
 #   Once the release is public, there is no way back: a repair gets a new version.
 #
 # To try a change of this file without starting it: packaging/release-tests/run.py.
@@ -106,6 +111,10 @@ jobs:
                      --jq '.[] | select(.tag_name == env.TAG) | if .draft then .html_url else "public" end')
           if [[ -n $tag || $releases == *public* ]]; then
             echo "::error file=CMakeLists.txt::$TAG exists already. Raise VERSION in project(), push, and start again"
+            if [[ $releases != *public* ]]; then
+              echo "::notice::There is a tag, but no public release. Only if a publication that stopped half-way left it: delete" \
+                   "it (gh api --method DELETE repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG) and start again"
+            fi
             exit 1
           fi
           if [[ -n $releases ]]; then
@@ -224,10 +233,26 @@ jobs:
       - name: Is this still the newest commit of main?
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
+          TAG: ${{ needs.gate.outputs.tag }}
+          OTHERWISE: '::warning::This draft can be looked at, but not be published: Publish wants the newest commit of main'
+        run: &refuse-other-workflows-on-main |
           main=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
           if [[ $main != "$GITHUB_SHA" ]]; then
-            echo "::warning::main is at $main now: this draft of $GITHUB_SHA can be looked at, but not be published"
+            echo "main is at $main now, this run at $GITHUB_SHA"
+            # The checksum of the folder .github/workflows in a commit
+            workflows() {
+              gh api "repos/$GITHUB_REPOSITORY/contents/.github?ref=$1" --jq '.[] | select(.name == "workflows") | .sha'
+            }
+            ours=$(workflows "$GITHUB_SHA")
+            theirs=$(workflows "$main")
+            if [[ -z $ours || $ours != "$theirs" ]]; then
+              echo "::error::main has other workflow files by now, and GitHub then lets no workflow make or publish a release" \
+                   "of $GITHUB_SHA. If they are there, delete the tag (gh api --method DELETE" \
+                   "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG) and the draft (gh release delete $TAG --yes). Then start" \
+                   "Release again, with the mode draft"
+              exit 1
+            fi
+            echo "$OTHERWISE"
           fi
       - name: Make the draft
         env:
@@ -246,7 +271,8 @@ jobs:
             echo "The draft of $TITLE: $url"
             echo
             echo "Only those who may push to this repository see it. There is no tag $TAG yet. To make this draft public, push"
-            echo "nothing to main and run Release with the mode publish within 90 days. To drop it:"
+            echo "nothing to main and run Release with the mode publish within 90 days. Do not use the button \"Publish release\""
+            echo "of GitHub's page: it would make the draft public without the checks and without the proof of origin. To drop it:"
             echo "\`gh release delete $TAG --yes\`"
             echo
             echo '```'
@@ -294,7 +320,8 @@ jobs:
           fi
           if [[ $commit != "$GITHUB_SHA" ]]; then
             refuse "The draft is of the commit $commit, but main is at $GITHUB_SHA. What was tested can only be published while" \
-                   "main has not moved on: delete the draft (gh release delete $TAG --yes) and make a new one"
+                   "main has not moved on: delete the draft (gh release delete $TAG --yes), and the tag if an earlier run set it" \
+                   "(the header of release.yml says how), and make a new one"
           fi
           # A tag is there when an earlier run set it and got no further.
           tag=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" \
@@ -389,6 +416,11 @@ jobs:
             echo "::error::The files of the draft have changed since they were checked. Nothing was published"
             exit 1
           fi
+      # Before the tag is set: GitHub would refuse the next step but one.
+      - name: Has main other workflow files by now?
+        env:
+          OTHERWISE: This does not matter, as the workflow files are the same
+        run: *refuse-other-workflows-on-main
       - name: Set the tag
         run: |
           # It is there already when this job failed after this step before.
