@@ -26,6 +26,7 @@ target_sources(QtRocket_gui PRIVATE
     MemoryPlotDefaults.cpp ${gui_include_dir}/util/MemoryPlotDefaults.h
     MenuText.cpp ${gui_include_dir}/util/MenuText.h
     OptimizationText.cpp ${gui_include_dir}/util/OptimizationText.h
+    PersonalPaths.cpp ${gui_include_dir}/util/PersonalPaths.h
     ${gui_include_dir}/util/PlotDefaults.h
     PollingDecalFileWatcher.cpp ${gui_include_dir}/util/PollingDecalFileWatcher.h
     PollingSimulationExecutor.cpp ${gui_include_dir}/util/PollingSimulationExecutor.h
