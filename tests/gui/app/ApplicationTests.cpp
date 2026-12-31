@@ -10,6 +10,7 @@
 #include <QGuiApplication>
 #include <QIcon>
 #include <QObject>
+#include <QStandardPaths>
 #include <QString>
 #include <QUrl>
 #include <QtContainerFwd>
@@ -123,9 +124,14 @@ TEST_F(ApplicationTest, NamesItsMenuEntryOnlyWhenOneIsInstalled)
     EXPECT_GE(id.count(QStringLiteral(".")), 2);
     EXPECT_FALSE(id.contains(QStringLiteral(" ")));
     EXPECT_EQ(id, id.toLower());
-    // Whether this machine has the entry or not.
-    const QString told = QGuiApplication::desktopFileName();
-    EXPECT_TRUE(told.isEmpty() || told == id);
+    // What Qt was told when the application was made: the entry where one is installed, else
+    // nothing. The places are asked for as they were then, before GuiTestMain.cpp's test mode,
+    // which hides the user's own (the ctest gui.menu-entry puts an entry there).
+    QStandardPaths::setTestModeEnabled(false);
+    const QStringList places =
+        QStandardPaths::standardLocations(QStandardPaths::ApplicationsLocation);
+    QStandardPaths::setTestModeEnabled(true);
+    EXPECT_EQ(QGuiApplication::desktopFileName(), Application::installedDesktopEntry(places));
 
     const QtRocket::Test::TempDir directory;
     const QString                 user    = QtStrings::fromPath(directory.resolve("user"));

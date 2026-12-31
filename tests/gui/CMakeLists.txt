@@ -291,6 +291,15 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
             -P "${PROJECT_SOURCE_DIR}/tests/core/cli/RunCli.cmake")
     set_tests_properties(gui.start-data-home PROPERTIES LABELS "gui;lint" TIMEOUT 300
         ENVIRONMENT "${gui_data_home_environment}")
+    # What Qt is told where the program's menu entry is installed, which no build machine has: the same test again
+    # with an entry in the user's applications (the discovered one finds none, unless a package is installed).
+    set(gui_menu_entry_directory ${CMAKE_CURRENT_BINARY_DIR}/work/menu-entry)
+    file(WRITE "${gui_menu_entry_directory}/applications/${QTROCKET_APPLICATION_ID}.desktop" "[Desktop Entry]\n")
+    add_test(NAME gui.menu-entry COMMAND QtRocket_gui_tests
+        "--gtest_filter=ApplicationTest.NamesItsMenuEntryOnlyWhenOneIsInstalled")
+    set_tests_properties(gui.menu-entry PROPERTIES LABELS gui TIMEOUT 300
+        FAIL_REGULAR_EXPRESSION "Running 0 tests"
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;XDG_DATA_HOME=${gui_menu_entry_directory}")
 endif()
 # The test runs the program: building the test target builds it too (the coverage preset builds the test target
 # alone).
