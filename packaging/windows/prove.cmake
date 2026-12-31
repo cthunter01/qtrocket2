@@ -37,7 +37,8 @@ endfunction()
 prove_data("zip" "${root}/share/QtRocket")
 prove_read_me("zip: READ ME FIRST.txt" "${root}/READ ME FIRST.txt")
 prove_files("zip" "${root}" bin/QtRocket.exe bin/QtRocket_cli.exe
-    share/doc/QtRocket/LICENSE share/doc/QtRocket/NOTICE share/doc/QtRocket/README.md share/doc/rocketplot/LICENSE)
+    share/doc/QtRocket/LICENSE share/doc/QtRocket/NOTICE share/doc/QtRocket/README.md share/doc/rocketplot/LICENSE
+    share/doc/QtRocket/LGPL-3.0.txt share/doc/QtRocket/QT-THIRD-PARTY-NOTICES.txt)
 # Qt starts without most of its plugins and says nothing: the look of Windows, JPEG and GIF pictures (textures, decals). Not
 # qsvg: Package.cmake. A Qt without Qt6Core.dll is linked into the program, its plugins too (build-qt.ps1 -Mode static); if
 # the DLL is only missing, the next check says so.
@@ -68,7 +69,7 @@ prove_gui_start("zip: start offscreen" "${root}/bin/QtRocket.exe"
     QT_QPA_PLATFORM=offscreen QT_QPA_FONTDIR=${windows_directory}/Fonts)
 prove_gui_start("zip: start on the desktop" "${root}/bin/QtRocket.exe")
 
-# What passes here says nothing about these.
-message(NOTICE "        Not tried: the 3D view. It needs OpenGL 3.2, which GitHub's Windows machines do not have, and no start "
-               "above opens it. Nor what only a person sees: Windows' questions about a downloaded program, and the look "
-               "of the icon and of the window")
+# What passes here says nothing about these. The variable is for the last line of the proof (ProvePackage.cmake).
+set(proved_3d_view "not tried, as it needs OpenGL 3.2, which GitHub's Windows machines do not have")
+message(NOTICE "        Not tried: what only a person sees, Windows' questions about a downloaded program and the look of the "
+               "icon and of the window")

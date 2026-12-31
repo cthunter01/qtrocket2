@@ -20,4 +20,6 @@ If Windows says "Smart App Control blocked an app that may be unsafe":
 QtRocket does not run on this PC for now. There is no exception for a single
 program, and we do not suggest turning the protection off for QtRocket.
 
-If your virus scanner names a threat: do not start QtRocket. Please tell us.
+If your virus scanner names a threat: do not start QtRocket. Please tell us:
+
+    https://github.com/cthunter01/qtrocket2/issues
