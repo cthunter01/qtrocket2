@@ -106,8 +106,8 @@ BugReportText::Report BugReportText::compose(const SystemInformation&           
         QStringLiteral("3. "),
         QString(),
         // OpenRocket's "If possible, please send us the .ork file that caused the bug.": QtRocket
-        // has no address to send it to.
-        tr("If possible, please attach the .ork file that caused the bug."),
+        // has no address to send it to, and GitHub's issues take a .zip file but no .ork file.
+        tr("If possible, please attach the .ork file that caused the bug, as a .zip file."),
         QString(),
     };
     if (failure.has_value())

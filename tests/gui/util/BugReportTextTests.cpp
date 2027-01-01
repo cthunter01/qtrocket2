@@ -110,22 +110,22 @@ TEST_F(BugReportTextTest, AsksWhatHappenedWhenTheUserReportsABug)
 {
     const BugReportText::Report report =
         BugReportText::compose(shortInformation(), std::nullopt, {}, annsPaths());
-    EXPECT_EQ(
-        report.text,
-        joined(QStringList({
-                   QStringLiteral("---------- Bug report ----------"),
-                   QString(),
-                   QStringLiteral("Please describe what you did and what happened:"),
-                   QStringLiteral("(You can edit text directly in this window)"),
-                   QString(),
-                   QStringLiteral("1. "),
-                   QStringLiteral("2. "),
-                   QStringLiteral("3. "),
-                   QString(),
-                   QStringLiteral("If possible, please attach the .ork file that caused the bug."),
-                   QString(),
-               }) +
-               informationLines()));
+    EXPECT_EQ(report.text,
+              joined(QStringList({
+                         QStringLiteral("---------- Bug report ----------"),
+                         QString(),
+                         QStringLiteral("Please describe what you did and what happened:"),
+                         QStringLiteral("(You can edit text directly in this window)"),
+                         QString(),
+                         QStringLiteral("1. "),
+                         QStringLiteral("2. "),
+                         QStringLiteral("3. "),
+                         QString(),
+                         QStringLiteral("If possible, please attach the .ork file that caused the "
+                                        "bug, as a .zip file."),
+                         QString(),
+                     }) +
+                     informationLines()));
     // The user starts to write behind the first number.
     EXPECT_TRUE(report.text.first(report.descriptionPosition).endsWith(QStringLiteral("\n1. ")));
     EXPECT_TRUE(report.text.sliced(report.descriptionPosition).startsWith(QStringLiteral("\n2. ")));
@@ -154,7 +154,8 @@ TEST_F(BugReportTextTest, TellsTheInternalErrorAndTheEarlierOnes)
                    QStringLiteral("2. "),
                    QStringLiteral("3. "),
                    QString(),
-                   QStringLiteral("If possible, please attach the .ork file that caused the bug."),
+                   QStringLiteral("If possible, please attach the .ork file that caused the bug, "
+                                  "as a .zip file."),
                    QString(),
                    QStringLiteral("---------- Internal error ----------"),
                    QStringLiteral("Kind: BugError (a broken invariant)"),
@@ -246,13 +247,15 @@ TEST_F(BugReportTextTest, OnlyWhatIsAskedOfTheUserIsTranslated)
             translated.append(line);
         }
     }
-    EXPECT_EQ(translated,
-              QStringList({
-                  QStringLiteral("[Please include a description about what actions you were "
-                                 "performing when the error occurred:]"),
-                  QStringLiteral("[(You can edit text directly in this window)]"),
-                  QStringLiteral("[If possible, please attach the .ork file that caused the bug.]"),
-              }));
+    EXPECT_EQ(
+        translated,
+        QStringList({
+            QStringLiteral("[Please include a description about what actions you were "
+                           "performing when the error occurred:]"),
+            QStringLiteral("[(You can edit text directly in this window)]"),
+            QStringLiteral(
+                "[If possible, please attach the .ork file that caused the bug, as a .zip file.]"),
+        }));
 }
 
 TEST_F(BugReportTextTest, ReducesTheSourceFileToItsNameWhereverItStands)
