@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)   # FetchContent SYSTEM + EXCLUDE_FROM_ALL + FIND_PACKAGE_ARGS
-project(QtRocket VERSION 0.2.0
+project(QtRocket VERSION 0.9.0
         DESCRIPTION "Model rocket design and flight simulation, a C++ re-implementation of OpenRocket"
         LANGUAGES C CXX)
 

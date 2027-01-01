@@ -9,29 +9,30 @@ models, the thrust-curve motor database and motor files (`.eng`, `.rse`), the `.
 format versions 1.0 to 1.11 and writes 1.11, OpenRocket's current format), RockSim's design files (`.rkt`), the
 component presets (`.orc` files) and the CSV export of flight data.
 
-Version 0.2.0 is Milestone 1: the headless core, a Qt-free library (`QtRocket_core`), and the command-line tool
-`QtRocket_cli`. Its results are checked against OpenRocket's own: golden data that OpenRocket computed for its 16
-example designs and 13 test rockets (geometry, masses, aerodynamics, complete flights, re-saved files) and ports of
-OpenRocket's unit tests. Milestone 2 adds the graphical program `QtRocket` (Qt 6 Widgets), which designs rockets
-as OpenRocket's Design tab does, Milestone 3 its "Motors & Configuration" tab, the motor chooser with its thrust
-curve plots, and the component presets with the parts library, and Milestone 4 its "Flight simulations" tab: the
-simulations' settings, running them with progress and cancel, the design view's flight estimate, the plots of
-their flight data and its CSV export. Milestone 5 completes the Design tab: the components' appearance with
-their decal images, the scale of a design's parts, custom materials, the design view's calipers, view settings
-and capture, the preview image in saved designs, the choice of theme, About and License; Milestone 6 adds the
-design view's 3D views, drawn with OpenGL. Milestone 7 brings the analysis tools: the component analysis, the
-rocket optimizer, custom expressions, the simulation extensions' settings and Monte Carlo analysis. Milestone 8 adds
-the exchange with other programs and printing: the program imports RockSim designs, exports a design as a RockSim
-file, with a warning for what such a file cannot hold, and its parts as an SVG drawing, and prints a design into a PDF
-("Print design info": the full-size templates of the parts, the design report, the parts detail and the Monte Carlo
-report); the exported files and the printed pages are checked against OpenRocket's own ([The GUI](#the-gui)).
+**Version 0.9.0 is a trial version.** It does what 1.0 is meant to do, but it has run on few computers so far. If
+something goes wrong, Help > Bug report collects what we need to know; please post it at
+https://github.com/cthunter01/qtrocket2/issues.
+
+QtRocket is two programs on one library:
+- `QtRocket`, the graphical program (Qt 6 Widgets), has the three tabs of OpenRocket: the design of a rocket, with the
+  parts library, the components' appearance and the design view in 2D and 3D; its motors and flight configurations; and
+  its flight simulations, with their plots and CSV files. It has the analysis tools (component analysis, the rocket
+  optimizer, custom expressions, simulation extensions and Monte Carlo analysis), imports and exports RockSim designs,
+  exports the parts as an SVG drawing and prints templates and reports into a PDF ([The GUI](#the-gui)).
+- `QtRocket_cli`, the command-line tool, prints a design's key figures, runs its simulations and lists motors
+  ([The command-line tool](#the-command-line-tool)).
+- `QtRocket_core`, the library below both, needs no Qt.
+
+Their results are checked against OpenRocket's own: golden data that OpenRocket computed for its 16 example designs and
+13 test rockets (geometry, masses, aerodynamics, complete flights, re-saved files), the files it exports and the pages
+it prints, and ports of its unit tests. What OpenRocket has and QtRocket does not, such as its scripting extension and
+its translations, is at the end of [docs/gui-differences.md](docs/gui-differences.md#not-in-qtrocket).
 
 <a id="install"></a>
 
 ## Install
 The finished programs are on https://github.com/cthunter01/qtrocket2/releases, once a version is released: a zip for
-Windows, a disk image for macOS and an AppImage for Linux. None of them needs Qt or anything else
-([Packages](#packages)).
+Windows, a disk image for macOS and an AppImage for Linux. Each brings the Qt it needs ([Packages](#packages)).
 
 QtRocket is not code-signed, so Windows and macOS do not know who made it, stop it at the first start and ask you. That
 does not mean something bad was found, and it does not promise that all is well either. Each new version is asked about
@@ -208,13 +209,7 @@ API docs: `cmake --build --preset clang-debug --target docs`, then open `build/c
 
 ## The GUI
 `QtRocket` is the graphical program. It follows OpenRocket's GUI: its windows, dialogs, texts and rules.
-Milestones 2 to 6 give it what OpenRocket's "Rocket design", "Motors & Configuration" and "Flight simulations" tabs
-offer but the analysis tools, custom expressions and the configuration of simulation extensions; Milestone 7 adds
-them: the component analysis, the rocket optimizer and custom expressions (the Tools menu), Monte Carlo analysis, and
-the simulation extensions' "Add extension" menu and configuration dialogs. Milestone 7's code is complete; the checks
-of these tools by hand, on Linux, macOS and Windows, are still to come. Milestone 8, whose code is complete too, adds
-to the File menu the import of RockSim designs, the export of a design as a RockSim file, the SVG export of its parts
-and Print design info. What the GUI has ([docs/gui-differences.md](docs/gui-differences.md) lists what comes later):
+What it has:
 
 - A window per design: the component tree beside the buttons that add components, and below them the design view,
   the rocket from the side, the top or the back, with zoom, rotation, rulers, the CG and CP, the stage and flight
@@ -345,8 +340,8 @@ on Linux (under `$XDG_CONFIG_HOME` when that is set) and macOS, `%APPDATA%\QtRoc
 OpenRocket's preferences are not read. The [packages](#packages) bring their Qt with them.
 
 [docs/gui-differences.md](docs/gui-differences.md) lists every difference from OpenRocket's GUI that a user can
-notice: the OpenRocket bugs QtRocket fixes, editing several components at once, and the smaller differences of
-each window, with what comes in later milestones.
+notice: the OpenRocket bugs QtRocket fixes, editing several components at once, the smaller differences of each
+window, and what QtRocket does not have.
 
 ## The command-line tool
 `QtRocket_cli` loads `.ork` designs (and RockSim's `.rkt` designs, which come without simulations), prints their
@@ -489,6 +484,9 @@ begins. `FromScratchReferenceGolden`, `FlightConfigurationsReferenceGolden` and 
 `QtRocket_core_tests`) check the references these suites compare with: each the record of its scenario, made by
 the OpenRocket of the other goldens, and OpenRocket's save loaded by QtRocket into OpenRocket's state.
 
+QtRocket was built in milestones: 5 completed the Design tab, 6 added the 3D views, 7 the analysis tools, and 8 the
+exchange with RockSim, the SVG export and printing.
+
 Milestone 5's exits: `OpenDesignsExitGolden` also compares the Appearance tab of every massive component of its
 designs, and what "Components of same color" selects in them, with OpenRocket's; `OpenDesignsExitGoldenDecals`
 the decal images of each example, its "Select decals" dialog and the files "Save decal images" writes;
@@ -496,7 +494,7 @@ the decal images of each example, its "Select decals" dialog and the files "Save
 `DesignTabChecklistGolden` looks for every entry of OpenRocket's Design tab (its menus and popup menus, the
 design view, the configuration dialog of every kind of component, the preferences and the dialogs the tab
 opens: 2326 entries, from `tools/openrocket-gui-pins`' `design-tab` family) in QtRocket's windows, where one may
-be missing only with the milestone that brings it or as not planned (the tables of
+be missing only as not planned (the tables of
 `tests/gui/exit/DesignTabChecklistTables.cpp`). The exits that save a design check that the file holds the
 preview image second, a PNG 1000 pixels wide and 600 to 800 high. `DesignTabExitGolden` does in the Design tab
 what `SimulationsExitGolden` does in its tab, on the design OpenRocket saved at the end of that tab's scenario
@@ -746,8 +744,8 @@ Each tool's README says how to run it.
 <a id="packages"></a>
 
 ## Packages
-These are the packages QtRocket is released as ([Install](#install)); each holds the GUI with the Qt it needs, the
-motors, component presets and example designs, and the licences:
+These are the packages QtRocket is released as ([Install](#install)). The first three hold the GUI with the Qt it needs,
+and all of them the motors, component presets and example designs, and the licences:
 
 | Package | Built on | Runs on |
 | --- | --- | --- |
@@ -780,7 +778,8 @@ holds what is particular to a system:
 - Windows: the Qt that `packaging/windows/build-qt.ps1` builds from Qt's sources. Qt's ready-made DLLs need
   Microsoft's C++ runtime, which QtRocket does not ship.
 
-All other dependencies are built from source and linked in, never taken from the build machine. The packages are not
+QtRocket's other libraries are built from source and linked in, never taken from the build machine. The AppImage also
+brings along system libraries that Qt's plugins need (`packaging/linux/bundled-libraries.txt`). The packages are not
 code-signed, so Windows and macOS warn when one is started for the first time. `READ ME FIRST.txt` in the Windows zip
 and `Read me first.txt` in the disk image say what to do then.
 
